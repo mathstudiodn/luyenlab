@@ -378,9 +378,10 @@ const bankTypes={mc:'Nhiều lựa chọn',tf:'Đúng/Sai',short:'Trả lời ng
 const bankTopic=q=>JSON.stringify([q.track,q.grade,q.topic]);
 const editIcon='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg>';
 const trashIcon='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg>';
+let bankCodes=new Map();
 function matchesBankFilters(q){
   const query=bankFilters.search;
-  return (!query||searchText(q.source).includes(query)||searchText(q.q).includes(query))&&(!bankFilters.status||q.status===bankFilters.status)&&(!bankFilters.topic||bankTopic(q)===bankFilters.topic)
+  return (!query||searchText(bankCodes.get(q.id)).includes(query)||searchText(q.source).includes(query)||searchText(q.q).includes(query))&&(!bankFilters.status||q.status===bankFilters.status)&&(!bankFilters.topic||bankTopic(q)===bankFilters.topic)
     &&(!bankFilters.lesson||(q.catalog_id??'legacy')===bankFilters.lesson)
     &&(!bankFilters.difficulty||q.difficulty===bankFilters.difficulty);
 }
@@ -407,10 +408,12 @@ function renderSavedBank(message=''){
   if(!topics.has(bankFilters.topic))bankFilters.topic='';
   if(!lessons.has(bankFilters.lesson))bankFilters.lesson='';
   const options=(items,selected)=>[...items].map(([value,label])=>'<option value="'+esc(value)+'" '+(selected===value?'selected':'')+'>'+esc(label)+'</option>').join('');
+  const leafById=new Map(leaves.map(l=>[l.id,l]));
+  bankCodes=new Map(bank.map(q=>[q.id,internalQuestionId(q,leafById.get(q.catalog_id))]));
   const duplicates=bankDuplicates();
   const rows=sortBankRows(bank.filter(matchesBankFilters),leaves,bankOrder);
   section.innerHTML=`<h2>Câu đã lưu <small>(${rows.length}/${bank.length})</small></h2>
-    <form id="bank-search"><label>Tìm theo nguồn, ID SAT hoặc nội dung đề <input type="search" name="query" value="${esc(bankSearchInput)}" placeholder="Ví dụ: 93954cfa"></label><button class="primary">Tìm kiếm</button><button type="button" data-go="clear-search">Xóa tìm kiếm</button></form>
+    <form id="bank-search"><label>Tìm theo ID nội bộ, nguồn, ID SAT hoặc nội dung đề <input type="search" name="query" value="${esc(bankSearchInput)}" placeholder="Ví dụ: 93954cfa"></label><button class="primary">Tìm kiếm</button><button type="button" data-go="clear-search">Xóa tìm kiếm</button></form>
     <div class="bank-filters">
       <label>Sắp xếp theo <select data-bank-order="key">${options([['grade','Lớp'],['chapter','Chương / Domain'],['lesson','Bài / Skill'],['date','Thời gian nhập']],bankOrder.key)}</select></label>
       <label>Thứ tự <select data-bank-order="direction">${options([['asc',bankOrder.key==='date'?'Cũ nhất trước':'Tăng dần'],['desc',bankOrder.key==='date'?'Mới nhất trước':'Giảm dần']],bankOrder.direction)}</select></label>
@@ -420,10 +423,10 @@ function renderSavedBank(message=''){
     </div>
     <div class="bank-toolbar"><label><input id="bank-all" type="checkbox"> Chọn tất cả câu đang lọc</label><button id="bank-delete" class="bank-danger bank-action" data-go="bank-delete">${trashIcon}<span id="bank-delete-count"></span></button></div>
     ${bulkPanel()}<p id="bank-feedback" role="status">${esc(message)}</p>`+
-    (rows.length?'<div class="bank-head" aria-hidden="true"><span></span><b>Câu hỏi</b><b>Nguồn / ID SAT</b><b>Thời gian nhập (VN)</b><b>Thao tác</b></div>'+rows.map(q=>`<article class="bank-row">
+    (rows.length?'<div class="bank-head" aria-hidden="true"><span></span><b>Câu hỏi</b><b>ID nội bộ · Nguồn</b><b>Thời gian nhập (VN)</b><b>Thao tác</b></div>'+rows.map(q=>`<article class="bank-row">
       <input type="checkbox" data-bank-select="${esc(q.id)}" aria-label="Chọn câu hỏi" ${bankSelection.has(q.id)?'checked':''} ${deletingQuestions?'disabled':''}>
       <details><summary>${esc(q.q.replace(mediaPattern,'[Hình]').slice(0,110))}</summary><p>${esc(paths.get(q.catalog_id)??q.topic)} · ${esc(statusNames[q.status])} · ${esc(q.difficulty)} · ${esc(bankTypes[q.type]??q.type)}</p><p class="bank-question">${richText(q.q)}</p></details>
-      <span class="bank-source">${esc(q.source||"—")}</span><time datetime="${esc(q.created_at)}">${Number.isFinite(Date.parse(q.created_at))?esc(dateLabel.format(new Date(q.created_at))):"—"}</time>
+      <span class="bank-source"><code>${esc(bankCodes.get(q.id))}</code>${q.source?'<br>'+esc(q.source):''}</span><time datetime="${esc(q.created_at)}">${Number.isFinite(Date.parse(q.created_at))?esc(dateLabel.format(new Date(q.created_at))):"—"}</time>
       <div class="bank-row-actions">${notesCell(q,duplicates)}
         ${adminIcon('preview','Xem trước câu hỏi','data-go','bank-preview:'+q.id)}
         ${adminIcon('history','Lịch sử chỉnh sửa','data-go','versions:'+q.id)}
@@ -554,7 +557,7 @@ function questionEditor(){
     </div>
     <div class="editor-content">
       <label>Nguồn / ID SAT <input name="source" placeholder="93954cfa hoặc tên nguồn"></label><label>Đề bài <textarea name="q" rows="3" maxlength="12000" placeholder="Nhập đề bài" required></textarea></label>
-      ${imageButton('q','đề bài')}<p class="muted editor-hint">Đề bài tối đa 3 hình. Bảng và hình được chèn tại con trỏ.</p>
+      ${imageButton('q','đề bài')}<p class="muted editor-hint">Đề bài tối đa 3 hình. Đặt con trỏ trong đề, phương án hoặc lời giải rồi nhấn Ctrl+V (Mac: ⌘V) để dán ảnh.</p>
       <p class="muted editor-hint">Dùng <code>$...$</code> cho công thức toán. Nhập giá tiền bằng <code>\\$10</code>.</p>
       <fieldset data-answer-type="mc"><legend>Phương án</legend><p class="muted editor-hint">Chọn vòng tròn cạnh phương án đúng.</p>${rows}</fieldset>
       <fieldset data-answer-type="tf" hidden disabled><legend>Mệnh đề và đáp án</legend>${statements}</fieldset>
@@ -763,7 +766,7 @@ window.addEventListener('popstate',enterPath);
 void enterPath();
 app.addEventListener('submit',async event=>{
   const f=event.target;
-  if(f.id==='quick-form'){event.preventDefault();await startSkill(f.elements.leaf.value,Number(f.elements.count.value),f.querySelector('[role=status]'));}
+  if(f.id==='quick-form'){event.preventDefault();await startSkill(f.elements.leaf.value,Number(f.elements.count.value),f.querySelector('[role=status]'),f.elements.chapter.value);}
   if(f.id==='bulk-edit'){event.preventDefault();if(isAdmin)await bulkEdit(f);}
 });
 app.addEventListener('click',async event=>{

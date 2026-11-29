@@ -3,11 +3,36 @@ const reportNames={answer:'Đáp án',wording:'Đề bài',image:'Hình vẽ',so
 let adminView='bank';
 let reviewResult=null;
 const liveQuestions=()=>bank.filter(q=>(q.status??'published')==='published');
+function quickChapter(q,leaf){
+  return JSON.stringify([q.track,q.track==='vn'?String(q.grade):'',leaf?.topic||q.topic]);
+}
+function quickChoices(){
+  const leaves=new Map(catalogLeaves().map(l=>[l.id,l]));
+  const groups=new Map();
+  for(const q of liveQuestions()){
+    if(q.track!==track)continue;
+    const leaf=leaves.get(q.catalog_id),key=quickChapter(q,leaf);
+    const group=groups.get(key)||{key,label:(q.track==='vn'?'Lớp '+q.grade+' / ':'')+(leaf?.topic||q.topic),total:0,skills:new Map()};
+    group.total++;
+    if(leaf){
+      const skill=group.skills.get(leaf.id)||{id:leaf.id,name:leaf.name,count:0};
+      skill.count++;group.skills.set(leaf.id,skill);
+    }
+    groups.set(key,group);
+  }
+  return groups;
+}
+function quickLessons(group){
+  return '<option value="">'+say('Toàn bộ chương','Entire domain')+(group?' ('+group.total+')':'')+'</option>'+
+    optionsFor([...(group?.skills.values()||[])],l=>l.id,l=>l.name+' ('+l.count+')');
+}
+document.addEventListener('change',event=>{
+  if(event.target.matches('#quick-form [name=chapter]'))
+    event.target.form.elements.leaf.innerHTML=quickLessons(quickChoices().get(event.target.value));
+});
 function quickPanel(){
-  const counts=new Map();
-  for(const q of liveQuestions())counts.set(q.catalog_id,(counts.get(q.catalog_id)||0)+1);
-  const leaves=catalogLeaves().filter(l=>l.track===track&&counts.has(l.id));
-  return '<section class="panel quick-panel"><h2>'+say('Luyện nhanh','Quick practice')+'</h2><p>'+say('Luyện một bài, kiểm tra ngay sau mỗi câu.','Focus on one skill with feedback after each answer.')+'</p><form id="quick-form"><label>'+say('Bài học','Skill')+'<select name="leaf" required>'+optionsFor(leaves,l=>l.id,l=>l.path+' ('+counts.get(l.id)+')')+'</select></label><label>'+say('Số câu tối đa','Maximum questions')+'<select name="count"><option>5</option><option>10</option></select></label><button class="primary" '+(leaves.length?'':'disabled')+'>'+say('Luyện ngay','Start quick practice')+'</button><p role="status">'+(leaves.length?'':say('Chưa có bài đã gắn câu hỏi để luyện nhanh.','No skills with published questions yet.'))+'</p></form></section>';
+  const groups=[...quickChoices().values()];
+  return '<section class="panel quick-panel"><h2>'+say('Luyện nhanh','Quick practice')+'</h2><form id="quick-form"><label>'+say('Chương','Domain')+'<select name="chapter" required>'+optionsFor(groups,g=>g.key,g=>g.label)+'</select></label><label>'+say('Bài học','Skill')+'<select name="leaf">'+quickLessons(groups[0])+'</select></label><label>'+say('Số câu tối đa','Maximum questions')+'<select name="count"><option>5</option><option>10</option></select></label><button class="primary" '+(groups.length?'':'disabled')+'>'+say('Luyện ngay','Start quick practice')+'</button><p role="status">'+(groups.length?'':say('Chưa có câu đang dùng.','No published questions yet.'))+'</p></form></section>';
 }
 function beginQuick(questions){
   if(!questions.length||run&&!confirm(say('Thay bài đang làm bằng lượt luyện này?','Replace the current attempt?')))return;
@@ -45,14 +70,15 @@ function resultPractice(r){
   const weak=skillGroups([r]).find(g=>g.correct<g.total&&catalogLeaves().some(l=>l.id===g.id));
   return '<section class="panel"><h2>'+say('Luyện tiếp','Practice next')+'</h2>'+progressTable([r])+'<div class="actions">'+(missed.length?btn(say('Làm lại câu chưa trọn điểm','Retry missed questions')+' ('+missed.length+')','quick-retry'):'')+(weak?btn(say('Luyện thêm','Practice')+' · '+esc(weak.label),'quick-skill:'+esc(weak.id)):'')+'</div><p id="review-notice" role="status"></p></section>';
 }
-async function startSkill(id,count,status){
+async function startSkill(id,count,status,chapter=null){
   const context=page,route=track;
   if(busy)return;
   busy=true;
   try{
     await loadBank();
     if(page!==context||track!==route||!status.isConnected)return;
-    const pool=liveQuestions().filter(q=>q.track===track&&q.catalog_id===id);
+    const leaves=new Map(catalogLeaves().map(l=>[l.id,l]));
+    const pool=liveQuestions().filter(q=>q.track===track&&(!chapter||quickChapter(q,leaves.get(q.catalog_id))===chapter)&&(id?q.catalog_id===id:!!chapter));
     if(!pool.length){status.textContent=say('Bài này chưa có câu đang dùng. Hãy chọn bài khác.','No published questions for this skill yet. Choose another skill.');return;}
     beginQuick(pick(pool,count));
   }catch{if(status.isConnected)status.textContent=say('Không tải được câu hỏi. Hãy thử lại.','Could not load questions. Please retry.');}

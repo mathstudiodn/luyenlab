@@ -298,3 +298,4 @@ mark { background: #ffeba8; }
 .tikz-view{overflow:auto;max-height:44vh}
 .tikz-view img:not([hidden]){max-width:none;max-height:none}
 .tikz-tools:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
+.bank-source code{overflow-wrap:anywhere;font-size:.82em}

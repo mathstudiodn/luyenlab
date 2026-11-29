@@ -21,3 +21,19 @@ function sortBankRows(rows,leaves,order){
   }
   return rows.sort((a,b)=>(order.direction==='asc'?1:-1)*compare(a,b)||Date.parse(b.created_at)-Date.parse(a.created_at)||compareText(a.id,b.id));
 }
+
+// The classification prefix follows the current catalog; the UUID suffix is permanent.
+function internalQuestionId(q,leaf){
+  const words=value=>searchText(value).match(/[a-z0-9]+/g)||[];
+  function part(name,pattern,fallback){
+    const tokens=words(name),number=pattern.exec(tokens.join(' '));
+    return number?number[1].toUpperCase():tokens.map(t=>/^\d+$/.test(t)?t:t[0]).join('').toUpperCase()||fallback;
+  }
+  const topic=part(leaf?.topic||q.topic,/^chuong ([ivxlcdm]+|\d+)\b/,'0');
+  const lesson=part(leaf?.name,/^bai (\d+)\b/,'0');
+  const suffix=/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(q.id)
+    ?BigInt('0x'+q.id.replaceAll('-','')).toString(36).toUpperCase():q.id;
+  return [q.track==='sat'?'SAT':'L'+q.grade,(q.track==='sat'?'D':'C')+topic,
+    (q.track==='sat'?'S':'B')+lesson,({mc:'MC',tf:'TF',short:'SA'})[q.type],
+    ({Easy:'E',Medium:'M',Hard:'H'})[q.difficulty],suffix].join('-');
+}

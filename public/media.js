@@ -117,3 +117,15 @@ function previewEditor(){
   const prefix=splitSource(read('q'));
   fullPreview({catalog_id:d.topic==='existing'?editingQuestion?.catalog_id:d.topic,topic:d.topic==='existing'?editingQuestion?.topic:'',difficulty:d.difficulty,type:d.type,source:prefix.source||d.source,q:prefix.q,why:read('why'),choices,statements,answer,image:retainedImage(f)});
 }
+
+document.addEventListener('paste',async event=>{
+  const field=event.target;
+  if(field.form?.id!=='question-form'||!isAdmin||!/^(q|why|option\d+|statement\d+)$/.test(field.name))return;
+  const files=Array.from(event.clipboardData?.items||[])
+    .filter(item=>item.kind==='file'&&item.type.startsWith('image/'))
+    .map(item=>item.getAsFile()).filter(Boolean);
+  if(!files.length)return;
+  event.preventDefault();
+  try{await mediaDestination(field,field.name)(files);}
+  catch(error){field.form.querySelector('#form-feedback').textContent=error.message;}
+});

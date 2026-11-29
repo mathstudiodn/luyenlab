@@ -20,7 +20,7 @@ function duplicateIndex(onMatch){
     for(const [gram,count] of pairs){
       const prior=postings.get(gram)||[];
       for(const [other,n] of prior){
-        if(20*Math.min(size,other.size)>9*(size+other.size))
+        if(100*Math.min(size,other.size)>=49*(size+other.size))
           hits.set(other,(hits.get(other)||0)+Math.min(count,n));
       }
       prior.push([row,count]);postings.set(gram,prior);
@@ -28,8 +28,8 @@ function duplicateIndex(onMatch){
     let best=exact.get(key)?{label:exact.get(key),score:1}:null;
     for(const [other,n] of hits){
       const total=size+other.size;
-      if(onMatch && 20*n>9*total)onMatch(label,other.label,2*n/total);
-      if(20*n>9*total && (!best||2*n/total>best.score))best={label:other.label,score:2*n/total};
+      if(onMatch && 100*n>=49*total)onMatch(label,other.label,2*n/total);
+      if(100*n>=49*total && (!best||2*n/total>best.score))best={label:other.label,score:2*n/total};
     }
     if(!size && best && onMatch)onMatch(label,best.label,1);
     exact.set(key,label);
