@@ -10,7 +10,7 @@ function duplicateIndex(onMatch){
   return function add(question,label){
     const normalize=s=>String(s||'').normalize('NFC').toLowerCase()
       .replace(/\s+/g,' ').trim();
-    const key=[normalize(question.q),...[...question.choices,...question.statements].map(normalize).sort()].join('\n');
+    const key=[normalize(plainPrompt(question.q)),...[...question.choices,...question.statements].map(normalize).sort()].join('\n');
     const pairs=new Map();
     for(let i=1;i<key.length;i++){
       const gram=key.slice(i-1,i+1);

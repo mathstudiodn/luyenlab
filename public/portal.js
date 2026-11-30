@@ -35,6 +35,7 @@ function historyPanel(){
   const value=(q,k)=>String(k==='skill'?q.catalog_id??'':q[k]??'');
   const matches=(q,n)=>keys.slice(0,n).every(k=>!recordFilters[k]||value(q,k)===recordFilters[k]);
   const filters=keys.map((k,i)=>{
+    if(k==='grade'&&recordFilters.track!=='vn'){recordFilters.grade='';return '';}
     const values=[...new Set(flat.filter(q=>matches(q,i)).map(q=>value(q,k)).filter(Boolean))].sort();
     if(!values.includes(recordFilters[k]))recordFilters[k]='';
     return '<label>'+['Lộ trình','Lớp','Chương / Domain','Bài / Skill'][i]+'<select data-record-filter="'+k+'"><option value="">Tất cả</option>'+values.map(v=>'<option value="'+esc(v)+'" '+(recordFilters[k]===v?'selected':'')+'>'+esc(k==='track'?(v==='sat'?'SAT':'Toán THPT'):k==='skill'?names.get(v)||v:v)+'</option>').join('')+'</select></label>';
@@ -92,11 +93,18 @@ async function showStudentRecords(id,offset){
   const host=document.querySelector('#admin-records');if(!isAdmin||!host)return;
   const req=++adminRequest;host.textContent='Đang tải kết quả…';adminReview=null;adminRecords=[];
   try{
-    const rows=await studentRpc('studio_admin_student_history',{p_student:id,p_offset:offset});
-    if(req!==adminRequest||!isAdmin||!host.isConnected)return;
+    const rows=[];
+    for(let offset=0;;offset+=10){
+      const batch=await studentRpc('studio_admin_student_history',{p_student:id,p_offset:offset});
+      if(req!==adminRequest||!isAdmin||!host.isConnected)return;
+      rows.push(...batch);if(batch.length<10)break;
+    }
     adminRecords=rows;
+    subjectScopes.delete('adminRecords');
     const name=app.querySelector('[data-go="admin-records:'+id+':0"]')?.closest('li')?.querySelector('strong')?.textContent||'';
-    host.innerHTML='<h3>Kết quả · '+esc(name)+'</h3>'+rows.map((x,i)=>'<p>'+btn((x.result.track==='sat'?'SAT Math':'Toán THPT')+' · '+new Date(x.saved_at).toLocaleString('vi-VN'),'admin-review:'+i)+'</p>').join('')+(rows.length?'':'Chưa có bài ở trang này.')+'<div class="actions">'+(offset?btn('Trang trước','admin-records:'+id+':'+Math.max(0,offset-10)):'')+(rows.length===10?btn('Trang sau','admin-records:'+id+':'+(offset+10)):'')+'</div><section id="admin-detail"></section>';
+    const scope=subjectScope('adminRecords',rows.flatMap(x=>x.result.questions.map(q=>({...q,track:x.result.track}))));
+    host.innerHTML=scope.html+'<h3>Kết quả · '+esc(name)+'</h3><p id="record-count"></p>'+rows.map((x,i)=>'<p data-record-row="'+i+'">'+btn((x.result.track==='sat'?'SAT Math':'Toán THPT')+' · '+new Date(x.saved_at).toLocaleString('vi-VN'),'admin-review:'+i)+'</p>').join('')+'<div class="actions" id="record-pages"></div><section id="admin-detail"></section>';
+    filterAdminResults();
   }catch{if(req===adminRequest)host.textContent='Không tải được kết quả. Kiểm tra quyền Admin và portal.sql.';}
 }
 function showAdminReview(index){

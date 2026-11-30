@@ -14,3 +14,9 @@ Dùng lại repo GitHub và dự án Supabase đang lưu câu hỏi, tài khoả
 Trong Admin → Soạn câu hỏi, đặt con trỏ ở đề bài, phương án hoặc lời giải. Chọn biểu tượng Chèn TikZ, dán mã tikzpicture rồi bấm Xem trước hình. Chọn định dạng chèn PNG hoặc SVG rồi bấm Chèn hình. Bấm Lưu câu hỏi để tải ảnh lên kho hình của dự án. Nút Tải PNG và Tải SVG dùng để lưu ảnh về máy.
 
 Build bằng node scripts/build.mjs, thư mục xuất dist. Để lưu hình SVG, chạy supabase/question-media.sql một lần trong SQL Editor của dự án Supabase. Nếu nâng cấp từ bản Euclide, bỏ functions/api/tikz.js và thư mục compiler khỏi repo. Tính năng TikZ chạy bằng các tệp tĩnh do Pages phục vụ.
+
+## Công cụ SAT và trình bày câu hỏi
+
+Calculator và Reference sheet nằm phía trên bài SAT, dùng cho cả luyện nhanh lẫn thi thử. Máy tính tải từ Desmos khi mở lần đầu, yêu cầu kết nối Internet. Ở màn hình nhỏ, có thể cuộn ngang vùng làm bài để xem hai khung.
+
+Trong Soạn câu hỏi, bôi chọn chữ, toàn bộ mã bảng hoặc ký hiệu hình rồi chọn kiểu chữ hay căn lề. Khi chưa bôi chọn, thao tác áp dụng cho cả đề. Dùng Xem trước để kiểm tra trước khi lưu. Thời gian sửa trong ngân hàng lấy từ lịch sử phiên bản đã có trong supabase/learning.sql. Dấu gạch ngang là chưa có mốc sửa được ghi nhận.

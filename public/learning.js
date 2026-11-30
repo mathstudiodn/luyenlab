@@ -6,11 +6,11 @@ const liveQuestions=()=>bank.filter(q=>(q.status??'published')==='published');
 function quickChapter(q,leaf){
   return JSON.stringify([q.track,q.track==='vn'?String(q.grade):'',leaf?.topic||q.topic]);
 }
-function quickChoices(){
+function quickChoices(selectedGrade=''){
   const leaves=new Map(catalogLeaves().map(l=>[l.id,l]));
   const groups=new Map();
   for(const q of liveQuestions()){
-    if(q.track!==track)continue;
+    if(q.track!==track||(selectedGrade&&String(q.grade)!==selectedGrade))continue;
     const leaf=leaves.get(q.catalog_id),key=quickChapter(q,leaf);
     const group=groups.get(key)||{key,label:(q.track==='vn'?'Lớp '+q.grade+' / ':'')+(leaf?.topic||q.topic),total:0,skills:new Map()};
     group.total++;
@@ -28,11 +28,11 @@ function quickLessons(group){
 }
 document.addEventListener('change',event=>{
   if(event.target.matches('#quick-form [name=chapter]'))
-    event.target.form.elements.leaf.innerHTML=quickLessons(quickChoices().get(event.target.value));
+    event.target.form.elements.leaf.innerHTML=quickLessons(quickChoices(event.target.form.elements.grade?.value).get(event.target.value));
 });
 function quickPanel(){
   const groups=[...quickChoices().values()];
-  return '<section class="panel quick-panel"><h2>'+say('Luyện nhanh','Quick practice')+'</h2><form id="quick-form"><label>'+say('Chương','Domain')+'<select name="chapter" required>'+optionsFor(groups,g=>g.key,g=>g.label)+'</select></label><label>'+say('Bài học','Skill')+'<select name="leaf">'+quickLessons(groups[0])+'</select></label><label>'+say('Số câu tối đa','Maximum questions')+'<select name="count"><option>5</option><option>10</option></select></label><button class="primary" '+(groups.length?'':'disabled')+'>'+say('Luyện ngay','Start quick practice')+'</button><p role="status">'+(groups.length?'':say('Chưa có câu đang dùng.','No published questions yet.'))+'</p></form></section>';
+  return '<section class="panel quick-panel"><h2>'+say('Luyện nhanh','Quick practice')+'</h2><form id="quick-form">'+(sat()?'':'<label>Lớp <select name="grade"><option value="">Tất cả</option><option>10</option><option>11</option><option>12</option></select></label>')+'<label>'+say('Chương','Domain')+'<select name="chapter" required>'+optionsFor(groups,g=>g.key,g=>g.label)+'</select></label><label>'+say('Bài học','Skill')+'<select name="leaf">'+quickLessons(groups[0])+'</select></label><label>'+say('Số câu tối đa','Maximum questions')+'<select name="count"><option>5</option><option>10</option></select></label><button class="primary" '+(groups.length?'':'disabled')+'>'+say('Luyện ngay','Start quick practice')+'</button><p role="status">'+(groups.length?'':say('Chưa có câu đang dùng.','No published questions yet.'))+'</p></form></section>';
 }
 function beginQuick(questions){
   if(!questions.length||run&&!confirm(say('Thay bài đang làm bằng lượt luyện này?','Replace the current attempt?')))return;
@@ -95,16 +95,8 @@ function shortage(chosen,allSelected){
 }
 const coverageFilters={level:'',topic:''};
 function coveragePanel(){
-  const all=catalogLeaves(),level=l=>l.track==='sat'?'SAT':'Lớp '+l.grade;
-  const levels=[...new Set(all.map(level))];
-  if(!levels.includes(coverageFilters.level))coverageFilters.level='';
-  const scope=all.filter(l=>!coverageFilters.level||level(l)===coverageFilters.level);
-  const topics=[...new Set(scope.map(l=>l.topic))];
-  if(!topics.includes(coverageFilters.topic))coverageFilters.topic='';
-  const visible=scope.filter(l=>!coverageFilters.topic||l.topic===coverageFilters.topic);
-  const filter=(label,key,values)=>'<label>'+label+'<select data-coverage="'+key+'"><option value="">Tất cả</option>'+values.map(v=>'<option '+(coverageFilters[key]===v?'selected':'')+' value="'+esc(v)+'">'+esc(v)+'</option>').join('')+'</select></label>';
-  const controls='<div class="bank-filters">'+filter('Lớp / lộ trình','level',levels)+filter('Chương / Domain','topic',topics)+'</div>';
-
+  const scope=subjectScope('coverage',catalogLeaves().map(l=>({...l,catalog_id:l.id})));
+  const visible=scope.rows,controls=scope.html;
   const items=liveQuestions();
   return '<h2>Độ phủ ngân hàng</h2><p>Số câu đang dùng theo từng bài hoặc skill.</p>'+controls+'<div class="table-wrap"><table><thead><tr><th>Bài / skill</th><th>Trắc nghiệm</th><th>Đúng/Sai</th><th>Trả lời ngắn</th></tr></thead><tbody>'+visible.map(l=>{const rows=items.filter(q=>q.catalog_id===l.id);return '<tr><th>'+esc(l.path)+'</th>'+['mc','tf','short'].map(t=>'<td>'+(l.track==='sat'&&t==='tf'?'—':rows.filter(q=>q.type===t).length)+'</td>').join('')+'</tr>';}).join('')+'</tbody></table></div>';
 }
@@ -118,14 +110,17 @@ function showAdminView(key){
   const detail=pane.querySelector(':scope > details');if(detail)detail.open=true;
   if(key==='reports')void loadReports(pane);
 }
+let reportRequest=0;
 async function loadReports(pane){
+  const request=++reportRequest;
   pane.textContent='Đang tải báo lỗi…';
   const {data,error}=await db.from('studio_question_reports').select('question_id,student_id,reason,reported_at').eq('resolved',false).order('reported_at');
-  if(!pane.isConnected)return;
-  pane.innerHTML='<h2>Báo lỗi cần xử lý</h2>'+(error?'Không tải được báo lỗi.':data.length?data.map(x=>'<article><p>'+esc(reportNames[x.reason])+' · '+esc(bank.find(q=>q.id===x.question_id)?.q)+'</p>'+btn('Mở câu hỏi','edit-question:'+esc(x.question_id))+' <button data-resolve="'+esc(x.question_id)+'" data-student="'+esc(x.student_id)+'" data-reason="'+esc(x.reason)+'">Đánh dấu đã xử lý</button></article>').join(''):'<p>Chưa có báo lỗi đang mở.</p>');
+  if(!pane.isConnected||request!==reportRequest)return;
+  const scope=subjectScope('reports',bank),ids=new Set(scope.rows.map(q=>q.id));
+  pane.innerHTML=scope.html+'<h2>Báo lỗi cần xử lý</h2>'+(error?'Không tải được báo lỗi.':data.some(x=>ids.has(x.question_id))?data.filter(x=>ids.has(x.question_id)).map(x=>'<article><p>'+esc(reportNames[x.reason])+' · '+esc(bank.find(q=>q.id===x.question_id)?.q)+'</p>'+btn('Mở câu hỏi','edit-question:'+esc(x.question_id))+' <button data-resolve="'+esc(x.question_id)+'" data-student="'+esc(x.student_id)+'" data-reason="'+esc(x.reason)+'">Đánh dấu đã xử lý</button></article>').join(''):'<p>Chưa có báo lỗi đang mở.</p>');
   const stats=await db.rpc('studio_question_quality');
-  if(!pane.isConnected)return;
-  pane.insertAdjacentHTML('beforeend','<h2>Câu cần rà soát</h2><p>Các câu có ít nhất 5 lượt làm đã lưu từ bản nâng cấp, xếp theo tỷ lệ đạt trọn điểm từ thấp đến cao.</p>'+(stats.error?'Không tải được thống kê.':stats.data.length?stats.data.map(x=>'<article><p>'+esc(bank.find(q=>q.id===x.question_id)?.q)+'</p><p>Đạt trọn điểm '+x.fully_correct+' / '+x.total+' lượt</p>'+btn('Rà soát câu','edit-question:'+esc(x.question_id))+'</article>').join(''):'<p>Chưa đủ lượt làm để thống kê.</p>'));
+  if(!pane.isConnected||request!==reportRequest)return;
+  pane.insertAdjacentHTML('beforeend','<h2>Câu cần rà soát</h2><p>Các câu có ít nhất 5 lượt làm đã lưu từ bản nâng cấp, xếp theo tỷ lệ đạt trọn điểm từ thấp đến cao.</p>'+(stats.error?'Không tải được thống kê.':stats.data.some(x=>ids.has(x.question_id))?stats.data.filter(x=>ids.has(x.question_id)).map(x=>'<article><p>'+esc(bank.find(q=>q.id===x.question_id)?.q)+'</p><p>Đạt trọn điểm '+x.fully_correct+' / '+x.total+' lượt</p>'+btn('Rà soát câu','edit-question:'+esc(x.question_id))+'</article>').join(''):'<p>Chưa đủ lượt làm để thống kê.</p>'));
 
 }
 function importPreview(source,leaf,difficulty,word=false){

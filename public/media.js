@@ -6,7 +6,7 @@ function resetMedia(){
   pendingMedia.clear();
 }
 function richText(value){
-  return renderQuestionTables(value,renderMediaText);
+  return formattedText(value);
 }
 function renderMediaText(value){
   return esc(value).replace(mediaPattern,(_,name)=>{
