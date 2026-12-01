@@ -9,7 +9,7 @@ function richText(value){
   return formattedText(value);
 }
 function renderMediaText(value){
-  return esc(value).replace(mediaPattern,(_,name)=>{
+  return esc(String(value??'').normalize('NFC')).replace(mediaPattern,(_,name)=>{
     const url=pendingMedia.get(name)?.url||db?.storage.from(mediaBucket).getPublicUrl(name).data.publicUrl;
     return url?'<img class="inline-math-image" src="'+esc(url)+'" alt="Hình minh họa toán học">':'[Hình minh họa]';
   });

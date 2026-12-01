@@ -30,3 +30,8 @@ Trong Soạn câu hỏi, bôi chọn chữ, toàn bộ mã bảng hoặc ký hi�
 - Thanh định dạng 36px, thêm Xóa căn lề độc lập với Xóa định dạng chữ.
 - Logo và favicon chữ T, không đổi khi hover.
 - Giữ cấu hình triển khai và cơ sở dữ liệu hiện tại.
+
+
+### TMath V3
+- Đồng nhất logo nền navy, đủ khoảng đệm sau chữ h trên mọi trang; aria-current chỉ dùng cho trang chủ, không điều khiển nhận diện.
+- Font Unicode tiếng Việt, chuẩn hóa NFC khi nhập TeX và hiển thị nội dung, MathJax kế thừa font cho văn bản trong công thức. Không thay đổi dữ liệu Supabase.

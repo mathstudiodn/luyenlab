@@ -1,5 +1,5 @@
 function formatQuestionMath(text) {
-  const source = text.trim();
+  const source = text.normalize('NFC').trim();
   // Consume backslash escapes as whole tokens: \$ cannot close a formula.
   const tokens = /\\[\s\S]|\$\$?/g;
   let output = '', copied = 0, opening = null, explicitEnd = '';

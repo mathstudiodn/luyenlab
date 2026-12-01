@@ -42,3 +42,8 @@ Tạo project Supabase mới. Authentication → Users → Add user: tạo và x
 Pages → Custom domains → Set up a custom domain nếu có tên miền riêng. Địa chỉ pages.dev thực tế được Cloudflare cấp; không mặc định tmath.pages.dev nếu tên đã có người dùng. Mỗi lần push lên nhánh production, Pages tự build. Có thể rollback từ Deployments nếu lỗi.
 
 Tài liệu chính thức: https://developers.cloudflare.com/pages/get-started/git-integration/ và https://developers.cloudflare.com/pages/configuration/build-configuration/.
+
+
+### TMath V3
+- Đồng nhất logo nền navy, đủ khoảng đệm sau chữ h trên mọi trang; aria-current chỉ dùng cho trang chủ, không điều khiển nhận diện.
+- Font Unicode tiếng Việt, chuẩn hóa NFC khi nhập TeX và hiển thị nội dung, MathJax kế thừa font cho văn bản trong công thức. Không thay đổi dữ liệu Supabase.
