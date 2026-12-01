@@ -1,7 +1,7 @@
-function plainPrompt(value){return String(value??'').replace(/\[\[\/?(?:bold|italic|underline|normal|left|center)\]\]/g,'');}
-const promptStyles={bold:'strong',italic:'em',underline:'u',normal:'span',left:'span',center:'span'};
+function plainPrompt(value){return String(value??'').replace(/\[\[\/?(?:bold|italic|underline|normal|left|center|right|justify)\]\]/g,'');}
+const promptStyles={bold:'strong',italic:'em',underline:'u',normal:'span',left:'span',center:'span',right:'span',justify:'span'};
 function formattedText(value){
-  const source=String(value??''),tokens=/\[\[(\/?)(bold|italic|underline|normal|left|center)\]\]/g;
+  const source=String(value??''),tokens=/\[\[(\/?)(bold|italic|underline|normal|left|center|right|justify)\]\]/g;
   const stack=[],parts=[];
   let start=0;
   for(const token of source.matchAll(tokens)){
@@ -16,21 +16,53 @@ function formattedText(value){
   while(stack.length)parts.push('</'+promptStyles[stack.pop()]+'>');
   return parts.join('');
 }
-function formatBar(){
-  return '<div class="format-bar" role="group" aria-label="Định dạng phần đề đã chọn">'+Object.entries({left:'Căn trái',center:'Căn giữa',bold:'Đậm',italic:'Nghiêng',underline:'Gạch chân',normal:'Bình thường'}).map(([key,label])=>'<button type="button" data-format-prompt="'+key+'">'+label+'</button>').join('')+'</div>';
+const formatLabels={bold:'In đậm',italic:'In nghiêng',underline:'Gạch chân',left:'Căn trái',center:'Căn giữa',right:'Căn phải',justify:'Căn đều hai bên',normal:'Xóa định dạng chữ'};
+const formatAlign=['left','center','right','justify'];
+const formatInline=['bold','italic','underline'];
+function formatIcon(key){
+  if(formatAlign.includes(key)){
+    const starts=key==='left'?[3,3,3,3]:key==='center'?[3,6,3,6]:key==='right'?[3,9,3,9]:[3,3,3,3];
+    const ends=key==='left'?[21,15,21,15]:key==='center'?[21,18,21,18]:[21,21,21,21];
+    return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">'+starts.map((x,i)=>'<path d="M'+x+' '+(5+i*4.5)+'H'+ends[i]+'"/>').join('')+'</svg>';
+  }
+  return {bold:'<b>B</b>',italic:'<i>I</i>',underline:'<u>U</u>',normal:'Tx'}[key];
 }
-document.addEventListener('click',event=>{
-  const key=event.target.closest('[data-format-prompt]')?.dataset.formatPrompt;
-  if(!Object.hasOwn(promptStyles,key))return;
-  const form=event.target.closest('form'),field=form.elements.q;
+function formatBar(){
+  const button=key=>'<button type="button" data-format-prompt="'+key+'" title="'+formatLabels[key]+'" aria-label="'+formatLabels[key]+'" '+(key==='normal'?'':'aria-pressed="'+(key==='left')+'"')+'>'+formatIcon(key)+'</button>';
+  return '<div class="format-bar" role="toolbar" aria-label="Định dạng đề bài"><div role="group" aria-label="Kiểu chữ">'+formatInline.map(button).join('')+'</div><div role="group" aria-label="Căn lề">'+formatAlign.map(button).join('')+'</div><div role="group" aria-label="Xóa định dạng">'+button('normal')+'</div></div>';
+}
+function formatRange(field){
   let start=field.selectionStart,end=field.selectionEnd;
   if(start===end){start=0;end=field.value.length;}
-  const open='[['+key+']]',close='[[/'+key+']]';
-  let text=field.value.slice(start,end);
-  if(key==='normal')text=text.replace(/\[\[\/?(?:bold|italic|underline|normal)\]\]/g,'');
-  if(field.value.length-(end-start)+open.length+text.length+close.length>field.maxLength)return;
-  field.setRangeText(open+text+close,start,end,'end');field.focus();
-  field.setSelectionRange(start+open.length,start+open.length+text.length);
+  // Expand a selection around immediately enclosing paired markers to avoid crossing tags.
+  let match;
+  while((match=field.value.slice(0,start).match(/\[\[(bold|italic|underline|normal|left|center|right|justify)\]\]$/))){
+    const close='[[/'+match[1]+']]';if(!field.value.startsWith(close,end))break;
+    start-=match[0].length;end+=close.length;
+  }
+  return {start,end,text:field.value.slice(start,end)};
+}
+function formatActive(text,key){return text.includes('[['+key+']]')&&text.includes('[[/'+key+']]');}
+function syncFormat(field){
+  if(!field?.matches('#question-form [name=q]'))return;
+  const {text}=formatRange(field);const alignment=formatAlign.find(k=>formatActive(text,k))||'left';
+  field.form.querySelectorAll('[data-format-prompt][aria-pressed]').forEach(b=>{const k=b.dataset.formatPrompt;b.setAttribute('aria-pressed',String(formatAlign.includes(k)?alignment===k:formatActive(text,k)));});
+}
+document.addEventListener('pointerdown',event=>{if(event.target.closest('[data-format-prompt]'))event.preventDefault();});
+for(const name of ['select','input','keyup','focusin','pointerup'])document.addEventListener(name,event=>syncFormat(event.target));
+document.addEventListener('click',event=>{
+  const button=event.target.closest('[data-format-prompt]');if(!button)return;
+  const key=button.dataset.formatPrompt,field=button.closest('form')?.elements.q;if(!field)return;
+  const {start,end,text}=formatRange(field);if(!text)return;
+  const remove=(value,keys)=>value.replace(new RegExp('\\[\\[/?(?:'+keys.join('|')+')\\]\\]','g'),'');
+  let next=text;
+  if(key==='normal')next=remove(text,[...formatInline,'normal']);
+  else if(formatAlign.includes(key)){next='[['+key+']]'+remove(text,formatAlign)+'[[/'+key+']]';}
+  else if(formatActive(text,key))next=remove(text,[key]);
+  else next='[['+key+']]'+text+'[[/'+key+']]';
+  if(field.maxLength>=0&&field.value.length-(end-start)+next.length>field.maxLength)return;
+  field.setRangeText(next,start,end,'end');field.focus();field.setSelectionRange(start,start+next.length);syncFormat(field);
+  field.dispatchEvent(new Event('input',{bubbles:true}));
 });
 const subjectScopes=new Map();
 function subjectScope(name,items){

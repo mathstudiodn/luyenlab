@@ -5,6 +5,7 @@ let studentPageRequest=0;
 
 function setStudentSession(value){
   studentSession=value;
+  if(typeof updateAccount==='function')updateAccount();
   try {
     if(value)sessionStorage.setItem('studio-student-session',JSON.stringify(value));
     else sessionStorage.removeItem('studio-student-session');

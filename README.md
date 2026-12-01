@@ -1,4 +1,8 @@
-# Toán Studio trên Cloudflare Pages
+# TMath
+
+Hướng dẫn triển khai mới: [HUONG-DAN-CLOUDFLARE.md](HUONG-DAN-CLOUDFLARE.md).
+
+# TMath trên Cloudflare Pages
 
 Dùng lại repo GitHub và dự án Supabase đang lưu câu hỏi, tài khoản, hình ảnh và kết quả. Gói này dựa trên bản Ghi chú. Nếu đã sửa mã trực tiếp trên GitHub, đối chiếu thay đổi trước khi gộp.
 
@@ -17,6 +21,6 @@ Build bằng node scripts/build.mjs, thư mục xuất dist. Để lưu hình SV
 
 ## Công cụ SAT và trình bày câu hỏi
 
-Calculator và Reference sheet nằm phía trên bài SAT, dùng cho cả luyện nhanh lẫn thi thử. Máy tính tải từ Desmos khi mở lần đầu, yêu cầu kết nối Internet. Ở màn hình nhỏ, có thể cuộn ngang vùng làm bài để xem hai khung.
+Calculator và Reference sheet nằm phía trên bài SAT, dùng cho cả luyện nhanh lẫn thi thử. Máy tính tải từ Desmos khi mở lần đầu, yêu cầu kết nối Internet. Ở màn hình nhỏ, máy tính nằm bên dưới vùng làm bài.
 
 Trong Soạn câu hỏi, bôi chọn chữ, toàn bộ mã bảng hoặc ký hiệu hình rồi chọn kiểu chữ hay căn lề. Khi chưa bôi chọn, thao tác áp dụng cho cả đề. Dùng Xem trước để kiểm tra trước khi lưu. Thời gian sửa trong ngân hàng lấy từ lịch sử phiên bản đã có trong supabase/learning.sql. Dấu gạch ngang là chưa có mốc sửa được ghi nhận.
