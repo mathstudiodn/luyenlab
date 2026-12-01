@@ -16,7 +16,7 @@ function formattedText(value){
   while(stack.length)parts.push('</'+promptStyles[stack.pop()]+'>');
   return parts.join('');
 }
-const formatLabels={bold:'In đậm',italic:'In nghiêng',underline:'Gạch chân',left:'Căn trái',center:'Căn giữa',right:'Căn phải',justify:'Căn đều hai bên',normal:'Xóa định dạng chữ'};
+const formatLabels={bold:'In đậm',italic:'In nghiêng',underline:'Gạch chân',left:'Căn trái',center:'Căn giữa',right:'Căn phải',justify:'Căn đều hai bên',normal:'Xóa định dạng chữ',clearAlign:'Xóa căn lề'};
 const formatAlign=['left','center','right','justify'];
 const formatInline=['bold','italic','underline'];
 function formatIcon(key){
@@ -25,11 +25,12 @@ function formatIcon(key){
     const ends=key==='left'?[21,15,21,15]:key==='center'?[21,18,21,18]:[21,21,21,21];
     return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">'+starts.map((x,i)=>'<path d="M'+x+' '+(5+i*4.5)+'H'+ends[i]+'"/>').join('')+'</svg>';
   }
+  if(key==='clearAlign')return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 10h18M3 15h9M3 20h9M15 15l6 6M21 15l-6 6"/></svg>';
   return {bold:'<b>B</b>',italic:'<i>I</i>',underline:'<u>U</u>',normal:'Tx'}[key];
 }
 function formatBar(){
-  const button=key=>'<button type="button" data-format-prompt="'+key+'" title="'+formatLabels[key]+'" aria-label="'+formatLabels[key]+'" '+(key==='normal'?'':'aria-pressed="'+(key==='left')+'"')+'>'+formatIcon(key)+'</button>';
-  return '<div class="format-bar" role="toolbar" aria-label="Định dạng đề bài"><div role="group" aria-label="Kiểu chữ">'+formatInline.map(button).join('')+'</div><div role="group" aria-label="Căn lề">'+formatAlign.map(button).join('')+'</div><div role="group" aria-label="Xóa định dạng">'+button('normal')+'</div></div>';
+  const button=key=>'<button type="button" data-format-prompt="'+key+'" title="'+formatLabels[key]+'" aria-label="'+formatLabels[key]+'" '+(['normal','clearAlign'].includes(key)?'':'aria-pressed="false"')+'>'+formatIcon(key)+'</button>';
+  return '<div class="format-bar" role="toolbar" aria-label="Định dạng đề bài"><div role="group" aria-label="Kiểu chữ">'+formatInline.map(button).join('')+'</div><div role="group" aria-label="Căn lề">'+formatAlign.map(button).join('')+button('clearAlign')+'</div><div role="group" aria-label="Xóa định dạng">'+button('normal')+'</div></div>';
 }
 function formatRange(field){
   let start=field.selectionStart,end=field.selectionEnd;
@@ -45,7 +46,7 @@ function formatRange(field){
 function formatActive(text,key){return text.includes('[['+key+']]')&&text.includes('[[/'+key+']]');}
 function syncFormat(field){
   if(!field?.matches('#question-form [name=q]'))return;
-  const {text}=formatRange(field);const alignment=formatAlign.find(k=>formatActive(text,k))||'left';
+  const {text}=formatRange(field);const alignment=formatAlign.find(k=>formatActive(text,k));
   field.form.querySelectorAll('[data-format-prompt][aria-pressed]').forEach(b=>{const k=b.dataset.formatPrompt;b.setAttribute('aria-pressed',String(formatAlign.includes(k)?alignment===k:formatActive(text,k)));});
 }
 document.addEventListener('pointerdown',event=>{if(event.target.closest('[data-format-prompt]'))event.preventDefault();});
@@ -57,6 +58,7 @@ document.addEventListener('click',event=>{
   const remove=(value,keys)=>value.replace(new RegExp('\\[\\[/?(?:'+keys.join('|')+')\\]\\]','g'),'');
   let next=text;
   if(key==='normal')next=remove(text,[...formatInline,'normal']);
+  else if(key==='clearAlign')next=remove(text,formatAlign);
   else if(formatAlign.includes(key)){next='[['+key+']]'+remove(text,formatAlign)+'[[/'+key+']]';}
   else if(formatActive(text,key))next=remove(text,[key]);
   else next='[['+key+']]'+text+'[[/'+key+']]';

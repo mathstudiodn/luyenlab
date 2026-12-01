@@ -24,3 +24,9 @@ Build bằng node scripts/build.mjs, thư mục xuất dist. Để lưu hình SV
 Calculator và Reference sheet nằm phía trên bài SAT, dùng cho cả luyện nhanh lẫn thi thử. Máy tính tải từ Desmos khi mở lần đầu, yêu cầu kết nối Internet. Ở màn hình nhỏ, máy tính nằm bên dưới vùng làm bài.
 
 Trong Soạn câu hỏi, bôi chọn chữ, toàn bộ mã bảng hoặc ký hiệu hình rồi chọn kiểu chữ hay căn lề. Khi chưa bôi chọn, thao tác áp dụng cho cả đề. Dùng Xem trước để kiểm tra trước khi lưu. Thời gian sửa trong ngân hàng lấy từ lịch sử phiên bản đã có trong supabase/learning.sql. Dấu gạch ngang là chưa có mốc sửa được ghi nhận.
+
+## V2
+- Đồng bộ chiều cao điều hướng câu hỏi, chú giải và phân trang (40px).
+- Thanh định dạng 36px, thêm Xóa căn lề độc lập với Xóa định dạng chữ.
+- Logo và favicon chữ T, không đổi khi hover.
+- Giữ cấu hình triển khai và cơ sở dữ liệu hiện tại.
