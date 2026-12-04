@@ -35,3 +35,20 @@ Trong Soạn câu hỏi, bôi chọn chữ, toàn bộ mã bảng hoặc ký hi�
 ### TMath V3
 - Đồng nhất logo nền navy, đủ khoảng đệm sau chữ h trên mọi trang; aria-current chỉ dùng cho trang chủ, không điều khiển nhận diện.
 - Font Unicode tiếng Việt, chuẩn hóa NFC khi nhập TeX và hiển thị nội dung, MathJax kế thừa font cho văn bản trong công thức. Không thay đổi dữ liệu Supabase.
+
+### TMath V4 — bảng gộp hàng và cột
+
+Trong Soạn câu hỏi, bấm biểu tượng bảng cạnh trường nội dung. Có ba chế độ: Nhập thủ công, LaTeX và Markdown. Chọn ô đầu, Shift + bấm ô cuối (hoặc nhập tọa độ vùng), sau đó Gộp ô. Tách ô sẽ giữ nội dung tại ô trên cùng bên trái. Khi gộp nhiều ô có dữ liệu, ứng dụng hỏi xác nhận trước khi bỏ dữ liệu ngoài ô đầu. Bấm Xem trước, rồi Chèn / cập nhật bảng. Để sửa bảng cũ, đặt con trỏ bên trong mã bảng hoặc chọn toàn bộ mã bảng trước khi mở công cụ.
+
+LaTeX hỗ trợ `tabular`, `array` độc lập, `\\multirow`, `\\multicolumn` (kể cả lồng nhau), `\\hline`, `\\cline`, `\\hfil`, `\\hfill`, các cột l/c/r và các lệnh chữ phổ biến như `\\textbf`. Không phải trình biên dịch LaTeX đầy đủ; đường viền được chuẩn hóa thành lưới HTML. Bảng được lưu vào trường nội dung hiện có dưới dạng LaTeX, không cần SQL mới.
+
+Markdown chuẩn không hỗ trợ gộp ô. TMath bổ sung cú pháp `{rowspan=2}` và `{colspan=4}` trước nội dung ô (có thể kết hợp `{rowspan=2 colspan=2}`). Hàng phân cách phải chứa đầy đủ số cột vật lý; bỏ các ô đã gộp ngang và để ô trống đại diện cho mỗi cột bị chiếm bởi ô gộp dọc. Ví dụ:
+
+```markdown
+| {rowspan=2} **State** | {colspan=4} **Power capacity** |
+| :---: | :---: | :---: | :---: | :---: |
+| | **Low** | **Medium** | **High** | **Total** |
+| Texas | 4 | 2 | 3 | 9 |
+```
+
+Kiểm thử parser và render HTML: `node tests/tables.cjs`. Build: `node scripts/build.mjs`. Các bảng LaTeX có căn lề riêng không biểu diễn được bằng cú pháp Markdown hiện tại cần giữ ở chế độ LaTeX hoặc thủ công. Bảng tối đa 100 hàng, 40 cột.

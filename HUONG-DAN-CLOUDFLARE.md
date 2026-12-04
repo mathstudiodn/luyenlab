@@ -47,3 +47,7 @@ Tài liệu chính thức: https://developers.cloudflare.com/pages/get-started/g
 ### TMath V3
 - Đồng nhất logo nền navy, đủ khoảng đệm sau chữ h trên mọi trang; aria-current chỉ dùng cho trang chủ, không điều khiển nhận diện.
 - Font Unicode tiếng Việt, chuẩn hóa NFC khi nhập TeX và hiển thị nội dung, MathJax kế thừa font cho văn bản trong công thức. Không thay đổi dữ liệu Supabase.
+
+### Cập nhật TMath V4
+
+Thay mã nguồn trên GitHub bằng bản V4, giữ nguyên thiết lập Cloudflare Pages và Supabase. Không cần chạy SQL mới. Sau khi deploy, tải lại trang bằng Ctrl+F5. Kiểm tra công cụ bảng trong trang soạn câu hỏi: tạo/gộp/tách ô thủ công, dán LaTeX, Markdown, xem trước, lưu và mở lại câu hỏi.

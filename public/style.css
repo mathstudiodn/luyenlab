@@ -365,3 +365,6 @@ header .brand-name{display:block;flex:none;line-height:1.2;padding-block:5px;let
 header .brand img{display:block;flex:none;margin:0}
 @media(max-width:760px){header .brand,header .brand:hover,header .brand:active,header .brand[aria-current=page]{min-height:34px;padding-right:10px;gap:7px}}
 @media(max-width:360px){header{flex-wrap:wrap}}
+
+/* V4 merged question tables */
+.table-editor{width:min(65rem,94vw)}.table-editor textarea{width:100%;font-family:monospace;min-height:12rem;box-sizing:border-box}.table-grid table{border-collapse:collapse;width:max-content;min-width:100%}.table-grid td{border:1px solid #cbd5e1;padding:3px;vertical-align:middle}.table-grid td.table-selected{background:#dbeafe;outline:2px solid #2563eb;outline-offset:-2px}.table-grid input{box-sizing:border-box;background:transparent;border:1px solid transparent;min-width:6rem}.table-grid input:focus{background:white;border-color:#2563eb}.table-range input{width:4rem}.table-range button,.table-tools button{min-height:40px}.table-preview{overflow-x:auto}.question-table td{vertical-align:middle}.table-editor [role=status]{color:#991b1b;white-space:pre-wrap}
