@@ -70,10 +70,11 @@ function recognizeIntoEditor(form){
     if(prefix.source&&prefix.q&&!/\\(?:begin\{ex\}|choiceTF|choice|shortans)\b|^(?:Lời giải|[A-D][.)]|[a-d]\)|Đáp án|Đáp số)/im.test(prefix.q)){
       if((fields.q.value.trim()||fields.source.value.trim())&&!confirm('Thay nguồn và đề bài đang soạn?'))return;
       fields.source.value=prefix.source;fields.q.value=prefix.q;
+      scheduleEditorAI(form);
       notice.textContent='Đã tách nguồn và đề bài. Hãy kiểm tra dạng câu và điền hoặc kiểm tra đáp án trước khi lưu.';
       return;
     }
-    const q=recognizeQuestion(pasted,fields.track.value);
+    const q=recognizeQuestion(pasted,fields.track.value||'sat');
     if(q.type==='tf'&&fields.track.value==='sat')throw new Error('Dạng Đúng/Sai thuộc Toán THPT. Chọn lộ trình THPT rồi bấm Nhận diện lại.');
     const names=['source','q','why','answer',...Array.from({length:4},(_,i)=>['option'+i,'statement'+i]).flat()];
     if(names.some(n=>fields[n].value.trim())&&!confirm('Thay nội dung câu đang soạn bằng nội dung vừa nhận diện?'))return;
@@ -87,6 +88,7 @@ function recognizeIntoEditor(form){
       fields['truth'+i].value=q.type==='tf'?String(q.answer[i]):'';
       fields.correct[i].checked=q.type==='mc'&&q.choices[i]===q.answer;
     }
+    editorAIState(form).locks.add('type');scheduleEditorAI(form);
     notice.textContent='Đã nhận diện câu '+bankTypes[q.type].toLowerCase()+'. Kiểm tra nội dung bằng Xem trước rồi bấm Lưu.';
   }catch(error){notice.textContent=error.message;}
 }

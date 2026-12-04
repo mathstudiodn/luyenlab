@@ -51,3 +51,12 @@ Tài liệu chính thức: https://developers.cloudflare.com/pages/get-started/g
 ### Cập nhật TMath V4
 
 Thay mã nguồn trên GitHub bằng bản V4, giữ nguyên thiết lập Cloudflare Pages và Supabase. Không cần chạy SQL mới. Sau khi deploy, tải lại trang bằng Ctrl+F5. Kiểm tra công cụ bảng trong trang soạn câu hỏi: tạo/gộp/tách ô thủ công, dán LaTeX, Markdown, xem trước, lưu và mở lại câu hỏi.
+
+### Cập nhật TMath V5 — Gemini phân loại câu hỏi
+
+1. Giữ nguyên Pages project, Supabase và dữ liệu hiện tại. Cập nhật mã nguồn từ ZIP V5 lên GitHub. Build command: `node scripts/build.mjs`; output directory: `dist`.
+2. Trong Settings → Variables and Secrets (Production), giữ `GEMINI_API_KEY` dạng Secret. Có thể đặt thêm `GEMINI_CLASSIFY_MODEL` dạng Text để chọn model riêng cho phân loại; nếu không đặt, sử dụng `GEMINI_MODEL`, hoặc mặc định `gemini-2.5-flash`. Tên model phụ thuộc quyền và thời điểm sử dụng; nếu Gemini từ chối, kiểm tra model đang được tài khoản API hỗ trợ. OCR vẫn sử dụng cấu hình model cũ.
+3. Redeploy. Đăng nhập Admin → Cài đặt AI → Đồng bộ danh mục. Nếu Supabase chưa có danh mục, xác nhận lưu danh mục mặc định; không thay thế danh mục đang có. Bật AI (mặc định bật), kiểm tra thông báo.
+4. Soạn câu hỏi, để trống lộ trình/bài/mức độ rồi bấm AI gợi ý. Kiểm tra đề xuất và thử chọn trước mức độ Hard để xác minh AI không ghi đè. Sau đó thử nhập tệp TeX/Word nhỏ, lọc câu cần kiểm tra và chỉnh phân loại hàng loạt trước khi lưu.
+5. Ngân hàng → AI phân loại câu cũ: chọn phạm vi, xem đề xuất, xác nhận câu cần bổ sung. Không cần chạy SQL mới. Khi cập nhật hàng loạt mức độ hoặc lưu đề xuất câu cũ, mỗi câu được cập nhật riêng theo version; nếu lỗi giữa chừng, thông báo số câu đã lưu và cần tải lại để kiểm tra.
+6. Nếu lỗi 401/403: đăng nhập lại Admin, kiểm tra RPC studio_is_admin. 409: tải lại và đồng bộ danh mục. 429: kiểm tra quota Gemini. 502/503: kiểm tra model, API key và kết nối. Khi AI không dùng được, tắt AI và tiếp tục phân loại thủ công. Không đưa Gemini key vào public/config.js.

@@ -56,7 +56,7 @@ function importSkills(form){
   form.elements.leaf.disabled=!choices.length;
 }
 function texAdmin(){
-  return '<details class="panel"><summary>Nhập câu hỏi từ LaTeX hoặc Word</summary><p><a href="templates/mau-cau-hoi.tex" download>Tải mẫu ex_test (.tex)</a> · <a href="templates/mau-cau-hoi.docx" download>Tải mẫu Word (.docx)</a></p><form id="tex-import"><div class="import-fields"><label>Lộ trình <select name="track"><option value="">Tất cả</option><option value="vn">THPT</option><option value="sat">SAT</option></select></label><label hidden>Lớp <select name="grade"><option value="">Tất cả</option><option>10</option><option>11</option><option>12</option></select></label><label>Chương / Domain <select name="chapter" required><option value="">Chọn chương / domain</option>'+importChapterOptions()+'</select></label><label>Bài / Skill <select name="leaf" required disabled><option value="">Chọn chương trước</option></select></label><label>Mức độ <select name="difficulty"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></label></div><label>Tệp .tex hoặc .docx <input name="file" type="file" accept=".tex,.docx" required></label><button>Xem trước</button></form><div id="tex-preview"></div></details>';
+  return '<details class="panel"><summary>Nhập câu hỏi từ LaTeX hoặc Word</summary><p><a href="templates/mau-cau-hoi.tex" download>Tải mẫu ex_test (.tex)</a> · <a href="templates/mau-cau-hoi.docx" download>Tải mẫu Word (.docx)</a></p><form id="tex-import"><div class="import-fields"><label>Lộ trình <select name="track"><option value="">Tất cả</option><option value="vn">THPT</option><option value="sat">SAT</option></select></label><label hidden>Lớp <select name="grade"><option value="">Tất cả</option><option>10</option><option>11</option><option>12</option></select></label><label>Chương / Domain <select name="chapter"><option value="">Chọn chương / domain</option>'+importChapterOptions()+'</select></label><label>Bài / Skill <select name="leaf" disabled><option value="">Chọn chương trước</option></select></label><label>Mức độ <select name="difficulty"><option value="">Chưa chọn</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label></div><label>Tệp .tex hoặc .docx <input name="file" type="file" accept=".tex,.docx" required></label><button>Xem trước</button></form><div id="tex-preview"></div></details>';
 }
 let catalogNotice='';
 async function adminImport(event){
@@ -67,12 +67,14 @@ async function adminImport(event){
   const data=Object.fromEntries(new FormData(form));
   const status=document.querySelector('#catalog-status');
   busy=true;
-  const button=form.querySelector('button');
+  const button=form.querySelector('button[type=submit]')||form.querySelector('button:not([type])')||form.querySelector('button');
   button.disabled=true;
   try{
     if(form.id==='tex-save'){
       const selected=new FormData(form).getAll('row').map(i=>pendingImport[Number(i)]).filter(Boolean);
       if(!selected.length)throw new Error('Chọn ít nhất một câu để nhập.');
+      if(selected.some(q=>!q.catalog_id||!q.difficulty||!aiLeaf(q.catalog_id)))throw Error('Phân loại đầy đủ các câu đã chọn trước khi nhập.');
+      if(selected.some(q=>{const r=aiImportResults.get(pendingImport.indexOf(q));return r&&aiNeeds(r);})&&!confirm('Một số đề xuất cần kiểm tra. Vẫn nhập các câu đã chọn?'))return;
       const {error}=await db.from('studio_questions').insert(selected);
       if(error)throw new Error(error.message);
       const drafts=selected.filter(q=>q.status==='draft').length;
@@ -90,13 +92,17 @@ async function adminImport(event){
       const preview=document.querySelector('#tex-preview');
       preview.innerHTML='';
       const leaf=catalogLeaves().find(x=>x.id===data.leaf);
-      if(!leaf || importChapterKey(leaf)!==data.chapter)throw new Error('Hãy chọn chương và bài hoặc skill tương ứng.');
+      if(data.leaf && (!leaf || importChapterKey(leaf)!==data.chapter))throw new Error('Hãy chọn chương và bài hoặc skill tương ứng.');
       const word=/\.docx$/i.test(data.file.name);
       if(data.file.size>(word?5000000:1000000))throw new Error('Tệp vượt dung lượng cho phép (Word 5 MB, TeX 1 MB).');
       const source=word?await wordQuestionBlocks(data.file):await data.file.text();
-      if(!form.isConnected||form.elements.chapter.value!==data.chapter||form.elements.leaf.value!==data.leaf||
+      if(!form.isConnected||form.elements.track.value!==data.track||form.elements.grade.value!==data.grade||form.elements.chapter.value!==data.chapter||form.elements.leaf.value!==(data.leaf||'')||
         form.elements.difficulty.value!==data.difficulty||form.elements.file.files[0]!==data.file)return;
+      const chapter=data.chapter?JSON.parse(data.chapter):[];
+      aiImportLocks={track:leaf?.track||chapter[0]||data.track||'',grade:leaf?.grade||chapter[1]||Number(data.grade)||null,topic:leaf?.topic||chapter[2]||''};
+      aiImportResults.clear();
       preview.innerHTML=importPreview(source,leaf,data.difficulty,word);
+      refreshImportAI();if(aiEnabled())void suggestImport();
       window.MathJax?.typesetPromise?.([preview]).catch(()=>{});
       status.textContent='';
       return;
@@ -406,7 +412,7 @@ let bankPage=1,bankSize=10;
 let bankCodes=new Map();
 function matchesBankFilters(q){
   const query=bankFilters.search;
-  return scopeMatch('bank',q)&&(!query||searchText(bankCodes.get(q.id)).includes(query)||searchText(q.source).includes(query)||searchText(plainPrompt(q.q)).includes(query))&&(!bankFilters.status||q.status===bankFilters.status)&&(!bankFilters.topic||bankTopic(q)===bankFilters.topic)
+  return (!bankFilters.ai||missingBankClass(q)||aiNeeds(aiReview.get(q.id))&&aiReview.has(q.id))&&scopeMatch('bank',q)&&(!query||searchText(bankCodes.get(q.id)).includes(query)||searchText(q.source).includes(query)||searchText(plainPrompt(q.q)).includes(query))&&(!bankFilters.status||q.status===bankFilters.status)&&(!bankFilters.topic||bankTopic(q)===bankFilters.topic)
     &&(!bankFilters.lesson||(q.catalog_id??'legacy')===bankFilters.lesson)
     &&(!bankFilters.difficulty||q.difficulty===bankFilters.difficulty);
 }
@@ -448,7 +454,7 @@ function renderSavedBank(message=''){
       <label>Thứ tự <select data-bank-order="direction">${options([['asc',bankOrder.key==='date'?'Cũ nhất trước':'Tăng dần'],['desc',bankOrder.key==='date'?'Mới nhất trước':'Giảm dần']],bankOrder.direction)}</select></label>
       <label>Trạng thái <select data-bank-filter="status"><option value="">Tất cả</option>${options(Object.entries(statusNames),bankFilters.status)}</select></label></div>${scope.html}<div class="bank-filters"><label>Mức độ <select data-bank-filter="difficulty"><option value="">Tất cả</option>${options(['Easy','Medium','Hard'].map(x=>[x,x]),bankFilters.difficulty)}</select></label>
     </div>
-    <div class="bank-toolbar"><label><input id="bank-all" type="checkbox"> Chọn tất cả câu đang lọc</label><button id="bank-delete" class="bank-danger bank-action" data-go="bank-delete">${trashIcon}<span id="bank-delete-count"></span></button></div>
+    <div class="bank-toolbar"><button type="button" data-ai-old>AI phân loại câu cũ</button><label><input type="checkbox" data-ai-bank-filter ${bankFilters.ai?'checked':''}> Cần kiểm tra phân loại</label><label><input id="bank-all" type="checkbox"> Chọn tất cả câu đang lọc</label><button id="bank-delete" class="bank-danger bank-action" data-go="bank-delete">${trashIcon}<span id="bank-delete-count"></span></button></div>
     <div class="actions bank-pagination"><label>Câu mỗi trang <select id="bank-size">${[10,20,50].map(n=>'<option '+(n===bankSize?'selected':'')+'>'+n+'</option>').join('')}</select></label><button data-turn="-1" ${bankPage===1?'disabled':''}>Trước</button><span>Trang ${bankPage} / ${pages}</span><button data-turn="1" ${bankPage===pages?'disabled':''}>Sau</button></div>${bulkPanel()}<p id="bank-feedback" role="status">${esc(message)}</p>`+
     (rows.length?'<div class="bank-head" aria-hidden="true"><span></span><b>Câu hỏi</b><b>ID nội bộ</b><b>Nguồn</b><b>Thời gian nhập</b><b>Thời gian sửa</b><b>Thao tác</b></div>'+visible.map(q=>`<article class="bank-row">
       <input type="checkbox" data-bank-select="${esc(q.id)}" aria-label="Chọn câu hỏi" ${bankSelection.has(q.id)?'checked':''} ${deletingQuestions?'disabled':''}>
@@ -576,10 +582,10 @@ function questionEditor(){
     <section class="editor-content"><label>Dán một câu từ Word hoặc LaTeX<textarea name="pastedQuestion" rows="5" placeholder="Dán đề bài, phương án, đáp án và lời giải"></textarea></label>
       <p class="muted">Với Word, đặt từng phương án và dòng Lời giải ở đầu dòng riêng. Với LaTeX, có thể dán trực tiếp đoạn ex_test.</p>
       <button type="button" data-go="recognize">Nhận diện</button><p role="status" id="recognize-status"></p></section>
-    <div class="editor-settings">
-      <label>Lộ trình <select name="track"><option value="vn">THPT</option><option value="sat">SAT</option></select></label>
-      <label>Khối lớp <select name="grade"><option>10</option><option>11</option><option selected>12</option></select></label>
-      <label>Mức độ <select name="difficulty"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></label>
+    <div class="ai-panel"><button type="button" data-ai-editor>AI gợi ý</button><p data-ai-editor-status role="status"></p></div><div class="editor-settings">
+      <label>Lộ trình <select name="track"><option value="">Chưa chọn</option><option value="vn">THPT</option><option value="sat">SAT</option></select></label>
+      <label>Khối lớp <select name="grade"><option value="">Chưa chọn</option><option>10</option><option>11</option><option>12</option></select></label>
+      <label>Mức độ <select name="difficulty"><option value="">Chưa chọn</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label>
       <label>Dạng câu <select name="type"><option value="mc">Nhiều lựa chọn</option><option value="tf">Đúng/Sai</option><option value="short">Trả lời ngắn</option></select></label>
       <label>Trạng thái <select name="status">${optionsFor(Object.entries(statusNames),x=>x[0],x=>x[1])}</select></label><label>Chương / Domain <select name="chapter"></select></label><label class="editor-topic">Bài hoặc skill <select name="topic" required></select></label>
     </div>
@@ -624,11 +630,11 @@ function editorAnswers(data){
   return {answer,choices:[],statements:[]};
 }
 function fields(){const f=document.querySelector('#question-form'),isSat=f.elements.track.value==='sat',g=Number(f.elements.grade.value);f.elements.grade.disabled=isSat;f.elements.grade.parentElement.hidden=isSat;
-const leaves=catalogLeaves().filter(x=>x.track===(isSat?'sat':'vn')&&(isSat||x.grade===g));
-const chapters=[...new Set(leaves.map(l=>l.topic))], previous=f.elements.chapter.value;
+const leaves=catalogLeaves().filter(x=>(!f.elements.track.value||x.track===f.elements.track.value)&&(isSat||!g||x.grade===g));
+const chapters=[...new Set(leaves.map(l=>l.topic))], previous=f.elements.chapter.value,prevLeaf=f.elements.topic.value;
 f.elements.chapter.innerHTML='<option value="">Tất cả</option>'+optionsFor(chapters,x=>x,x=>x);
 if(chapters.includes(previous))f.elements.chapter.value=previous;
-f.elements.topic.innerHTML=optionsFor(leaves.filter(l=>!f.elements.chapter.value||l.topic===f.elements.chapter.value),x=>x.id,x=>x.path);f.elements.type.querySelector('[value=tf]').disabled=isSat;if(isSat&&f.elements.type.value==='tf')f.elements.type.value='mc';updateAnswerFields(f);}
+f.elements.topic.innerHTML='<option value="">Chưa chọn</option>'+optionsFor(leaves.filter(l=>!f.elements.chapter.value||l.topic===f.elements.chapter.value),x=>x.id,x=>x.path);if([...f.elements.topic.options].some(o=>o.value===prevLeaf))f.elements.topic.value=prevLeaf;f.elements.type.querySelector('[value=tf]').disabled=isSat;if(isSat&&f.elements.type.value==='tf')f.elements.type.value='mc';updateAnswerFields(f);}
 async function openAdmin(){
   page='admin';
   draw('<h1>Ngân hàng câu hỏi</h1><p>Đang kiểm tra quyền truy cập…</p>');
@@ -649,7 +655,7 @@ function admin(){
   }
   pendingImport=[];
   editingQuestion=null;
-  const panels={bank:'<section class="panel" id="saved-bank"></section>',editor:'<section class="panel">'+questionEditor()+'</section>',tex:texAdmin(),coverage:'<section class="panel">'+coveragePanel()+'</section>',reports:'',catalog:catalogAdmin(),students:studentAdminPanel()};
+  const panels={bank:'<section class="panel" id="saved-bank"></section>',editor:'<section class="panel">'+questionEditor()+'</section>',tex:texAdmin(),coverage:'<section class="panel">'+coveragePanel()+'</section>',reports:'',catalog:catalogAdmin(),students:studentAdminPanel(),settings:aiSettings()};
   draw('<h1>Quản trị TMath</h1>'+btn('Đăng xuất','logout')+'<nav class="admin-nav" aria-label="Quản trị">'+Object.entries(adminTabs).map(([key,label])=>'<button data-admin-tab="'+key+'">'+label+'</button>').join('')+'</nav><p id="catalog-status" role="status">'+esc(catalogNotice)+'</p>'+Object.entries(panels).map(([key,html])=>'<div data-view="'+key+'" hidden>'+html+'</div>').join(''));
   showAdminView(adminView);
   fields();
@@ -725,7 +731,10 @@ const original=editingQuestion;
 const image=retainedImage(f);
 if(promptImageCount(data.q,image)>3){status.textContent='Đề bài chứa tối đa 3 hình.';return;}
 const leaf=data.topic==='existing'&&original?{track:original.track,grade:original.grade,topic:original.topic,id:original.catalog_id}:catalogLeaves().find(x=>x.id===data.topic);
-if(!leaf){status.textContent='Hãy chọn bài hoặc skill.';return;}
+if(!leaf||!data.difficulty){status.textContent='Hãy chọn bài/skill và mức độ.';return;}
+if(leaf.track==='sat'&&data.type==='tf'){status.textContent='SAT không hỗ trợ Đúng/Sai.';return;}
+if(data.type==='short'){try{answers.answer=shortKey(data.answer,leaf.track);}catch(e){status.textContent=e.message;return;}}
+if(!original&&f.querySelector('[data-ai-editor-status]').textContent.startsWith('Cần kiểm tra')&&!confirm('AI chưa chắc chắn. Xác nhận phân loại trước khi lưu?'))return;
 const record={source:data.source,status:data.status,track:leaf.track,grade:leaf.grade,topic:leaf.topic,catalog_id:leaf.id,difficulty:data.difficulty,type:data.type,q:formatQuestionMath(data.q),why:formatQuestionMath(data.why),...answers,image};
 const saveButton=f.querySelector('button[type=submit],button:not([type])');
 if(saveButton.disabled)return;
@@ -743,12 +752,9 @@ try{
   if(page==='admin'&&isAdmin&&f.isConnected){
     adminView='editor';catalogNotice='Đã lưu câu hỏi.';admin();
     const next=app.querySelector('#question-form');
-    next.elements.track.value=saved.track;
-    next.elements.grade.value=String(saved.grade??f.elements.grade.value);
-    next.elements.difficulty.value=saved.difficulty;
-    fields();next.elements.chapter.value=saved.topic;fields();
-    next.elements.topic.value=saved.catalog_id??'';
-    if(!next.elements.topic.value)next.querySelector('#form-feedback').textContent='Bài/skill cũ không còn trong danh mục. Hãy chọn bài cho câu mới.';
+    // V5: new question starts unclassified.
+    next.elements.track.value='';
+    next.elements.grade.value='';next.elements.difficulty.value='';fields();
     next.elements.pastedQuestion.focus();
   }
 }catch{status.textContent='Không lưu được câu hỏi. Tải lại ngân hàng để kiểm tra phiên bản mới nhất.';}finally{saveButton.disabled=false;}});
@@ -878,3 +884,5 @@ app.addEventListener('change',event=>{
   if(key==='key')bankOrder.direction=bankOrder.key==='date'?'desc':'asc';
   renderSavedBank();app.querySelector('[data-bank-order="'+key+'"]').focus();
 });
+
+initAI();
