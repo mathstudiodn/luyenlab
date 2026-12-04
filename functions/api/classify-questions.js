@@ -1,14 +1,15 @@
 import config from '../../server-config/supabase-public.mjs';
 const reply=(status,data)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 export async function onRequest({request,env}){
-  if(request.method!=='POST')return reply(405,{error:'POST required'});
+  if(!['GET','POST'].includes(request.method))return reply(405,{error:'GET or POST required'});
   const token=request.headers.get('authorization')||'';
   if(!/^Bearer \S+$/i.test(token))return reply(401,{error:'Đăng nhập Admin.'});
   const headers={authorization:token,apikey:config.key,'content-type':'application/json'};
   try{
     const auth=await fetch(new URL('/rest/v1/rpc/studio_is_admin',config.url),{method:'POST',headers,body:'{}',signal:AbortSignal.timeout(8000)});
     if(!auth.ok||await auth.json()!==true)return reply(403,{error:'Không có quyền Admin.'});
-    if(!env.GEMINI_API_KEY)return reply(503,{error:'Thiếu GEMINI_API_KEY trên Cloudflare.'});
+    if(!env.GEMINI_API_KEY?.trim())return reply(503,{error:'Thiếu GEMINI_API_KEY trên Cloudflare.'});
+    if(request.method==='GET')return reply(200,{service:'tmath-classification',version:'5.2',configured:true});
     const raw=await request.text();if(raw.length>320000)return reply(413,{error:'Yêu cầu quá lớn.'});
     const {questions,revision}=JSON.parse(raw);
     if(!Array.isArray(questions)||!questions.length||questions.length>8)return reply(400,{error:'Mỗi lượt từ 1–8 câu.'});

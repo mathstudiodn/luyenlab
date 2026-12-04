@@ -64,3 +64,11 @@ Thay mã nguồn trên GitHub bằng bản V4, giữ nguyên thiết lập Cloud
 
 ## V5.1 — Sửa thiếu tab Cài đặt AI
 Cập nhật toàn bộ mã nguồn, đặc biệt index.html, learning.js, classification.js, app.js và _headers. Các tài nguyên nội bộ được gắn phiên bản tmath5.1. Sau khi triển khai production, nếu còn giao diện cũ, xóa cache Cloudflare (nếu dùng cache tùy chỉnh) và tải lại trang. Đăng nhập Admin để thấy tab Cài đặt AI. Không cần SQL mới.
+
+## V5.2 — Khắc phục API trả HTML
+
+Git integration: tải toàn bộ mã nguồn lên repository (functions/ và scripts/ ngang cấp public/), root directory là thư mục chứa chúng, build `node scripts/build.mjs`, output `dist`. Kiểm tra deployment Production. Không dùng kéo thả thư mục public/dist từ build thường: dashboard không biên dịch functions/.
+
+Nếu dùng Direct Upload: từ thư mục gốc chạy `node scripts/build-direct.mjs` để tạo dist có `_worker.js` (advanced mode), rồi upload thư mục dist vào dự án Direct Upload. Hoặc dùng `node scripts/build.mjs` rồi `npx wrangler pages deploy dist --project-name <ten-du-an>` từ thư mục gốc để Wrangler triển khai functions/. Không đổi dự án nếu không cần. Đặt GEMINI_API_KEY trong Production Variables and Secrets và deploy lại. Không đưa key vào public.
+
+Đăng nhập Admin → Cài đặt AI → Kiểm tra kết nối API. Kiểm tra này xác thực route, quyền Admin, sự hiện diện của key; chưa gọi Gemini và không phát sinh lượt phân loại. Mở /api/classify-questions trực tiếp khi không có Bearer token phải trả JSON HTTP 401, không phải trang HTML. Sau đó thử AI gợi ý với một câu thật. Nếu lỗi, kiểm tra Functions logs và model/quota. Không cần SQL mới.

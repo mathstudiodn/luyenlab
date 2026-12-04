@@ -66,3 +66,8 @@ Kiểm thử parser và render HTML: `node tests/tables.cjs`. Build: `node scrip
 
 ## V5.1 — Sửa thiếu tab Cài đặt AI
 Cập nhật toàn bộ mã nguồn, đặc biệt index.html, learning.js, classification.js, app.js và _headers. Các tài nguyên nội bộ được gắn phiên bản tmath5.1. Sau khi triển khai production, nếu còn giao diện cũ, xóa cache Cloudflare (nếu dùng cache tùy chỉnh) và tải lại trang. Đăng nhập Admin để thấy tab Cài đặt AI. Không cần SQL mới.
+
+## V5.2
+- Kiểm tra Content-Type và JSON của API phân loại, thông báo lỗi triển khai thay cho SyntaxError.
+- GET kiểm tra kết nối có xác thực Admin, không gọi Gemini; nút kiểm tra trong Cài đặt AI.
+- Build Direct Upload tùy chọn bằng scripts/build-direct.mjs (worker đóng gói cả API OCR và phân loại). Build Git thông thường không chứa worker này.

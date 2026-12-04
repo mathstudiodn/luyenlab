@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 // Use the same public Supabase project for the browser and the admin RPC.
@@ -12,6 +12,7 @@ if(!url||new URL(url).protocol!=='https:'||!key?.startsWith('sb_publishable_')){
   throw new Error('Set an HTTPS SUPABASE_URL and an sb_publishable_ key for this project.');
 }
 const config=JSON.stringify({url,key});
+rmSync('dist',{recursive:true,force:true});
 cpSync('public','dist',{recursive:true});
 writeFileSync('dist/config.js','window.STUDIO_CONFIG='+config+';\n');
 mkdirSync('server-config',{recursive:true});
