@@ -60,3 +60,7 @@ Thay mã nguồn trên GitHub bằng bản V4, giữ nguyên thiết lập Cloud
 4. Soạn câu hỏi, để trống lộ trình/bài/mức độ rồi bấm AI gợi ý. Kiểm tra đề xuất và thử chọn trước mức độ Hard để xác minh AI không ghi đè. Sau đó thử nhập tệp TeX/Word nhỏ, lọc câu cần kiểm tra và chỉnh phân loại hàng loạt trước khi lưu.
 5. Ngân hàng → AI phân loại câu cũ: chọn phạm vi, xem đề xuất, xác nhận câu cần bổ sung. Không cần chạy SQL mới. Khi cập nhật hàng loạt mức độ hoặc lưu đề xuất câu cũ, mỗi câu được cập nhật riêng theo version; nếu lỗi giữa chừng, thông báo số câu đã lưu và cần tải lại để kiểm tra.
 6. Nếu lỗi 401/403: đăng nhập lại Admin, kiểm tra RPC studio_is_admin. 409: tải lại và đồng bộ danh mục. 429: kiểm tra quota Gemini. 502/503: kiểm tra model, API key và kết nối. Khi AI không dùng được, tắt AI và tiếp tục phân loại thủ công. Không đưa Gemini key vào public/config.js.
+
+
+## V5.1 — Sửa thiếu tab Cài đặt AI
+Cập nhật toàn bộ mã nguồn, đặc biệt index.html, learning.js, classification.js, app.js và _headers. Các tài nguyên nội bộ được gắn phiên bản tmath5.1. Sau khi triển khai production, nếu còn giao diện cũ, xóa cache Cloudflare (nếu dùng cache tùy chỉnh) và tải lại trang. Đăng nhập Admin để thấy tab Cài đặt AI. Không cần SQL mới.

@@ -62,3 +62,7 @@ Kiểm thử parser và render HTML: `node tests/tables.cjs`. Build: `node scrip
 - API `/api/classify-questions`: xác minh quyền Admin với RPC Supabase trước khi gọi Gemini; lấy danh mục thực tế và đối chiếu ID, ràng buộc phân cấp, loại câu, mức độ. Không sử dụng service_role hoặc đưa API key ra trình duyệt. Nội dung đề, phương án, mệnh đề, lời giải và danh mục được gửi tới Gemini; không gửi thông tin học sinh hoặc ảnh. Không có giới hạn tổng lượt gọi phía máy chủ ngoài giới hạn 8 câu/lượt và quota nhà cung cấp.
 - Không cần migration SQL mới. Giữ nguyên Supabase và dữ liệu cũ; nếu chưa có bản ghi danh mục trong Supabase, dùng nút **Đồng bộ danh mục** trong Cài đặt AI và xác nhận lưu danh mục mặc định.
 - Kiểm thử: `node tests/classification.mjs` (API mô phỏng), `node tests/tables.cjs`, `node scripts/build.mjs`. Kiểm thử trình duyệt và kết nối API thật cần thực hiện sau triển khai.
+
+
+## V5.1 — Sửa thiếu tab Cài đặt AI
+Cập nhật toàn bộ mã nguồn, đặc biệt index.html, learning.js, classification.js, app.js và _headers. Các tài nguyên nội bộ được gắn phiên bản tmath5.1. Sau khi triển khai production, nếu còn giao diện cũ, xóa cache Cloudflare (nếu dùng cache tùy chỉnh) và tải lại trang. Đăng nhập Admin để thấy tab Cài đặt AI. Không cần SQL mới.

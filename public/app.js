@@ -656,7 +656,7 @@ function admin(){
   pendingImport=[];
   editingQuestion=null;
   const panels={bank:'<section class="panel" id="saved-bank"></section>',editor:'<section class="panel">'+questionEditor()+'</section>',tex:texAdmin(),coverage:'<section class="panel">'+coveragePanel()+'</section>',reports:'',catalog:catalogAdmin(),students:studentAdminPanel(),settings:aiSettings()};
-  draw('<h1>Quản trị TMath</h1>'+btn('Đăng xuất','logout')+'<nav class="admin-nav" aria-label="Quản trị">'+Object.entries(adminTabs).map(([key,label])=>'<button data-admin-tab="'+key+'">'+label+'</button>').join('')+'</nav><p id="catalog-status" role="status">'+esc(catalogNotice)+'</p>'+Object.entries(panels).map(([key,html])=>'<div data-view="'+key+'" hidden>'+html+'</div>').join(''));
+  draw('<h1>Quản trị TMath</h1>'+btn('Đăng xuất','logout')+'<nav class="admin-nav" aria-label="Quản trị">'+Object.entries({...adminTabs,settings:'Cài đặt AI'}).map(([key,label])=>'<button data-admin-tab="'+key+'">'+label+'</button>').join('')+'</nav><p id="catalog-status" role="status">'+esc(catalogNotice)+'</p>'+Object.entries(panels).map(([key,html])=>'<div data-view="'+key+'" hidden>'+html+'</div>').join(''));
   showAdminView(adminView);
   fields();
   renderSavedBank();filterOutline();
