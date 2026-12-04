@@ -72,3 +72,5 @@ Git integration: tải toàn bộ mã nguồn lên repository (functions/ và sc
 Nếu dùng Direct Upload: từ thư mục gốc chạy `node scripts/build-direct.mjs` để tạo dist có `_worker.js` (advanced mode), rồi upload thư mục dist vào dự án Direct Upload. Hoặc dùng `node scripts/build.mjs` rồi `npx wrangler pages deploy dist --project-name <ten-du-an>` từ thư mục gốc để Wrangler triển khai functions/. Không đổi dự án nếu không cần. Đặt GEMINI_API_KEY trong Production Variables and Secrets và deploy lại. Không đưa key vào public.
 
 Đăng nhập Admin → Cài đặt AI → Kiểm tra kết nối API. Kiểm tra này xác thực route, quyền Admin, sự hiện diện của key; chưa gọi Gemini và không phát sinh lượt phân loại. Mở /api/classify-questions trực tiếp khi không có Bearer token phải trả JSON HTTP 401, không phải trang HTML. Sau đó thử AI gợi ý với một câu thật. Nếu lỗi, kiểm tra Functions logs và model/quota. Không cần SQL mới.
+
+V5.3: Sau khi deploy qua GitHub, vào Cài đặt AI > Kiểm tra Gemini thực tế. Xem Runtime Logs nếu lỗi; gửi mã lỗi và stage, không gửi token/API key. Kiểm tra này dùng quota Gemini. Giữ nguyên thiết lập build và Supabase.

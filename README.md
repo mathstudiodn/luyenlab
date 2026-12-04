@@ -71,3 +71,6 @@ Cập nhật toàn bộ mã nguồn, đặc biệt index.html, learning.js, clas
 - Kiểm tra Content-Type và JSON của API phân loại, thông báo lỗi triển khai thay cho SyntaxError.
 - GET kiểm tra kết nối có xác thực Admin, không gọi Gemini; nút kiểm tra trong Cài đặt AI.
 - Build Direct Upload tùy chọn bằng scripts/build-direct.mjs (worker đóng gói cả API OCR và phân loại). Build Git thông thường không chứa worker này.
+
+### V5.3 – Chẩn đoán Gemini
+Trong Cài đặt AI, bấm Kiểm tra kết nối API (không gọi Gemini) rồi Kiểm tra Gemini thực tế (gọi một yêu cầu ngắn, có thể tính quota). Runtime Logs ghi bước và HTTP status, không ghi key hay nội dung câu hỏi. Không thay đổi model mặc định; chọn model hợp lệ trong Cloudflare Variables and Secrets. Nếu vẫn nhận HTML 502, so sánh trên tmath.pages.dev và tên miền riêng. Không cần SQL.
