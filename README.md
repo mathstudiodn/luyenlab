@@ -1,3 +1,7 @@
+# TMath V6.0 — Nâng cấp
+
+**Đang dùng V5.3? Đọc [NANG-CAP-V6.md](NANG-CAP-V6.md) trước.** Chạy migration bổ sung `supabase/v6-workspaces.sql` một lần trước khi bật các chức năng mới. Các phần sau là tài liệu lịch sử của các phiên bản cũ.
+
 # TMath
 
 Hướng dẫn triển khai mới: [HUONG-DAN-CLOUDFLARE.md](HUONG-DAN-CLOUDFLARE.md).

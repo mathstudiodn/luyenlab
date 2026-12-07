@@ -1,6 +1,6 @@
 const statusNames={published:'Đang dùng',draft:'Bản nháp',archived:'Lưu trữ'};
 const reportNames={answer:'Đáp án',wording:'Đề bài',image:'Hình vẽ',solution:'Lời giải'};
-let adminView='bank';
+let adminView='overview';
 let reviewResult=null;
 const liveQuestions=()=>bank.filter(q=>(q.status??'published')==='published');
 function quickChapter(q,leaf){
@@ -102,8 +102,8 @@ function coveragePanel(){
 }
 const adminTabs={bank:'Ngân hàng',editor:'Soạn câu hỏi',tex:'Nhập TeX / Word',coverage:'Độ phủ',reports:'Báo lỗi & chất lượng',catalog:'Danh mục',students:'Học sinh',settings:'Cài đặt AI'};
 function showAdminView(key){
-  if(!isAdmin||!Object.hasOwn(adminTabs,key))return;
-  adminView=key;
+  if(!isAdmin||!Object.hasOwn(wsTabs,key))return;
+  adminView=key;syncWorkspace(key);
   app.querySelectorAll('[data-view]').forEach(el=>el.hidden=el.dataset.view!==key);
   app.querySelectorAll('[data-admin-tab]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.adminTab===key)));
   const pane=app.querySelector('[data-view="'+key+'"]');if(!pane)return;

@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'), fs=require('node:fs'), vm=require('node:vm');
+const ctx={document:{addEventListener(){}},pick:(a,n)=>a.slice(0,n),skillGroups:()=>[{id:'weak',label:'Weak',correct:1,total:10},{id:'strong',label:'Strong',correct:9,total:10}]};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync('public/workspaces.js','utf8'),ctx);
+const get=s=>vm.runInContext(s,ctx);
+assert.equal(get("similarQuestion({q:'2x + 3'},{q:'2x   + 3'})"),1);
+assert.notEqual(get("canonicalQuestion({q:'x'})"),get("canonicalQuestion({q:'X'})"));
+ctx.pool=[{id:'1',q:'a',track:'vn',grade:12,difficulty:'Easy',catalog_id:'weak',type:'mc'},{id:'2',q:'a',track:'vn',grade:12,difficulty:'Easy',catalog_id:'weak',type:'mc'},{id:'3',q:'b',track:'vn',grade:12,difficulty:'Medium',catalog_id:'strong',type:'mc'},{id:'4',q:'c',track:'vn',grade:12,difficulty:'Hard',catalog_id:'strong',type:'mc'},{id:'5',q:'d',track:'sat',difficulty:'Easy',catalog_id:'weak',type:'mc'}];
+assert.equal(get("generateWorkspaceExam(pool,{mode:'matrix',track:'vn',grade:12,Easy:1,Medium:1,Hard:1}).length"),3);
+assert.throws(()=>get("generateWorkspaceExam(pool,{mode:'matrix',track:'vn',grade:12,Easy:2,Medium:0,Hard:0})"),/thiếu/);
+assert.throws(()=>get("generateWorkspaceExam(pool,{mode:'random',track:'vn',grade:12,count:0})"),/1–50/);
+assert.equal(get("generateWorkspaceExam(pool,{mode:'random',track:'sat',count:1})[0].id"),'5');
+assert.equal(get("mastery([])[0].score"),21);
+assert.equal(get("adaptivePick(pool,[],1)[0].catalog_id"),'weak');
+assert.equal(get("workspaceGroups.length"),5);
+console.log('PASS: workspace groups, duplicate similarity, exact quota, shortage, track isolation, mastery and adaptive selection');
+assert.equal(get("generateWorkspaceExam(pool,{mode:'multi',track:'vn',grade:12,rows:[{leaf:'weak',Easy:1,Medium:0,Hard:0},{leaf:'strong',Easy:0,Medium:1,Hard:1}]}).length"),3);
+assert.throws(()=>get("generateWorkspaceExam(pool,{mode:'multi',track:'vn',grade:12,rows:[{leaf:'weak',Easy:1,Medium:0,Hard:0},{leaf:'weak',Easy:1,Medium:0,Hard:0}]})"),/khác nhau/);
+console.log('PASS: matrix multiple skills and duplicate skill rejection');

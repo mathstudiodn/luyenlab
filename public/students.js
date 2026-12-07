@@ -44,7 +44,7 @@ async function persistStudentResult(result){
   try{
     await studentRpc('studio_save_student_result',{p_token:session.token,p_attempt:result.attemptId,p_result:{
       fullCredit:Object.fromEntries(result.questions.flatMap((q,i)=>q.id?[[q.id,points(q,result.answers[i],result.track)===1]]:[])),
-      mode:result.mode??'exam',track:result.track,questions:result.questions,answers:result.answers
+      mode:result.mode??'exam',assignmentId:result.assignmentId??null,track:result.track,questions:result.questions,answers:result.answers
     }});
     result.saved=true;
     result.saveFailed=false;

@@ -219,7 +219,7 @@ function home(){
       <p>${studentSession?"Two timed modules of 22 questions each.":"Quick practice by skill."}</p>
       ${btn('Open SAT Practice','sat','primary')}
     </article>
-  </section>`);
+  </section>${studentSession?studentWorkspace():isAdmin?'<section class="panel"><h2>Không gian giáo viên</h2>'+btn('Mở Workspace','admin','primary')+'</section>':''}`);
 }
 function setup(){
   const routePicker='<label>'+say('Lộ trình','Track')+' <select data-practice-track><option value="vn" '+(!sat()?'selected':'')+'>Toán THPT</option><option value="sat" '+(sat()?'selected':'')+'>Digital SAT Math</option></select></label>';
@@ -655,8 +655,8 @@ function admin(){
   }
   pendingImport=[];
   editingQuestion=null;
-  const panels={bank:'<section class="panel" id="saved-bank"></section>',editor:'<section class="panel">'+questionEditor()+'</section>',tex:texAdmin(),coverage:'<section class="panel">'+coveragePanel()+'</section>',reports:'',catalog:catalogAdmin(),students:studentAdminPanel(),settings:aiSettings()};
-  draw('<h1>Quản trị TMath</h1>'+btn('Đăng xuất','logout')+'<nav class="admin-nav" aria-label="Quản trị">'+Object.entries({...adminTabs,settings:'Cài đặt AI'}).map(([key,label])=>'<button data-admin-tab="'+key+'">'+label+'</button>').join('')+'</nav><p id="catalog-status" role="status">'+esc(catalogNotice)+'</p>'+Object.entries(panels).map(([key,html])=>'<div data-view="'+key+'" hidden>'+html+'</div>').join(''));
+  const panels={bank:'<section class="panel" id="saved-bank"></section>',editor:'<section class="panel">'+questionEditor()+'</section>',tex:texAdmin(),coverage:'<section class="panel">'+coveragePanel()+'</section>',reports:'',catalog:catalogAdmin(),students:studentAdminPanel(),settings:aiSettings(),overview:workspaceOverview(),duplicates:duplicatePanel(),quality:qualityPanel(),examstudio:examStudio(),savedexams:savedExamsPanel(),analytics:analyticsPanel()};
+  draw('<div class="ws-shell">'+workspaceNav()+'<section class="ws-content"><div class="ws-heading"><div><small>TMath / Không gian làm việc</small><h1 id="ws-title">Question Studio</h1></div>'+btn('Đăng xuất','logout')+'</div><p id="catalog-status" role="status">'+esc(catalogNotice)+'</p>'+Object.entries(panels).map(([key,html])=>'<div data-view="'+key+'" hidden>'+html+'</div>').join('')+'</section></div>');
   showAdminView(adminView);
   fields();
   renderSavedBank();filterOutline();
@@ -789,7 +789,7 @@ if(key==='student-list'){await listStudents();return;}
 if(key==='reset-pin'){
   if(isAdmin&&confirm('Cấp PIN mới và kết thúc các phiên đăng nhập của học sinh này?'))await issuePin(null,arg);
   return;
-}if(key==='admin'){if(studentSession&&!isAdmin){alert('Vui lòng đăng xuất học sinh trước khi đăng nhập Admin.');return;}adminView='bank';await openAdmin();return;}if(key==='logout'){const {error}=await db.auth.signOut();if(error){alert('Không thể đăng xuất. Hãy thử lại.');return;}isAdmin=false;bankSelection.clear();await go('home');return;}if(key==='result'){tab='all';results(Number(arg));return;}if(key==='filter'){tab=extra;results(Number(arg));return;}if(key==='edit-question'){openQuestionEditor(arg);return;}
+}if(key==='admin'){if(studentSession&&!isAdmin){alert('Vui lòng đăng xuất học sinh trước khi đăng nhập Admin.');return;}adminView='overview';await openAdmin();return;}if(key==='logout'){const {error}=await db.auth.signOut();if(error){alert('Không thể đăng xuất. Hãy thử lại.');return;}isAdmin=false;bankSelection.clear();await go('home');return;}if(key==='result'){tab='all';results(Number(arg));return;}if(key==='filter'){tab=extra;results(Number(arg));return;}if(key==='edit-question'){openQuestionEditor(arg);return;}
 if(key==='cancel-edit'){if(editingQuestion)admin();return;}
 if(key==='remove'){await deleteBankQuestions(bank.some(q=>q.id===arg)?[arg]:[]);return;}
 if(key==='bank-delete'){await deleteBankQuestions(bank.filter(q=>matchesBankFilters(q)&&bankSelection.has(q.id)).map(q=>q.id));return;}

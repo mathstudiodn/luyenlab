@@ -12,12 +12,13 @@ export async function onRequest({request,env}){
     if(!auth.ok||await auth.json()!==true)return reply(403,{error:'Không có quyền Admin.'});
     if(!env.GEMINI_API_KEY?.trim())return reply(503,{error:'Thiếu GEMINI_API_KEY trên Cloudflare.'});
     const model=(env.GEMINI_CLASSIFY_MODEL||env.GEMINI_MODEL||'gemini-2.5-flash').trim().replace(/^models\//,'');
+    if(!/^gemini-[a-z0-9.-]+$/.test(model)||/live/.test(model))return reply(400,{error:'Model ID không hợp lệ cho generateContent: dùng mã model, không dùng tên hiển thị hoặc Live.'});
     const callGemini=body=>fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':env.GEMINI_API_KEY.trim()},body:JSON.stringify(body),signal:AbortSignal.timeout(55000)});
     const upstreamError=async response=>{const contentType=response.headers.get('content-type')||'';let code='';try{if(contentType.includes('json')){const data=await response.json();code=String(data?.error?.status||'').replace(/[^A-Z_]/g,'').slice(0,60);}}catch{}log(response.status,{model,upstreamType:contentType,code});return reply(response.status===429?429:502,{error:`Gemini HTTP ${response.status}${code?' '+code:''} (model ${model}; ${contentType||'không rõ kiểu phản hồi'}).`,stage,upstreamStatus:response.status});};
     if(request.method==='GET'){
-      if(new URL(request.url).searchParams.get('probe')!=='1')return reply(200,{service:'tmath-classification',version:'5.3',configured:true,model});
+      if(new URL(request.url).searchParams.get('probe')!=='1')return reply(200,{service:'tmath-classification',version:'6.0',configured:true,model});
       stage='gemini-probe';const probe=await callGemini({contents:[{parts:[{text:'Reply with OK.'}]}]});if(!probe.ok)return upstreamError(probe);
-      const data=await probe.json();if(!data.candidates?.some(c=>c.content?.parts?.some(p=>!p.thought&&p.text)))return reply(422,{error:'Gemini không trả nội dung kiểm thử.',stage});log(200,{model});return reply(200,{service:'tmath-classification',version:'5.3',model,probe:true});
+      const data=await probe.json();if(!data.candidates?.some(c=>c.content?.parts?.some(p=>!p.thought&&p.text)))return reply(422,{error:'Gemini không trả nội dung kiểm thử.',stage});log(200,{model});return reply(200,{service:'tmath-classification',version:'6.0',model,probe:true});
     }
     stage='request';
     const raw=await request.text();if(raw.length>320000)return reply(413,{error:'Yêu cầu quá lớn.'});
