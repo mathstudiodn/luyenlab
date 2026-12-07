@@ -58,7 +58,7 @@ function skillGroups(records){
   for(const r of records)r.questions.forEach((q,i)=>{
     const id=q.catalog_id||r.track+' / '+q.topic;
     const g=map.get(id)||{id,label:leaves.get(id)?.name||q.topic,correct:0,total:0};
-    g.total++;if(points(q,r.answers[i],r.track)===1)g.correct++;map.set(id,g);
+    if(!answered(q,r.answers[i]))return;g.total++;if(points(q,r.answers[i],r.track)===1)g.correct++;map.set(id,g);
   });
   return [...map.values()].sort((a,b)=>a.correct/a.total-b.correct/b.total||b.total-a.total);
 }

@@ -5,7 +5,7 @@ vm.createContext(ctx);vm.runInContext(fs.readFileSync('public/analytics-v61.js',
 ctx.records=[{track:'vn',questions:[{track:'vn',grade:10,catalog_id:'v10',answer:'a'},{track:'vn',grade:11,catalog_id:'v11',answer:'a'},{track:'vn',grade:12,topic:'Đạo hàm',answer:'a'},{track:'vn',topic:'Unknown',answer:'a'},{track:'vn',catalog_id:'v10',answer:'a'}],answers:{0:'a',1:'b',2:'a',3:'a'}},{track:'sat',questions:[{catalog_id:'sat-a',answer:'a'}],answers:{0:'a'}}];
 const run=x=>vm.runInContext(x,ctx);
 assert.equal(run("scopeSummary(records,'vn10').total"),2);
-assert.equal(run("scopeSummary(records,'vn10').accuracy"),50);
+assert.equal(run("scopeSummary(records,'vn10').accuracy"),100);
 assert.equal(run("scopeSummary(records,'vn11').accuracy"),0);
 assert.equal(run("scopeSummary(records,'vn12').accuracy"),100);
 assert.equal(run("scopeSummary(records,'sat').total"),1);
@@ -13,3 +13,10 @@ assert.equal(run("scopeSummary(records,'sat').accuracy"),100);
 assert.equal(run("scopeSummary([],'vn10').accuracy"),null);
 assert.equal(run("questionScope({track:'vn',topic:'Unknown'}, {}, [])"),'');
 console.log('PASS: SAT, grades 10/11/12 isolate mixed records; fallback catalog, missing grade, blank answers and empty history');
+
+assert.equal(run("scopeSummary(records,'vn10').done"),1);
+assert.equal(run("mistakePage(Array.from({length:125},(_,i)=>i),50,3).rows.length"),25);
+assert.equal(run("mistakePage(Array.from({length:125},(_,i)=>i),'all',2).rows.length"),125);
+assert.equal(run("mistakePage(Array.from({length:125},(_,i)=>i),20,2).start"),20);
+assert.equal(run("resultAccuracy(records[0]).done"),4);
+console.log('PASS: answered only accuracy and page sizes');

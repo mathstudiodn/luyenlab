@@ -75,7 +75,7 @@ async function listStudents(){
   target.textContent='Đang tải…';
   try{
     const rows=await studentRpc('studio_list_students',{});
-    target.innerHTML=rows.length?'<ul>'+rows.map(x=>'<li><strong>'+esc(x.name)+'</strong> <small>'+esc(x.id.slice(-8))+'</small> '+btn('Xem kết quả','admin-records:'+x.id+':0')+' '+btn('Cấp lại PIN','reset-pin:'+x.id)+'</li>').join('')+'</ul>':'<p>Chưa có học sinh.</p>';
+    target.innerHTML=rows.length?'<ul class="student-list-grid">'+rows.map(x=>'<li><div class="student-identity"><strong>'+esc(x.name)+'</strong> <small>'+esc(x.id.slice(-8))+'</small></div><div class="actions">'+btn('Xem kết quả','admin-records:'+x.id+':0')+' '+btn('Cấp lại PIN','reset-pin:'+x.id)+' <button type="button" class="danger-outline" data-delete-student="'+esc(x.id)+'" data-student-name="'+esc(x.name)+'">Xóa học sinh</button></div></li>').join('')+'</ul>':'<p>Chưa có học sinh.</p>';
   }catch{target.textContent='Không tải được danh sách. Kiểm tra đã chạy students.sql.';}
 }
 async function issuePin(name,id=null){
@@ -101,7 +101,7 @@ async function studentForms(event){
   button.disabled=true;
   try{
     if(form.id==='issue-pin'){
-      if(await issuePin(input.get('fullName')))form.reset();
+      if(await issuePin(input.get('fullName'))){form.reset();await listStudents();}
       return;
     }
     const status=form.querySelector('#student-status');
@@ -120,3 +120,15 @@ async function studentForms(event){
     }
   }finally{button.disabled=false;}
 }
+
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-delete-student]');if(!b||!isAdmin||b.disabled)return;
+ if(!confirm('Xóa vĩnh viễn học sinh '+b.dataset.studentName+'? Tài khoản, phiên đăng nhập, lịch sử làm bài và bài được giao của học sinh này sẽ bị xóa. Không thể hoàn tác.'))return;
+ b.disabled=true;
+ try{const deleted=await studentRpc('studio_delete_student',{p_student:b.dataset.deleteStudent});if(!deleted)throw Error('Không tìm thấy học sinh.');
+ ++adminRequest;++wsAnalyticsRequest;adminRecords=[];adminReview=null;const host=document.querySelector('#admin-records');if(host)host.innerHTML='';
+ const analysis=document.querySelector('#ws-analytics');if(analysis)analysis.innerHTML='';
+ document.querySelector('#pin-result').textContent='Đã xóa học sinh.';
+ await listStudents();
+ }catch(err){alert(err.message||'Không xóa được học sinh. Kiểm tra migration V6.2.');}finally{b.disabled=false;}
+});

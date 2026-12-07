@@ -426,3 +426,27 @@ body[data-page=admin] main:has(.ws-shell){max-width:1800px;padding:24px clamp(12
 .ws-draft-list{padding-left:24px}
 .ws-draft-list>li{padding:12px 0;border-bottom:1px solid #dce2ea;overflow-wrap:anywhere}
 @media(max-width:767px){.ws-analysis-grid{grid-template-columns:minmax(0,1fr)}.scope-tabs button{flex:1 1 130px}}
+/* V6.2 aligned controls and persistent selection */
+.ws-content .panel,.ws-student{padding:clamp(14px,2vw,24px)}
+.ws-content .ws-form-grid,.ws-content .bank-filters,#catalog-filters .bank-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:14px;align-items:end}
+.ws-content .ws-form-grid label,.ws-content .bank-filters label,.ws-content .ws-matrix-row label,#catalog-manual label,#catalog-file label,#issue-pin label,.mistake-toolbar label{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;gap:6px;margin:0;min-width:0}
+.ws-content .ws-form-grid input,.ws-content .ws-form-grid select,.ws-content .bank-filters select,.ws-content .bank-filters input,#catalog-manual input,#catalog-manual select,#catalog-file input,#issue-pin input,.mistake-toolbar select,.ws-matrix-row input,.ws-matrix-row select{width:100%;min-width:0;height:44px;box-sizing:border-box;font-size:14px;font-weight:500}
+#catalog-manual,#catalog-file,#issue-pin{display:grid;gap:12px;align-items:start}
+#catalog-manual [data-catalog-track]:not([hidden]){display:grid;gap:12px}
+#catalog-manual button,#catalog-file button,#issue-pin button{justify-self:start}
+#catalog-file{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
+.ws-content .actions,.ws-student .actions,.ws-person-picker,.mistake-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ws-content button:not(.admin-icon),.ws-student button{min-height:44px;box-sizing:border-box}
+.ws-content .format-bar button{min-height:36px}
+.ws-content button[aria-pressed=true],.ws-student button[aria-pressed=true]{background:#172b4d;color:#fff;border-color:#172b4d;font-weight:600}
+.ws-person-picker{margin:12px 0}
+#ws-person-name{font-weight:600;background:#eff3f8;padding:12px;border-radius:8px}
+.student-list-grid{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}
+.student-list-grid li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:8px}
+.student-identity{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.danger-outline{color:#b91c1c;border-color:#fecaca}
+.mistake-toolbar{margin:12px 0;align-items:end}
+.mistake-toolbar label{min-width:110px}
+.scope-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:850px){.scope-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.student-list-grid li{grid-template-columns:1fr}.ws-content .ws-form-grid,.ws-content .bank-filters{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}}
+@media(max-width:480px){.ws-content .ws-form-grid,.ws-content .bank-filters{grid-template-columns:1fr}.ws-student .actions>button{flex:1 1 140px}}

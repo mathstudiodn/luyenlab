@@ -41,7 +41,7 @@ function historyPanel(){
     return '<label>'+['Lộ trình','Lớp','Chương / Domain','Bài / Skill'][i]+'<select data-record-filter="'+k+'"><option value="">Tất cả</option>'+values.map(v=>'<option value="'+esc(v)+'" '+(recordFilters[k]===v?'selected':'')+'>'+esc(k==='track'?(v==='sat'?'SAT':'Toán THPT'):k==='skill'?names.get(v)||v:v)+'</option>').join('')+'</select></label>';
   }).join('');
   const rows=history.flatMap((r,i)=>r.questions.some(q=>matches({...q,track:r.track},4))?[{r,i}]:[]);
-  return '<h2>Kết quả đã lưu</h2><div class="bank-filters">'+filters+'</div><p>'+rows.length+' lượt làm phù hợp</p>'+rows.map(({r,i})=>'<p>'+btn((r.track==='sat'?'SAT Math':'Toán THPT')+' · '+(r.mode==='quick'?'Luyện nhanh':'Thi thử')+' · '+new Date(r.date).toLocaleString('vi-VN'),'result:'+i)+'</p>').join('')+(rows.length?progressTable(rows.map(x=>x.r)):'');
+  return '<h2>Kết quả đã lưu</h2><div class="bank-filters">'+filters+'</div><p>'+rows.length+' lượt làm phù hợp</p>'+rows.map(({r,i})=>'<p>'+btn((r.track==='sat'?'SAT Math':'Toán THPT')+' · '+(r.mode==='quick'?'Luyện nhanh':'Thi thử')+' · '+new Date(r.date).toLocaleString('vi-VN')+' · '+accuracyText(r),'result:'+i)+'</p>').join('')+(rows.length?progressTable(rows.map(x=>x.r)):'');
 }
 async function studentRecords(){
   page='student';track='vn';
@@ -91,7 +91,7 @@ function inspectAnswer(r,i){
 let adminRecords=[],adminReview=null,adminRequest=0;
 async function showStudentRecords(id,offset){
   const host=document.querySelector('#admin-records');if(!isAdmin||!host)return;
-  const req=++adminRequest;host.textContent='Đang tải kết quả…';adminReview=null;adminRecords=[];
+  app.querySelectorAll('[data-go^="admin-records:"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go==='admin-records:'+id+':0')));const req=++adminRequest;host.textContent='Đang tải kết quả…';adminReview=null;adminRecords=[];
   try{
     const rows=[];
     for(let offset=0;;offset+=10){
@@ -103,7 +103,7 @@ async function showStudentRecords(id,offset){
     subjectScopes.delete('adminRecords');
     const name=app.querySelector('[data-go="admin-records:'+id+':0"]')?.closest('li')?.querySelector('strong')?.textContent||'';
     const scope=subjectScope('adminRecords',rows.flatMap(x=>x.result.questions.map(q=>({...q,track:x.result.track}))));
-    host.innerHTML=scope.html+'<h3>Kết quả · '+esc(name)+'</h3><p id="record-count"></p>'+rows.map((x,i)=>'<p data-record-row="'+i+'">'+btn((x.result.track==='sat'?'SAT Math':'Toán THPT')+' · '+new Date(x.saved_at).toLocaleString('vi-VN'),'admin-review:'+i)+'</p>').join('')+'<div class="actions" id="record-pages"></div><section id="admin-detail"></section>';
+    host.innerHTML=scope.html+'<h3>Kết quả · '+esc(name)+'</h3><p id="record-count"></p>'+rows.map((x,i)=>'<p data-record-row="'+i+'">'+btn((x.result.track==='sat'?'SAT Math':'Toán THPT')+' · '+new Date(x.saved_at).toLocaleString('vi-VN')+' · '+accuracyText(x.result),'admin-review:'+i)+'</p>').join('')+'<div class="actions" id="record-pages"></div><section id="admin-detail"></section>';
     filterAdminResults();
   }catch{if(req===adminRequest)host.textContent='Không tải được kết quả. Kiểm tra quyền Admin và portal.sql.';}
 }
@@ -111,7 +111,7 @@ function showAdminReview(index){
   if(!isAdmin)return;
   adminReview=adminRecords[index]?.result;if(!adminReview)return;
   const r=adminReview,score=r.questions.reduce((s,q,i)=>s+points(q,r.answers[i],r.track),0);
-  app.querySelector('#admin-detail').innerHTML='<h3>Chi tiết bài làm</h3><p>Điểm · '+(r.track==='vn'&&r.mode!=='quick'?vnScore(r).toFixed(2)+' / 10':Number(score.toFixed(2))+' / '+r.questions.length)+'</p>'+questionMap(r,true).replaceAll('data-go="inspect:','data-go="admin-inspect:');
+  app.querySelector('#admin-detail').innerHTML='<h3>Chi tiết bài làm</h3><p>Điểm · '+(r.track==='vn'&&r.mode!=='quick'?vnScore(r).toFixed(2)+' / 10':Number(score.toFixed(2))+' / '+r.questions.length)+'</p><p>'+esc(accuracyText(r))+'</p>'+questionMap(r,true).replaceAll('data-go="inspect:','data-go="admin-inspect:');
 }
 async function wordQuestionBlocks(file){
   const zip=await JSZip.loadAsync(await file.arrayBuffer()),entry=zip.file('word/document.xml');
