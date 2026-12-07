@@ -774,7 +774,7 @@ if(run?.mode==='quick'&&page==='exam'){
   if(key==='quick-check'){checkQuick();return;}
   if(key==='quick-next'&&run.checked[run.index]){if(run.questions.every((_,i)=>run.checked[i]))submit();else{const next=run.questions.findIndex((_,i)=>i>run.index&&!run.checked[i]);run.index=next>=0?next:run.questions.findIndex((_,i)=>!run.checked[i]);persist();exam();}return;}
 }
-if(key==='home'){page='home';track='vn';home();return;}if(key==='vn'||key==='sat'){page='setup';track=key;try{await Promise.all([loadCatalog(),loadBank()]);}catch(error){if(page==='setup'&&track===key)draw('<p>'+esc(error.message)+'</p>'+btn('Thử lại',key)+btn('Trang chủ','home'));return;}if(page==='setup'&&track===key)setup();return;}if(key==='catalog-delete'){await deleteCatalog(arg);return;}if(key==='student'){if(isAdmin){alert('Vui lòng đăng xuất Admin trước khi đăng nhập học sinh.');return;}await openStudent(Number(arg)||0);return;}
+if(key==='home'){page='home';track='vn';home();return;}if(key==='vn'||key==='sat'){page='setup';track=key;try{await Promise.all([loadCatalog(),loadBank()]);}catch(error){if(page==='setup'&&track===key)draw('<p>'+esc(error.message)+'</p>'+btn('Thử lại',key)+btn('Trang chủ','home'));return;}if(page==='setup'&&track===key)setup();return;}if(key==='catalog-delete'){await deleteCatalog(arg);return;}if(['student','studentwork','practice'].includes(key)){if(isAdmin){alert('Vui lòng đăng xuất Admin trước khi đăng nhập học sinh.');return;}await openStudent(Number(arg)||0);return;}
 if(key==='student-logout'){
   if(!studentSession){await go('home');return;}
   try{await studentRpc('studio_student_logout',{p_token:studentSession.token});}
@@ -789,7 +789,7 @@ if(key==='student-list'){await listStudents();return;}
 if(key==='reset-pin'){
   if(isAdmin&&confirm('Cấp PIN mới và kết thúc các phiên đăng nhập của học sinh này?'))await issuePin(null,arg);
   return;
-}if(key==='admin'){if(studentSession&&!isAdmin){alert('Vui lòng đăng xuất học sinh trước khi đăng nhập Admin.');return;}adminView='overview';await openAdmin();return;}if(key==='logout'){const {error}=await db.auth.signOut();if(error){alert('Không thể đăng xuất. Hãy thử lại.');return;}isAdmin=false;bankSelection.clear();await go('home');return;}if(key==='result'){tab='all';results(Number(arg));return;}if(key==='filter'){tab=extra;results(Number(arg));return;}if(key==='edit-question'){openQuestionEditor(arg);return;}
+}if(['questions','exams','teacher','analytics','admin'].includes(key)){if(studentSession&&!isAdmin){alert('Vui lòng đăng xuất học sinh trước khi đăng nhập Admin.');return;}adminView=({questions:'overview',exams:'examstudio',teacher:'students',analytics:'analytics',admin:'overview'})[key]||'overview';await openAdmin();return;}if(key==='logout'){const {error}=await db.auth.signOut();if(error){alert('Không thể đăng xuất. Hãy thử lại.');return;}isAdmin=false;bankSelection.clear();await go('home');return;}if(key==='result'){tab='all';results(Number(arg));return;}if(key==='filter'){tab=extra;results(Number(arg));return;}if(key==='edit-question'){openQuestionEditor(arg);return;}
 if(key==='cancel-edit'){if(editingQuestion)admin();return;}
 if(key==='remove'){await deleteBankQuestions(bank.some(q=>q.id===arg)?[arg]:[]);return;}
 if(key==='bank-delete'){await deleteBankQuestions(bank.filter(q=>matchesBankFilters(q)&&bankSelection.has(q.id)).map(q=>q.id));return;}

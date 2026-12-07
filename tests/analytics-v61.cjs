@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const leaves=[{id:'sat-a',track:'sat',topic:'Algebra',name:'Linear'},{id:'v10',track:'vn',grade:10,topic:'Hàm số',name:'Bài 1'},{id:'v11',track:'vn',grade:11,topic:'Hàm số',name:'Bài 1'}];
+const ctx={document:{addEventListener(){}},catalogLeaves:()=>leaves,points:(q,a)=>a===q.answer?1:0};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync('public/analytics-v61.js','utf8'),ctx);
+ctx.records=[{track:'vn',questions:[{track:'vn',grade:10,catalog_id:'v10',answer:'a'},{track:'vn',grade:11,catalog_id:'v11',answer:'a'},{track:'vn',grade:12,topic:'Đạo hàm',answer:'a'},{track:'vn',topic:'Unknown',answer:'a'},{track:'vn',catalog_id:'v10',answer:'a'}],answers:{0:'a',1:'b',2:'a',3:'a'}},{track:'sat',questions:[{catalog_id:'sat-a',answer:'a'}],answers:{0:'a'}}];
+const run=x=>vm.runInContext(x,ctx);
+assert.equal(run("scopeSummary(records,'vn10').total"),2);
+assert.equal(run("scopeSummary(records,'vn10').accuracy"),50);
+assert.equal(run("scopeSummary(records,'vn11').accuracy"),0);
+assert.equal(run("scopeSummary(records,'vn12').accuracy"),100);
+assert.equal(run("scopeSummary(records,'sat').total"),1);
+assert.equal(run("scopeSummary(records,'sat').accuracy"),100);
+assert.equal(run("scopeSummary([],'vn10').accuracy"),null);
+assert.equal(run("questionScope({track:'vn',topic:'Unknown'}, {}, [])"),'');
+console.log('PASS: SAT, grades 10/11/12 isolate mixed records; fallback catalog, missing grade, blank answers and empty history');

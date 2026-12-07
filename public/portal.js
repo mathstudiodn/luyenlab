@@ -1,4 +1,4 @@
-const portalRoutes={home:'/',vn:'/thpt',sat:'/sat',student:'/hoc-sinh',records:'/hoc-sinh/ket-qua',admin:'/admin'};
+const portalRoutes={home:'/',vn:'/thpt',sat:'/sat',student:'/hoc-sinh',records:'/hoc-sinh/ket-qua',admin:'/admin',questions:'/questions',exams:'/exams',teacher:'/teacher',analytics:'/analytics',practice:'/practice',studentwork:'/student'};
 function navigatePath(action){
   const path=portalRoutes[action];
   if(path&&location.pathname!==path)window.history.pushState(null,'',path);

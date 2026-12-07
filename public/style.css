@@ -409,3 +409,20 @@ body[data-page=admin] main:has(.ws-shell){max-width:1800px;padding:24px clamp(12
 .ws-content .split>*{min-width:0}
 @media(max-width:1050px){.ws-matrix-row{grid-template-columns:repeat(3,minmax(0,1fr))}.ws-matrix-row label:first-child{grid-column:1/-1}.ws-matrix-row button{grid-column:1/-1}}
 @media(max-width:767px){.ws-content .bank-pagination{gap:6px}.ws-content .bank-pagination>label{flex-wrap:wrap}.ws-content .bank-row{overflow-wrap:anywhere}.ws-content .admin-icon{min-height:32px}.ws-content select{width:100%}header{padding-inline:12px}footer{flex-wrap:wrap}}
+/* V6.1 scoped mastery dashboard */
+.scope-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px}
+.scope-tabs button{min-height:44px;white-space:normal;flex:1 1 150px}
+.scope-tabs button[aria-pressed=true]{background:#172b4d;color:white;border-color:#172b4d}
+.ws-analysis-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}
+.ws-analysis-grid>section{min-width:0}
+.ws-metrics{margin:12px 0}
+.ws-metrics article{background:#fff}
+.ws-empty,.ws-insight{padding:16px;border:1px solid var(--line);border-radius:10px;background:#f8fafc}
+.trend-list{display:flex;gap:12px;overflow-x:auto;align-items:end;padding:8px 0}
+.trend-list>div{min-width:54px;text-align:center;flex:1}
+.trend-track{height:112px;background:#edf1f6;display:flex;align-items:flex-end;border-radius:6px;overflow:hidden;margin:6px 0}
+.trend-track>div{background:#315c91;width:100%}
+.trend-list small{font-size:11px}
+.ws-draft-list{padding-left:24px}
+.ws-draft-list>li{padding:12px 0;border-bottom:1px solid #dce2ea;overflow-wrap:anywhere}
+@media(max-width:767px){.ws-analysis-grid{grid-template-columns:minmax(0,1fr)}.scope-tabs button{flex:1 1 130px}}
