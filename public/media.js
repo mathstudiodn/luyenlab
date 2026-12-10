@@ -113,7 +113,7 @@ function previewEditor(){
   const f=document.querySelector('#question-form'),d=Object.fromEntries(new FormData(f));
   const read=name=>formatQuestionMath(d[name]||'');
   const slots=[0,1,2,3],choices=slots.map(i=>read('option'+i)),statements=slots.map(i=>read('statement'+i));
-  const answer=d.type==='mc'?choices[d.correct]:d.type==='short'?d.answer:slots.map(i=>d['truth'+i]==='true'?true:d['truth'+i]==='false'?false:null);
+  const answer=d.type==='mc'?choices[d.correct]:d.type==='short'?d.answer:d.type==='essay'?d.essayAnswer:slots.map(i=>d['truth'+i]==='true'?true:d['truth'+i]==='false'?false:null);
   const prefix=splitSource(read('q'));
   fullPreview({catalog_id:d.topic==='existing'?editingQuestion?.catalog_id:d.topic,topic:d.topic==='existing'?editingQuestion?.topic:'',difficulty:d.difficulty,type:d.type,source:prefix.source||d.source,q:prefix.q,why:read('why'),choices,statements,answer,image:retainedImage(f)});
 }

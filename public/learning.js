@@ -2,7 +2,7 @@ const statusNames={published:'Đang dùng',draft:'Bản nháp',archived:'Lưu tr
 const reportNames={answer:'Đáp án',wording:'Đề bài',image:'Hình vẽ',solution:'Lời giải'};
 let adminView='overview';
 let reviewResult=null;
-const liveQuestions=()=>bank.filter(q=>(q.status??'published')==='published');
+const liveQuestions=()=>bank.filter(q=>(q.status??'published')==='published'&&q.type!=='essay');
 function quickChapter(q,leaf){
   return JSON.stringify([q.track,q.track==='vn'?String(q.grade):'',leaf?.topic||q.topic]);
 }

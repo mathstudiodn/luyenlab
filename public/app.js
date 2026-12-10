@@ -404,7 +404,7 @@ let deletingQuestions=false;
 const bankFilters={search:'',topic:'',lesson:'',difficulty:'',status:''};
 let bankSearchInput='';
 const bankSelection=new Set();
-const bankTypes={mc:'Nhiều lựa chọn',tf:'Đúng/Sai',short:'Trả lời ngắn'};
+const bankTypes={mc:'Nhiều lựa chọn',tf:'Đúng/Sai',short:'Trả lời ngắn',essay:'Tự luận'};
 const bankTopic=q=>JSON.stringify([q.track,q.grade,q.topic]);
 const editIcon='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg>';
 const trashIcon='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg>';
@@ -503,7 +503,7 @@ function openQuestionEditor(id){
     f.elements['statement'+i].value=statement;
     f.elements['truth'+i].value=String(q.answer[i]);
   });
-  if(q.type==='short')f.elements.answer.value=q.answer;
+  if(q.type==='short')f.elements.answer.value=q.answer;if(q.type==='essay')f.elements.essayAnswer.value=q.answer;
   f.querySelector('h2').textContent='Chỉnh sửa câu hỏi';
   f.querySelector('button[type="submit"]').textContent='Lưu thay đổi';
   f.querySelector('[data-go="cancel-edit"]').hidden=false;
@@ -586,7 +586,7 @@ function questionEditor(){
       <label>Lộ trình <select name="track"><option value="">Chưa chọn</option><option value="vn">THPT</option><option value="sat">SAT</option></select></label>
       <label>Khối lớp <select name="grade"><option value="">Chưa chọn</option><option>10</option><option>11</option><option>12</option></select></label>
       <label>Mức độ <select name="difficulty"><option value="">Chưa chọn</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label>
-      <label>Dạng câu <select name="type"><option value="mc">Nhiều lựa chọn</option><option value="tf">Đúng/Sai</option><option value="short">Trả lời ngắn</option></select></label>
+      <label>Dạng câu <select name="type"><option value="mc">Nhiều lựa chọn</option><option value="tf">Đúng/Sai</option><option value="short">Trả lời ngắn</option><option value="essay">Tự luận</option></select></label>
       <label>Trạng thái <select name="status">${optionsFor(Object.entries(statusNames),x=>x[0],x=>x[1])}</select></label><label>Chương / Domain <select name="chapter"></select></label><label class="editor-topic">Bài hoặc skill <select name="topic" required></select></label>
     </div>
     <div class="editor-content">
@@ -595,7 +595,7 @@ function questionEditor(){
       <p class="muted editor-hint">Dùng <code>$...$</code> cho công thức toán. Nhập giá tiền bằng <code>\\$10</code>.</p>
       <fieldset data-answer-type="mc"><legend>Phương án</legend><p class="muted editor-hint">Chọn vòng tròn cạnh phương án đúng.</p>${rows}</fieldset>
       <fieldset data-answer-type="tf" hidden disabled><legend>Mệnh đề và đáp án</legend>${statements}</fieldset>
-      <fieldset data-answer-type="short" hidden disabled><legend>Đáp số</legend><label><span class="visually-hidden">Đáp số</span><input name="answer" aria-describedby="short-key-hint" placeholder="Ví dụ: -3/2" required></label><p id="short-key-hint" class="muted"></p></fieldset>
+      <fieldset data-answer-type="essay" hidden disabled><legend>Đáp án tham khảo / hướng dẫn chấm</legend><textarea name="essayAnswer" rows="4"></textarea></fieldset><fieldset data-answer-type="short" hidden disabled><legend>Đáp số</legend><label><span class="visually-hidden">Đáp số</span><input name="answer" aria-describedby="short-key-hint" placeholder="Ví dụ: -3/2" required></label><p id="short-key-hint" class="muted"></p></fieldset>
       <label>Lời giải <textarea name="why" rows="2" placeholder="Nhập lời giải"></textarea></label>
       ${imageButton('why','lời giải')}
       <label id="legacy-image" hidden><input type="checkbox" name="removeLegacy"> Bỏ hình minh họa cũ ở cuối đề bài</label>
@@ -612,6 +612,7 @@ function updateAnswerFields(form){
   }
 }
 function editorAnswers(data){
+ if(data.type==='essay')return {answer:data.essayAnswer||'',choices:[],statements:[]};
   const four=Array.from({length:4},(_,i)=>i);
   if(data.type==='mc'){
     const choices=four.map(i=>formatQuestionMath(data['option'+i]??''));
@@ -634,7 +635,7 @@ const leaves=catalogLeaves().filter(x=>(!f.elements.track.value||x.track===f.ele
 const chapters=[...new Set(leaves.map(l=>l.topic))], previous=f.elements.chapter.value,prevLeaf=f.elements.topic.value;
 f.elements.chapter.innerHTML='<option value="">Tất cả</option>'+optionsFor(chapters,x=>x,x=>x);
 if(chapters.includes(previous))f.elements.chapter.value=previous;
-f.elements.topic.innerHTML='<option value="">Chưa chọn</option>'+optionsFor(leaves.filter(l=>!f.elements.chapter.value||l.topic===f.elements.chapter.value),x=>x.id,x=>x.path);if([...f.elements.topic.options].some(o=>o.value===prevLeaf))f.elements.topic.value=prevLeaf;f.elements.type.querySelector('[value=tf]').disabled=isSat;if(isSat&&f.elements.type.value==='tf')f.elements.type.value='mc';updateAnswerFields(f);}
+f.elements.topic.innerHTML='<option value="">Chưa chọn</option>'+optionsFor(leaves.filter(l=>!f.elements.chapter.value||l.topic===f.elements.chapter.value),x=>x.id,x=>x.path);if([...f.elements.topic.options].some(o=>o.value===prevLeaf))f.elements.topic.value=prevLeaf;f.elements.type.querySelector('[value=tf]').disabled=isSat;f.elements.type.querySelector('[value=essay]').disabled=isSat;if(isSat&&['tf','essay'].includes(f.elements.type.value))f.elements.type.value='mc';updateAnswerFields(f);}
 async function openAdmin(){
   page='admin';
   draw('<h1>Ngân hàng câu hỏi</h1><p>Đang kiểm tra quyền truy cập…</p>');
@@ -655,7 +656,7 @@ function admin(){
   }
   pendingImport=[];
   editingQuestion=null;
-  const panels={bank:'<section class="panel" id="saved-bank"></section>',editor:'<section class="panel">'+questionEditor()+'</section>',tex:texAdmin(),coverage:'<section class="panel">'+coveragePanel()+'</section>',reports:'',catalog:catalogAdmin(),students:studentAdminPanel(),settings:aiSettings(),overview:workspaceOverview(),duplicates:duplicatePanel(),quality:qualityPanel(),examstudio:examStudio(),savedexams:savedExamsPanel(),analytics:analyticsPanel()};
+  const panels={bank:'<section class="panel" id="saved-bank"></section>',editor:'<section class="panel">'+questionEditor()+'</section>',tex:texAdmin(),coverage:'<section class="panel">'+coveragePanel()+'</section>',reports:'',catalog:catalogAdmin(),students:studentAdminPanel(),settings:aiSettings(),overview:workspaceOverview(),duplicates:duplicatePanel(),quality:qualityPanel(),examstudio:examStudio(),savedexams:savedExamsPanel(),analytics:analyticsPanel(),translation:v7Translation(),pdf:v7PDF(),grading:v7Grading()};
   draw('<div class="ws-shell">'+workspaceNav()+'<section class="ws-content"><div class="ws-heading"><div><small>TMath / Không gian làm việc</small><h1 id="ws-title">Question Studio</h1></div>'+btn('Đăng xuất','logout')+'</div><p id="catalog-status" role="status">'+esc(catalogNotice)+'</p>'+Object.entries(panels).map(([key,html])=>'<div data-view="'+key+'" hidden>'+html+'</div>').join('')+'</section></div>');
   showAdminView(adminView);
   fields();

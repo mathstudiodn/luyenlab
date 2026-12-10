@@ -1,0 +1,8 @@
+# TMath V7
+1. Sao lưu Supabase. Với V6.2 hiện tại, chạy duy nhất migration bổ sung supabase/v7.sql qua SQL Editor. Không chạy lại seed. 
+2. Cloudflare Pages: cập nhật toàn bộ repository (public, functions, scripts, server-config), build command node scripts/build.mjs, output dist. Giữ GEMINI_API_KEY và model ID generateContent (không dùng Live). Cấu hình hiện tại giữ nguyên. Không upload riêng public/dist nếu dùng tích hợp Git.
+3. Admin > Question Studio > THPT English: chọn câu, dịch, kiểm tra JSON và duyệt. Bản dịch gắn phiên bản nguồn; sửa câu gốc cần duyệt lại. Học sinh có thể luyện bản đã duyệt theo lớp.
+4. Nhập PDF: tối đa 5 MB/30 câu mỗi lượt, tách tài liệu dài; AI trích xuất và gợi ý phân loại; giáo viên chọn bài, mức độ, lưu nháp từng câu và kiểm tra lại đáp án/hình trước khi xuất bản. PDF không tự tách hình chính xác.
+5. Soạn câu tự luận THPT: nhập hướng dẫn chấm. Dùng Exam Studio chọn câu tự luận hoặc tất cả, ma trận và giao bài có giờ mở, hạn nộp và thời lượng. Học sinh mở Bài tập có thời gian, nhập LaTeX hoặc Drive, nộp. Teacher Workspace > Chấm bài tự luận, điểm 0–1 mỗi câu. Bài chưa chấm không bị tính sai. Bài cũ vẫn ở mục bài được giao.
+6. Thời lượng chạy từ lần mở đầu; giới hạn thời gian được RPC kiểm tra, có 5 giây dung sai truyền tải. Không phải hệ thống chống gian lận (ngân hàng cũ vẫn công khai đáp án). Không đóng trang khi làm; nháp lưu trên cùng trình duyệt. Điểm trả lời ngắn trong bài có thời gian hiện so sánh chuỗi chính xác; giáo viên cần cân nhắc dạng đáp số tương đương.
+7. Phân tích năng lực cũ giữ nguyên; kết quả các bài có thời gian hiện hiển thị trong mục bài có thời gian, chưa hợp nhất vào Analytics Studio.

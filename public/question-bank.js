@@ -34,6 +34,6 @@ function internalQuestionId(q,leaf){
   const suffix=/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(q.id)
     ?BigInt('0x'+q.id.replaceAll('-','')).toString(36).toUpperCase():q.id;
   return [q.track==='sat'?'SAT':'L'+q.grade,(q.track==='sat'?'D':'C')+topic,
-    (q.track==='sat'?'S':'B')+lesson,({mc:'MC',tf:'TF',short:'SA'})[q.type],
+    (q.track==='sat'?'S':'B')+lesson,({mc:'MC',tf:'TF',short:'SA',essay:'ES'})[q.type],
     ({Easy:'E',Medium:'M',Hard:'H'})[q.difficulty],suffix].join('-');
 }

@@ -78,3 +78,6 @@ Cập nhật toàn bộ mã nguồn, đặc biệt index.html, learning.js, clas
 
 ### V5.3 – Chẩn đoán Gemini
 Trong Cài đặt AI, bấm Kiểm tra kết nối API (không gọi Gemini) rồi Kiểm tra Gemini thực tế (gọi một yêu cầu ngắn, có thể tính quota). Runtime Logs ghi bước và HTTP status, không ghi key hay nội dung câu hỏi. Không thay đổi model mặc định; chọn model hợp lệ trong Cloudflare Variables and Secrets. Nếu vẫn nhận HTML 502, so sánh trên tmath.pages.dev và tên miền riêng. Không cần SQL.
+
+## V7
+Xem NANG-CAP-V7.md và chạy supabase/v7.sql trước triển khai.
