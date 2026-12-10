@@ -3,18 +3,34 @@ const aiEnabled=()=>read('tmath-ai-enabled',true);
 const aiCache=()=>read('tmath-ai-cache-v7',{});
 const aiReview=new Map();
 const aiLeaf=id=>catalogLeaves().find(l=>l.id===id);
-const aiLabel=r=>r?`${r.confidence===undefined?'':Math.round(r.confidence*100)+'% (AI tự đánh giá) · '}${r.reason||''}`:'';
+const aiLabel=r=>r?`${r.confidence===undefined?'':Math.round(r.confidence*100)+'% (AI tự đánh giá) · '}${r.reason||''}${aiModelInfo(r)}`:'';
 const aiNeeds=r=>!r||!r.id||!r.difficulty||r.confidence<.8;
 async function aiReadResponse(res){
   const contentType=res.headers.get('content-type')||'';
   if(!contentType.toLowerCase().includes('application/json'))throw Error(`API phân loại trả về ${contentType||'phản hồi không rõ kiểu'} (HTTP ${res.status}). Xem Runtime Logs và so sánh tên miền pages.dev với tên miền riêng.`);
   let body;try{body=await res.json();}catch{throw Error('API phân loại trả về JSON không hợp lệ. Kiểm tra nhật ký Functions.');}
-  if(!res.ok)throw Error(body?.error||`Lỗi API (HTTP ${res.status}).`);
+  if(!res.ok)throw Error((body?.error?body.error+aiModelInfo(body):'')||`Lỗi API (HTTP ${res.status}).`);
   return body;
 }
+const aiFunctionLabels={classify:'Phân loại câu hỏi',translate:'Dịch THPT English',pdf:'Nhập PDF',ocr:'Ảnh / OCR',review:'Kiểm tra đáp án và lời giải'};
+function aiModelInfo(body){return body?.model?' · '+body.model+(body.fallbackUsed?' (dự phòng)':''):'';}
 async function checkAIConnection(button){
-  const notice=document.querySelector('[data-ai-setting-status]');button.disabled=true;notice.textContent='Đang kiểm tra API…';
-  try{const {data}=await db.auth.getSession();if(!data.session)throw Error('Phiên Admin đã hết hạn.');const res=await fetch('/api/classify-questions'+(button.hasAttribute('data-ai-probe')?'?probe=1':''),{method:'GET',cache:'no-store',headers:{Authorization:'Bearer '+data.session.access_token}});const body=await aiReadResponse(res);if(body.version!=='7.0'||body.service!=='tmath-classification')throw Error('API chưa được cập nhật lên V7.0.');notice.textContent=body.probe?'Gemini hoạt động: '+body.model:'API V7.0 hoạt động; model '+body.model+'. Chưa gọi Gemini.';}catch(e){notice.textContent=e.message;}finally{button.disabled=false;}
+ const notice=document.querySelector('[data-ai-setting-status]'),host=document.querySelector('[data-ai-models]');
+ button.disabled=true;notice.textContent='Đang tải cấu hình…';
+ try{const {data}=await db.auth.getSession();if(!data.session)throw Error('Phiên Admin đã hết hạn.');
+ const headers={Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'};
+ const body=await aiReadResponse(await fetch('/api/ai-status',{headers,cache:'no-store'}));
+ if(body.version!=='7.1')throw Error('API chưa cập nhật V7.1.');
+ notice.textContent=body.keyReady?'API V7.1 hoạt động; có API key. Chưa gọi Gemini.':'Thiếu GEMINI_API_KEY.';
+ host.innerHTML='';
+ for(const [kind,label] of Object.entries(aiFunctionLabels)){
+ const group=document.createElement('section');group.className='ws-hit';
+ const cfg=body.configured[kind];group.innerHTML='<h3>'+esc(label)+'</h3>';
+ if(cfg.error)group.insertAdjacentHTML('beforeend','<p>'+esc(cfg.error)+'</p>');
+ cfg.models.forEach((model,i)=>{const row=document.createElement('div');row.className='ai-model-row';row.innerHTML='<span>'+esc(i?'Dự phòng '+i:'Chính')+' · <strong>'+esc(model)+'</strong></span><button type="button">Kiểm thử</button><span role="status">Chưa thử</span>';
+ const b=row.querySelector('button'),result=row.querySelector('[role=status]');b.disabled=!body.keyReady;b.onclick=async()=>{b.disabled=true;result.textContent='Đang gọi Gemini…';try{const r=await aiReadResponse(await fetch('/api/ai-status',{method:'POST',headers,body:JSON.stringify({kind,model})}));result.textContent='Hoạt động · '+r.model;}catch(e){result.textContent=e.message;}finally{b.disabled=false;}};group.append(row);});
+ host.append(group);}
+ }catch(e){notice.textContent=e.message;}finally{button.disabled=false;}
 }
 async function classifyBatch(questions){
   if(!aiEnabled())throw Error('AI đang tắt trong Cài đặt Admin.');
@@ -30,7 +46,7 @@ async function classifyBatch(questions){
     const res=await fetch('/api/classify-questions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({revision:catalogRevision,questions:indices.map(i=>questions[i])})});
     const body=await aiReadResponse(res);
     if(body.results?.length!==indices.length)throw Error('Kết quả AI không đầy đủ.');
-    indices.forEach((i,j)=>{out[i]=body.results[j];cache[keys[i]]={until:Date.now()+7*86400000,result:out[i]};});
+    indices.forEach((i,j)=>{out[i]={...body.results[j],...(body.model?{model:body.model,fallbackUsed:body.fallbackUsed}:{})};cache[keys[i]]={until:Date.now()+7*86400000,result:out[i]};});
     try{save('tmath-ai-cache-v7',Object.fromEntries(Object.entries(cache).filter(([,v])=>v.until>Date.now()).slice(-300)));}catch{}
   }
   return out;
@@ -54,7 +70,7 @@ async function suggestEditor(f,manual=false){
   }catch(e){if(f.isConnected&&seq===s.seq){notice.textContent=e.message;s.last='';}}
 }
 function scheduleEditorAI(f){clearTimeout(aiTimer);const s=editorAIState(f);s.seq++;if(aiEnabled())aiTimer=setTimeout(()=>suggestEditor(f),2500);}
-function aiSettings(){return `<section class="panel"><h2>Cài đặt AI</h2><p class="muted">TMath V7.0</p><label><input type="checkbox" data-ai-enabled ${aiEnabled()?'checked':''}> Bật AI phân loại (trình duyệt này)</label><p>Gửi nội dung câu hỏi và danh mục tới Gemini khi bật. Không gửi tài khoản học sinh. Điểm chắc chắn là tự đánh giá của AI.</p><button type="button" data-ai-check>Kiểm tra kết nối API</button><button type="button" data-ai-probe>Kiểm tra Gemini thực tế</button><button type="button" data-ai-sync>Đồng bộ danh mục</button><button type="button" data-ai-clear> Xóa bộ nhớ đệm AI </button><p data-ai-setting-status role="status"></p></section>`;}
+function aiSettings(){return `<section class="panel"><h2>Cài đặt AI</h2><p class="muted">TMath V7.1</p><label><input type="checkbox" data-ai-enabled ${aiEnabled()?'checked':''}> Bật AI phân loại (trình duyệt này)</label><p>Gửi nội dung câu hỏi và danh mục tới Gemini khi bật. Không gửi tài khoản học sinh. Điểm chắc chắn là tự đánh giá của AI.</p><button type="button" data-ai-check>Tải cấu hình model AI</button><p>Kiểm thử riêng model chính và dự phòng (mỗi lần kiểm thử dùng một lượt API). Tự chuyển model khi Gemini trả HTTP 429.</p><div data-ai-models></div><button type="button" data-ai-sync>Đồng bộ danh mục</button><button type="button" data-ai-clear> Xóa bộ nhớ đệm AI </button><p data-ai-setting-status role="status"></p></section>`;}
 let aiImportLocks={},aiImportResults=new Map();
 function importAIControls(){return `<div class="ai-panel"><button type="button" data-ai-import>AI gợi ý các câu còn thiếu</button><label><input type="checkbox" data-ai-filter> Chỉ hiện câu cần kiểm tra</label><label>Bài/Skill cho các câu đã chọn <select data-ai-bulk-leaf><option value="">Giữ hiện tại</option>${optionsFor(catalogLeaves(),l=>l.id,l=>l.path)}</select></label><label>Mức độ <select data-ai-bulk-difficulty><option value="">Giữ hiện tại</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button type="button" data-ai-bulk>Áp dụng phân loại hàng loạt</button><p data-ai-import-status role="status"></p></div>`;}
 function importRowAI(i){const q=pendingImport[i];return `<div class="ai-row" data-ai-row="${i}"><label>Bài/Skill <select data-ai-row-leaf><option value="">Chưa phân loại</option>${optionsFor(catalogLeaves().filter(l=>q.type!=='tf'||l.track==='vn'),l=>l.id,l=>l.path)}</select></label><label>Mức độ <select data-ai-row-difficulty><option value="">Chưa chọn</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><p data-ai-row-status></p></div>`;}

@@ -81,3 +81,6 @@ Trong Cài đặt AI, bấm Kiểm tra kết nối API (không gọi Gemini) r�
 
 ## V7
 Xem NANG-CAP-V7.md và chạy supabase/v7.sql trước triển khai.
+
+## V7.1
+Xem NANG-CAP-V71.md để cấu hình model riêng và model dự phòng. Không có migration mới so với V7.

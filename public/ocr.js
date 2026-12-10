@@ -62,6 +62,6 @@ document.addEventListener('click',async event=>{
     const data=await r.json().catch(()=>({error:'Function chưa hoạt động. Kiểm tra bản deploy trên Cloudflare Pages.'}));
     if(!r.ok||!data.text)throw new Error(data.error||'Không nhận được TeX.');
     out.value=data.text;panel.querySelector('[data-ocr-result]').hidden=false;
-    notice.textContent='Kiểm tra công thức rồi chèn vào khung Nhận diện.';
+    notice.textContent='Kiểm tra công thức rồi chèn vào khung Nhận diện.'+aiModelInfo(data);
   }catch(e){notice.textContent=e.message;}finally{picker.disabled=paste.disabled=b.disabled=false;}
 });

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const src=readFileSync('functions/api/review-question.js','utf8').replace(/^import .*;\n/,"const config={url:'https://example.invalid',key:'test'};\n");
-const {onRequest}=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
+const shared=readFileSync('functions/_shared/gemini.mjs','utf8').replace(/^export /gm,'');
+const {onRequest}=await import('data:text/javascript;base64,'+Buffer.from(shared+'\n'+src.replace(/^import .*;\n/gm,'')).toString('base64'));
 let admin=true,calls=0;
 globalThis.fetch=async(url,opts)=>{
  if(String(url).includes('studio_is_admin'))return Response.json(admin);

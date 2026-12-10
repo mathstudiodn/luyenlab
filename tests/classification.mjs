@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 // Load Pages ESM without changing existing project module conventions.
 const source=readFileSync(new URL('../functions/api/classify-questions.js',import.meta.url),'utf8').replace("import config from '../../server-config/supabase-public.mjs';","const config={url:'https://example.invalid',key:'test'};");
-const {onRequest}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const shared=readFileSync('functions/_shared/gemini.mjs','utf8').replace(/^export /gm,'');
+const {onRequest}=await import('data:text/javascript;base64,'+Buffer.from(shared+'\n'+source.replace(/^import .*;\n/gm,'')).toString('base64'));
 const tree={grades:[{grade:12,chapters:[{name:'Tích phân',lessons:[{id:'vn1',name:'Diện tích'}]}]}],domains:[{name:'Algebra',skills:[{id:'sat1',name:'Linear equations'}]}]};
 let admin=true, calls=0, results=[];
 globalThis.fetch=async (url,opts)=>{

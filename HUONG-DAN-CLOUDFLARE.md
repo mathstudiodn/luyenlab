@@ -78,3 +78,6 @@ Nếu dùng Direct Upload: từ thư mục gốc chạy `node scripts/build-dire
 Đăng nhập Admin → Cài đặt AI → Kiểm tra kết nối API. Kiểm tra này xác thực route, quyền Admin, sự hiện diện của key; chưa gọi Gemini và không phát sinh lượt phân loại. Mở /api/classify-questions trực tiếp khi không có Bearer token phải trả JSON HTTP 401, không phải trang HTML. Sau đó thử AI gợi ý với một câu thật. Nếu lỗi, kiểm tra Functions logs và model/quota. Không cần SQL mới.
 
 V5.3: Sau khi deploy qua GitHub, vào Cài đặt AI > Kiểm tra Gemini thực tế. Xem Runtime Logs nếu lỗi; gửi mã lỗi và stage, không gửi token/API key. Kiểm tra này dùng quota Gemini. Giữ nguyên thiết lập build và Supabase.
+
+## V7.1 (thay thế cấu hình Gemini cũ)
+Xem NANG-CAP-V71.md; không chạy SQL mới nếu đã ở V7.

@@ -456,3 +456,5 @@ body[data-page=admin] main:has(.ws-shell){max-width:1800px;padding:24px clamp(12
 #v7-clock{font-weight:700;color:#172b4d}
 [data-v7-student][aria-pressed=true]{background:#172b4d;color:white}
 #v7-translation,#v7-pdf-result,#v7-grades{overflow-wrap:anywhere}
+.ai-model-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.75rem;padding:.5rem 0;overflow-wrap:anywhere}
+@media(max-width:600px){.ai-model-row{grid-template-columns:minmax(0,1fr) auto}.ai-model-row [role=status]{grid-column:1/-1}}
