@@ -32,7 +32,7 @@ function imageButton(name,label){
 }
 function previewMetadata(q){
   const leaf=catalogLeaves().find(l=>l.id===q.catalog_id);
-  const fields=[['Chương / Domain',leaf?.topic||q.topic],['Bài / Skill',leaf?.name],['Mức độ',q.difficulty]];
+  const fields=[['Trạng thái',q.status?statusNames[q.status]:'Chưa lưu'],['Loại câu hỏi',bankTypes[q.type]],['Chương / Domain',leaf?.topic||q.topic],['Bài / Skill',leaf?.name],['Mức độ',q.difficulty]];
   return '<dl class="preview-meta">'+fields.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+esc(value||'Chưa xác định')+'</dd></div>').join('')+'</dl>';
 }
 async function prepareImage(file){
@@ -108,6 +108,13 @@ function fullPreview(q){
   if(q.type==='mc'){const i=q.choices.indexOf(key);key=key&&i>=0?'ABCD'[i]+'. '+key:'';}
   if(q.type==='tf')key=key.map((v,i)=>'abcd'[i]+') '+(v===true?'Đúng':v===false?'Sai':'Chưa chọn')).join(' · ');
   popup('<div class="full-preview"><h2>Xem trước câu hỏi</h2>'+previewMetadata(q)+(q.source?'<p>Nguồn / ID SAT · '+esc(q.source)+'</p>':'')+'<h3>Đề bài</h3><div>'+richText(q.q||'Chưa nhập đề bài.')+'</div>'+(q.image?'<img class="inline-math-image" src="'+esc(q.image)+'" alt="Hình minh họa đề bài">':'')+(choices?'<ol>'+choices+'</ol>':'')+'<h3>Đáp án</h3><div>'+richText(key||'Chưa nhập đáp án.')+'</div><h3>Lời giải</h3><div>'+richText(q.why||'Chưa nhập lời giải.')+'</div></div>');
+  if(isAdmin&&q.id&&bank.some(x=>x.id===q.id)){
+    const footer=modal.querySelector('form[method=dialog]');
+    const action=(label,cls,fn)=>{const b=document.createElement('button');b.type='button';b.dataset.previewAction='';b.className=cls;b.textContent=label;b.onclick=fn;footer.prepend(b);};
+    if(q.status==='draft'||q.status==='published')action(q.status==='draft'?'✓ Xuất bản':'◷ Chuyển nháp',q.status==='draft'?'bulk-publish':'bulk-draft',async()=>{if(await patchBankRows([q],{status:q.status==='draft'?'published':'draft'})){const updated=bank.find(x=>x.id===q.id);if(updated)fullPreview(updated);}});
+    action('✎ Sửa','',()=>{modal.close();go('edit-question:'+q.id);});
+  }
+
 }
 function previewEditor(){
   const f=document.querySelector('#question-form'),d=Object.fromEntries(new FormData(f));
@@ -129,3 +136,9 @@ document.addEventListener('paste',async event=>{
   try{await mediaDestination(field,field.name)(files);}
   catch(error){field.form.querySelector('#form-feedback').textContent=error.message;}
 });
+
+const zoomSelector='img.inline-math-image,img.figure,.figure svg';
+function zoomImage(el){let d=document.querySelector('#image-zoom');if(!d){d=document.createElement('dialog');d.id='image-zoom';d.innerHTML='<form method="dialog"><button>Đóng</button></form><div class="zoom-scroll"></div><div class="actions"><button data-zoom-minus>−</button><button data-zoom-plus>+</button></div>';document.body.append(d);}const clone=el.cloneNode(true);clone.removeAttribute('id');const host=d.querySelector('.zoom-scroll');host.replaceChildren(clone);let scale=1;const width=Math.min(Math.max(el.getBoundingClientRect().width,280),innerWidth*.85);function resize(){clone.style.width=width*scale+'px';clone.style.maxWidth='none';clone.style.height='auto';}resize();d.querySelector('[data-zoom-minus]').onclick=()=>{scale=Math.max(.5,scale-.5);resize();};d.querySelector('[data-zoom-plus]').onclick=()=>{scale=Math.min(5,scale+.5);resize();};d.showModal();}
+document.addEventListener('click',e=>{const el=e.target.closest(zoomSelector);if(el&&!el.closest('#image-zoom'))zoomImage(el);});
+document.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)&&e.target.matches(zoomSelector)&&!e.target.closest('#image-zoom')){e.preventDefault();zoomImage(e.target);}});
+new MutationObserver(()=>document.querySelectorAll(zoomSelector).forEach(el=>{if(!el.closest('#image-zoom')&&!el.hasAttribute('tabindex')){el.tabIndex=0;el.setAttribute('aria-label','Phóng to hình minh họa');}})).observe(document.body,{childList:true,subtree:true});

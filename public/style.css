@@ -458,3 +458,38 @@ body[data-page=admin] main:has(.ws-shell){max-width:1800px;padding:24px clamp(12
 #v7-translation,#v7-pdf-result,#v7-grades{overflow-wrap:anywhere}
 .ai-model-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.75rem;padding:.5rem 0;overflow-wrap:anywhere}
 @media(max-width:600px){.ai-model-row{grid-template-columns:minmax(0,1fr) auto}.ai-model-row [role=status]{grid-column:1/-1}}
+
+/* V7.2 */
+[hidden]{display:none!important}
+.bulk-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bulk-actions button,#modal form[method=dialog] button{min-height:44px}
+button.bulk-draft{background:#fff4d8;color:#805000;border-color:#daba75}
+button.bulk-publish{background:#e5f5eb;color:#155d36;border-color:#99c9aa}
+button.bulk-trash{background:#fee8e6;color:#a22121;border-color:#e8a3a3}
+#modal form[method=dialog]{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+img.inline-math-image,img.figure,.figure svg{max-width:100%;height:auto;object-fit:contain;cursor:zoom-in}
+.question-table-scroll,.table-wrap{display:block;max-width:100%;overflow-x:auto}
+.question-table{max-width:100%;width:auto}
+#image-zoom{width:min(96vw,1100px);max-width:96vw;max-height:94dvh}
+#image-zoom .zoom-scroll{overflow:auto;max-height:70dvh;display:block;margin:12px 0}
+#image-zoom .zoom-scroll img,#image-zoom .zoom-scroll svg{display:block;object-fit:contain;cursor:default}
+#ws-exam .ws-form-grid{align-items:end}
+#ws-exam label,#ws-assign label{display:flex;flex-direction:column;gap:6px;min-width:0}
+#ws-exam select,#ws-exam input,#ws-assign select,#ws-assign input{width:100%;min-width:0}
+.matrix-table{min-width:1000px;border-collapse:collapse;width:100%;table-layout:auto}
+.matrix-table th,.matrix-table td{padding:5px;text-align:center;border:1px solid #d5deeb}
+.matrix-table th{background:#edf2f9}
+.matrix-table select{min-width:200px}
+.matrix-table input{min-width:48px;width:52px!important;text-align:center;padding:5px}
+.matrix-table .ws-matrix-row{display:table-row}
+.matrix-table input[readonly]{background:#e5e7eb;color:#777}
+@media(max-width:640px){.bulk-actions button{flex:1 1 140px}.ws-form-grid{grid-template-columns:1fr!important}.matrix-table{min-width:1000px}}
+.matrix-table{min-width:1350px}
+.matrix-table td[data-row-chapter]{text-align:left;min-width:110px}
+.matrix-table td[data-row-percent],.matrix-table td[data-row-total],.matrix-table td[data-row-level]{font-variant-numeric:tabular-nums}
+#graduation-scope{padding:10px 12px;background:#edf4fb;border-radius:8px}
+.v73-members{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;max-height:280px;overflow:auto}
+.v73-members label{display:flex;gap:8px;align-items:center}
+.v73-members input[type=checkbox]{width:auto}
+#ws-assign select[multiple]{height:auto;min-height:110px}
+#v73-progress progress{min-width:90px}

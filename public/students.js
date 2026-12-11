@@ -32,7 +32,7 @@ async function openStudent(offset=0){
       </section>`);
     return;
   }
-  home();
+  home();void v73FlushResults();void v73FlushTimed();
 
 }
 
@@ -43,10 +43,10 @@ async function persistStudentResult(result){
   if(status)status.textContent='Đang lưu kết quả…';
   try{
     await studentRpc('studio_save_student_result',{p_token:session.token,p_attempt:result.attemptId,p_result:{
-      fullCredit:Object.fromEntries(result.questions.flatMap((q,i)=>q.id?[[q.id,points(q,result.answers[i],result.track)===1]]:[])),
-      mode:result.mode??'exam',assignmentId:result.assignmentId??null,track:result.track,questions:result.questions,answers:result.answers
+      fullCredit:Object.fromEntries(result.questions.flatMap((q,i)=>q.id&&q.type!=='essay'?[[q.id,points(q,result.answers[i],result.track)===1]]:[])),
+      language:result.language??'vi',vnFormat:result.vnFormat??null,graduationChapter:result.graduationChapter??null,mode:result.mode??'exam',assignmentId:result.assignmentId??null,track:result.track,questions:result.questions,answers:result.answers
     }});
-    result.saved=true;
+    result.saved=true;try{localStorage.removeItem('tmath-v73-result-'+result.studentId+'-'+result.attemptId);}catch{}
     result.saveFailed=false;
     if(status?.isConnected)status.textContent='Đã lưu vào Bài đã làm.';
     else if(page==='student'&&studentSession===session)await openStudent();

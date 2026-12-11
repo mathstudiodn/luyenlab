@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const ctx={document:{addEventListener(){}},window:{addEventListener(){}},pick:(a,n)=>a.slice().reverse().slice(0,n),console};vm.createContext(ctx);vm.runInContext(fs.readFileSync('public/v73.js','utf8'),ctx);
+assert.deepEqual([0,1,2,3,4].map(n=>ctx.tfCredit(n,'ladder')),[0,.1,.25,.5,1]);
+assert.deepEqual([0,1,2,3,4].map(n=>ctx.tfCredit(n,'equal')),[0,.25,.5,.75,1]);
+const q={id:'1',type:'mc',choices:['A','B','C','D'],answer:'B'};
+const sh=ctx.configureQuestions([q],'equal',true)[0];
+assert.equal(sh.answer,'B');assert.equal(sh.choices.join(''),'DCBA');assert.equal(q.choices.join(''),'ABCD');
+assert.equal(ctx.configureQuestions([{type:'tf',answer:[true,false,true,false],choices:[]}],'equal',true)[0].tf_rule,'equal');
+assert.equal(ctx.v73MediaNames([{q:'[[hinh:11111111-1111-1111-1111-111111111111.png]]'}]).length,1);
+assert.equal(ctx.v73QuestionRow({id:'a',q:'x',unexpected:42}).unexpected,undefined);
+const sql=fs.readFileSync('supabase/v73.sql','utf8');
+assert.match(sql,/p_classes uuid\[\]/);assert.match(sql,/select array_agg\(distinct id\)/);assert.match(sql,/then t\.draft else p_answers end/);assert.match(sql,/on conflict\(id\) do nothing/);
+console.log('PASS: TF scoring, shuffle preserves answer and original, backup allowlist/media references, batch dedup and deadline guard (SQL source checks)');

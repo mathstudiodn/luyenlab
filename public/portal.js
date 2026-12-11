@@ -64,10 +64,11 @@ async function studentRecords(){
     draw(studentTabs('records')+'<p>Không tải được lịch sử.</p>'+btn('Thử lại','records'));
   }
 }
-const stateLabels={empty:['Chưa làm','Unanswered'],started:['Đang làm dở','Incomplete'],done:['Đã làm','Answered'],correct:['Đúng','Correct'],partial:['Đúng một phần','Partial credit'],wrong:['Sai','Incorrect']};
+const stateLabels={pending:['Chờ chấm','Pending grading'],empty:['Chưa làm','Unanswered'],started:['Đang làm dở','Incomplete'],done:['Đã làm','Answered'],correct:['Đúng','Correct'],partial:['Đúng một phần','Partial credit'],wrong:['Sai','Incorrect']};
 function questionState(r,i,review){
   const q=r.questions[i],a=r.answers[i];
   if(!answered(q,a))return 'empty';
+  if(review&&q.type==='essay')return 'pending';
   if(review){const score=points(q,a,r.track);return score===1?'correct':score>0?'partial':'wrong';}
   return q.type==='tf'&&a.filter(x=>typeof x==='boolean').length<4?'started':'done';
 }
@@ -79,7 +80,7 @@ function questionMap(r,review=false){
     const i=lo+j,state=questionState(r,i,review),current=!review&&i===r.index;
     return '<button data-go="'+(review?'inspect:':'jump:')+i+'" class="number '+state+(current?' current':'')+(r.flags?.[i]?' marked':'')+'" '+(current?'aria-current="step"':'')+' aria-label="'+(j+1)+' · '+label(state)+'" title="'+label(state)+'">'+(j+1)+'</button>';
   }).join('');
-  const legend=(review?['correct','partial','wrong','empty']:['empty','started','done']).map(s=>'<span class="'+s+'">'+label(s)+'</span>').join('');
+  const legend=(review?['correct','partial','wrong','empty','pending']:['empty','started','done']).map(s=>'<span class="'+s+'">'+label(s)+'</span>').join('');
   return '<nav class="question-map" aria-label="Question navigation"><div>'+buttons+'</div><p class="map-legend">'+(!review?'<span class="current">'+(r.track==='sat'?'Current':'Đang xem')+'</span>':'')+legend+'</p></nav>';
 }
 function inspectAnswer(r,i){
