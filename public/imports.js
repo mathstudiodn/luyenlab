@@ -1,3 +1,14 @@
+// Metadata is plain text, not executable TeX. One line per question.
+function sourceMetadata(raw,leaves){
+ const pattern=/^[ \t]*TMATH:[ \t]*(.+)[ \t]*$/gm;
+ const hits=[...raw.matchAll(pattern)];
+ if(!hits.length)return {raw,meta:null,leaf:null};
+ if(hits.length!==1)throw Error('Mỗi câu chỉ có một dòng TMATH.');
+ let meta;try{meta=JSON.parse(hits[0][1]);}catch{throw Error('Metadata TMATH không phải JSON hợp lệ.');}
+ if(!meta||!['vn','sat'].includes(meta.track)||!['mc','tf','short','essay'].includes(meta.type)||!['Easy','Medium','Hard'].includes(meta.difficulty)||typeof meta.path!=='string'||(meta.track==='vn'&&![10,11,12].includes(meta.grade))||(meta.track==='sat'&&meta.grade!==null))throw Error('Metadata TMATH thiếu hoặc sai track, grade, path, type, difficulty.');
+ const matches=leaves.filter(l=>l.track===meta.track&&(l.grade??null)===meta.grade&&l.path.normalize('NFC')===meta.path.normalize('NFC'));
+ return {raw:raw.replace(pattern,''),meta,leaf:matches.length===1?matches[0]:null};
+}
 function formatQuestionMath(text) {
   const source = text.normalize('NFC').trim();
   // Consume backslash escapes as whole tokens: \$ cannot close a formula.
@@ -37,8 +48,8 @@ function parseExamTex(source,route="vn",bulk=false) {
   }
   return environments.map(([,body],index) => {
     try {
-      const command = /\\(choiceTF|choice|shortans)(?![A-Za-z])/g.exec(body);
-      if (!command) throw new Error('Thiếu \\choice, \\choiceTF hoặc \\shortans.');
+      const command = /\\(choiceTF|choice|shortans|loigiai)(?![A-Za-z])/g.exec(body);
+      if (!command) throw new Error('Thiếu lệnh dạng câu hoặc \\loigiai.');
       let at = command.index + command[0].length;
       const skip = () => { while (/\s/.test(body[at] ?? '')) at++; };
       function group(open,close) {
@@ -61,6 +72,7 @@ function parseExamTex(source,route="vn",bulk=false) {
       skip();
       if (body[at] === '[') group('[',']');
       const kind = command[1];
+      if(kind==='loigiai'){const why=formatQuestionMath(group('{','}'));skip();if(at!==body.length)throw Error('Nội dung sau lời giải.');return {source,q,why,type:'essay',answer:'',choices:[],statements:[]};}
       const options = Array.from({length:kind === 'shortans' ? 1 : 4},()=>group('{','}'));
       const truth = options.map(item => /^\\True(?![A-Za-z])/.test(item));
       const labels = options.map(item => formatQuestionMath(item.replace(/^\\True(?![A-Za-z])/,'').trim()));

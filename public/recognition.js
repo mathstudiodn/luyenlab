@@ -57,6 +57,7 @@ function recognizeQuestion(raw,route="vn",bulk=false){
     });
     return {...base,type:'tf',statements:tf.items,answer};
   }
+  if(/^[ \t]*Dạng: Tự luận[ \t]*$/im.test(body))return {...base,q:q.replace(/^[ \t]*Dạng: Tự luận[ \t]*$/im,'').trim(),type:'essay',answer:''};
   const key=/^[ \t]*(?:Đáp án|Đáp số)[ \t]*[:：][ \t]*(.+?)[ \t]*$/im.exec(why);
   if(!key)throw new Error('Chưa nhận diện được dạng câu. Kiểm tra nhãn A–D, a)–d) hoặc dòng “Đáp án: …”.');
   const answer=shortKey(key[1].trim().replace(/[.]$/,''),route);

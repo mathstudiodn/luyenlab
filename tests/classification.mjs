@@ -21,9 +21,9 @@ const response=await call([{q:'x',type:'short',difficulty:'Medium'},{q:'x',track
 console.log('PASS: authentication, catalog revision, locked fields, forbidden route, invalid IDs, invalid difficulty');
 const originalFetch=globalThis.fetch;
 globalThis.fetch=async (url,opts)=>String(url).includes('googleapis.com')?Response.json({error:{status:'NOT_FOUND'}},{status:404}):originalFetch(url,opts);
-const failed=await call([{q:'x'}]);assert.equal(failed.status,502);assert.equal((await failed.json()).upstreamStatus,404);
+const failed=await call([{q:'x'}]);assert.equal(failed.status,424);assert.equal((await failed.json()).upstreamStatus,404);
 const probe=()=>onRequest({request:new Request('https://local/api/classify-questions?probe=1',{headers:{authorization:'Bearer test'}}),env:{GEMINI_API_KEY:'test-secret'}});
-assert.equal((await probe()).status,502);
+assert.equal((await probe()).status,424);
 globalThis.fetch=async (url,opts)=>String(url).includes('googleapis.com')?Response.json({candidates:[{content:{parts:[{text:'OK'}]}}]}):originalFetch(url,opts);
 assert.equal((await (await probe()).json()).probe,true);
 console.log('PASS: upstream status and real probe');

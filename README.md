@@ -84,3 +84,6 @@ Xem NANG-CAP-V7.md và chạy supabase/v7.sql trước triển khai.
 
 ## V7.1
 Xem NANG-CAP-V71.md để cấu hình model riêng và model dự phòng. Không có migration mới so với V7.
+
+## V7.4
+Xem NANG-CAP-V74.md.

@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const ctx=vm.createContext({console});
+for(const f of ['catalog-seed','question-bank','short-keys','imports','recognition'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),ctx);
+const run=s=>vm.runInContext(s,ctx);
+vm.runInContext(fs.readFileSync('public/app.js','utf8').match(/^function numeric.*$/m)[0],ctx);
+run("const leaves=[...studioCatalogSeed.grades.flatMap(g=>g.chapters.flatMap(c=>c.lessons.map(l=>({...l,track:'vn',grade:g.grade,path:g.name+' / '+c.name+' / '+l.name})))),...studioCatalogSeed.domains.flatMap(d=>d.skills.map(l=>({...l,track:'sat',grade:null,path:d.name+' / '+l.name})))]");
+ctx.src=fs.readFileSync('public/templates/mau-cau-hoi.tex','utf8');
+const types=run("src.replace(/^[ \\t]*%[ \\t]*(TMATH:.*)$/gm,'$1').split(/(?=\\\\begin\\{ex\\})/).map(b=>{const m=sourceMetadata(b,leaves);if(!m.leaf)throw Error('unmatched');const q=parseExamTex(m.raw,m.meta.track,true)[0];if(q.type!==m.meta.type)throw Error('type mismatch');return q.type;})");
+assert.deepEqual([...types],['mc','tf','short','essay']);
+ctx.word=fs.readFileSync('tests/word-template-fixture.txt','utf8');
+const wordTypes=run("word.split(/^[ \\t]*(?:Câu|Question)[ \\t]+\\d+[.):][ \\t]*/gim).filter(b=>b.trim()).map(b=>{const m=sourceMetadata(b,leaves);if(!m.leaf)throw Error('unmatched');const q=recognizeQuestion(m.raw,m.meta.track,true);if(q.type!==m.meta.type)throw Error('type mismatch');return q.type;})");
+assert.deepEqual([...wordTypes],['mc','tf','short','essay']);
+console.log('PASS: four TeX and four Word metadata question types');

@@ -56,7 +56,7 @@ function importSkills(form){
   form.elements.leaf.disabled=!choices.length;
 }
 function texAdmin(){
-  return '<details class="panel"><summary>Nhập câu hỏi từ LaTeX hoặc Word</summary><p><a href="templates/mau-cau-hoi.tex" download>Tải mẫu ex_test (.tex)</a> · <a href="templates/mau-cau-hoi.docx" download>Tải mẫu Word (.docx)</a></p><form id="tex-import"><div class="import-fields"><label>Lộ trình <select name="track"><option value="">Tất cả</option><option value="vn">THPT</option><option value="sat">SAT</option></select></label><label hidden>Lớp <select name="grade"><option value="">Tất cả</option><option>10</option><option>11</option><option>12</option></select></label><label>Chương / Domain <select name="chapter"><option value="">Chọn chương / domain</option>'+importChapterOptions()+'</select></label><label>Bài / Skill <select name="leaf" disabled><option value="">Chọn chương trước</option></select></label><label>Mức độ <select name="difficulty"><option value="">Chưa chọn</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label></div><label>Tệp .tex hoặc .docx <input name="file" type="file" accept=".tex,.docx" required></label><button>Xem trước</button></form><div id="tex-preview"></div></details>';
+  return '<details class="panel"><summary>Nhập câu hỏi từ LaTeX hoặc Word</summary><p><a href="templates/mau-cau-hoi.tex" download>Tải mẫu TeX có phân loại</a> · <a href="templates/mau-cau-hoi.docx" download>Tải mẫu Word có phân loại</a> · <button type="button" data-export-ai-catalog>Danh mục hiện tại cho ChatGPT</button> · <a href="templates/huong-dan-chatgpt.txt" download>Prompt ChatGPT</a></p><form id="tex-import"><div class="import-fields"><label>Lộ trình <select name="track"><option value="">Tất cả</option><option value="vn">THPT</option><option value="sat">SAT</option></select></label><label hidden>Lớp <select name="grade"><option value="">Tất cả</option><option>10</option><option>11</option><option>12</option></select></label><label>Chương / Domain <select name="chapter"><option value="">Chọn chương / domain</option>'+importChapterOptions()+'</select></label><label>Bài / Skill <select name="leaf" disabled><option value="">Chọn chương trước</option></select></label><label>Mức độ <select name="difficulty"><option value="">Chưa chọn</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label></div><label>Tệp .tex hoặc .docx <input name="file" type="file" accept=".tex,.docx" required></label><button>Xem trước</button></form><div id="tex-preview"></div></details>';
 }
 let catalogNotice='';
 async function adminImport(event){
@@ -102,7 +102,7 @@ async function adminImport(event){
       aiImportLocks={track:leaf?.track||chapter[0]||data.track||'',grade:leaf?.grade||chapter[1]||Number(data.grade)||null,topic:leaf?.topic||chapter[2]||''};
       aiImportResults.clear();
       preview.innerHTML=importPreview(source,leaf,data.difficulty,word);
-      refreshImportAI();if(aiEnabled())void suggestImport();
+      refreshImportAI();if(aiEnabled()&&pendingImport.some(q=>!q.catalog_id||!q.difficulty)&&!aiImportResults.size)void suggestImport();
       window.MathJax?.typesetPromise?.([preview]).catch(()=>{});
       status.textContent='';
       return;
@@ -901,3 +901,5 @@ app.addEventListener('change',event=>{
 initAI();
 
 document.addEventListener('click',e=>{if(e.target.closest('[data-self-preview]')){const host=document.querySelector('#self-essay-preview');host.innerHTML=richText(document.querySelector('#self-essay').value);window.MathJax?.typesetPromise?.([host]).catch(()=>{});}});
+
+document.addEventListener('click',async e=>{if(!e.target.closest('[data-export-ai-catalog]')||!isAdmin)return;try{await loadCatalog();const blob=new Blob([JSON.stringify(catalogLeaves().map(({track,grade,path,id})=>({track,grade:grade??null,path,id})),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='TMath-danh-muc-hien-tai.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}catch(e){alert(e.message);}});

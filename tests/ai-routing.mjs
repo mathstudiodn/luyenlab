@@ -32,9 +32,11 @@ const cases=[
  ['review','/api/review-question',{id:'12345678-1234-1234-1234-123456789abc'}]
 ];
 for(const [kind,path,body,headers] of cases){hits=[];statuses=[429,200];const r=await req(path,body,headers);assert.equal(r.status,200);const data=await r.json();assert.equal(data.model,'gemini-'+kind+'-backup');assert.equal(data.fallbackUsed,true);assert.deepEqual(hits.map(x=>x.model),['gemini-'+kind,'gemini-'+kind+'-backup']);}
-hits=[];statuses=[];const config=await (await req('/api/ai-status')).json();assert.equal(config.version,'7.1');assert.equal(hits.length,0);assert.equal(config.configured.pdf.models[0],'gemini-pdf');
+hits=[];statuses=[];const config=await (await req('/api/ai-status')).json();assert.equal(config.version,'7.4');assert.equal(hits.length,0);assert.equal(config.configured.pdf.models[0],'gemini-pdf');
 for(const k of aiKinds){hits=[];statuses=[200];const r=await req('/api/ai-status',{kind:k,model:'gemini-'+k+'-backup'});assert.equal(r.status,200);assert.deepEqual(hits.map(x=>x.model),['gemini-'+k+'-backup']);if(k==='pdf'||k==='ocr')assert.equal(hits[0].body.contents[0].parts[1].inlineData.mimeType,k==='pdf'?'application/pdf':'image/png');}
 hits=[];statuses=[429,200];assert.equal((await req('/api/ai-status',{kind:'pdf',model:'gemini-pdf'})).status,429);assert.equal(hits.length,1);
 assert.equal((await req('/api/ai-status',{kind:'pdf',model:'gemini-unknown'})).status,400);
 admin=false;hits=[];assert.equal((await req('/api/ai-status')).status,403);assert.equal(hits.length,0);
+hits=[];statuses=[503,200];call=await geminiCall({...env,GEMINI_PDF_MODEL:'gemini-transient',GEMINI_PDF_FALLBACK_MODEL:'gemini-transient-backup'},'pdf',{});assert.equal(call.model,'gemini-transient-backup');assert.equal(call.attempts[0].status,503);
+hits=[];statuses=[404,200];call=await geminiCall({...env,GEMINI_PDF_MODEL:'gemini-missing',GEMINI_PDF_FALLBACK_MODEL:'gemini-valid'},'pdf',{});assert.equal(call.model,'gemini-valid');
 console.log('PASS: five routes, primary/fallback, exhausted quota, no fallback for 400, independent probes, PDF/image payloads, admin access, direct worker');

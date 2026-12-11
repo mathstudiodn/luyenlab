@@ -125,7 +125,7 @@ async function loadReports(pane){
 
 }
 function importPreview(source,leaf,difficulty,word=false){
-  const clean=word?null:source.replace(/(?:\\.|%[^\r\n]*)/g,v=>v.startsWith('%')?'':v);
+  const clean=word?null:source.replace(/^[ \t]*%[ \t]*(TMATH:.*)$/gm,'$1').replace(/(?:\\.|%[^\r\n]*)/g,v=>v.startsWith('%')?'':v);
   const blocks=word?source:clean.split(/(?=\\begin\{ex\})/).filter(s=>s.startsWith('\\begin{ex}'));
   if(!blocks.length||blocks.length>300)throw new Error('Chọn tệp có từ 1 đến 300 câu.');
   const addDuplicate=duplicateIndex();
@@ -133,13 +133,15 @@ function importPreview(source,leaf,difficulty,word=false){
   pendingImport=[];
   const rows=blocks.map((block,i)=>{
     try{
+      const md=sourceMetadata(block,catalogLeaves());block=md.raw;
+      const actualLeaf=md.meta?md.leaf:leaf;const route=md.meta?.track||leaf?.track||aiImportLocks.track||'sat';
       const input=word?block:block.match(/^[\s\S]*?\\end\{ex\}/)?.[0]??block;
       const reasons=importReviewReasons(input);
       let q;
-      try { q=word?recognizeQuestion(block,(leaf?.track||aiImportLocks.track||'sat'),true):parseExamTex(block,(leaf?.track||aiImportLocks.track||'sat'),true)[0]; }
+      try { q=word?recognizeQuestion(block,route,true):parseExamTex(block,route,true)[0]; }
       catch(error){
         if(!reasons.length)throw error;
-        q=recoverImportDraft(block,leaf?.track||aiImportLocks.track||'vn');
+        q=recoverImportDraft(block,route);
       }
       q.review_flags=reasons;
       q.status=reasons.length?'draft':'published';
@@ -148,8 +150,10 @@ function importPreview(source,leaf,difficulty,word=false){
         q.q=formatQuestionMath(q.q);q.why=formatQuestionMath(q.why);
         q.choices=q.choices.map(formatQuestionMath);q.statements=q.statements.map(formatQuestionMath);
       }
-      if((leaf?.track||aiImportLocks.track)==='sat'&&q.type==='tf')throw new Error('SAT không có dạng Đúng/Sai.');
-      Object.assign(q,{track:leaf?.track||aiImportLocks.track,grade:leaf?.grade||aiImportLocks.grade,topic:leaf?.topic||aiImportLocks.topic,catalog_id:leaf?.id||null,difficulty,image:''});
+      if(route==='sat'&&['tf','essay'].includes(q.type))throw new Error('SAT không hỗ trợ dạng câu này.');
+      if(md.meta&&md.meta.type!==q.type)throw Error('Loại câu trong metadata không khớp nội dung.');
+      Object.assign(q,{track:actualLeaf?.track||md.meta?.track||aiImportLocks.track,grade:md.meta?md.meta.grade:(actualLeaf?.grade??aiImportLocks.grade),topic:actualLeaf?.topic||(md.meta?'':aiImportLocks.topic),catalog_id:actualLeaf?.id||null,difficulty:md.meta?.difficulty||difficulty,image:''});
+      if(md.meta){aiImportResults.set(pendingImport.length,{source:'file',reason:md.leaf?'Phân loại từ tệp':'Không khớp danh mục: '+md.meta.path,confidence:md.leaf?1:0,id:md.leaf?.id,difficulty:q.difficulty});}
       const duplicate=addDuplicate(q,'Câu '+(i+1)+' trong tệp');
       const index=pendingImport.push(q)-1;
       return '<article><label><input type="checkbox" name="row" value="'+index+'" '+(duplicate&&!reasons.length?'':'checked')+'> Câu '+(i+1)+' · '+esc(bankTypes[q.type])+(q.source?' · '+esc(q.source):'')+(reasons.length?' · Bản nháp — '+esc(reasons.join(', ')):'')+(duplicate?' · '+esc(duplicateCaption(duplicate)):'')+'</label><details><summary>'+richText(q.q)+'</summary>'+[...q.choices,...q.statements].map(v=>'<p>'+esc(v)+'</p>').join('')+'<p>Đáp án · '+esc(Array.isArray(q.answer)?q.answer.map(v=>v?'Đ':'S').join(' / '):q.answer)+'</p><p>'+richText(q.why)+'</p></details>'+importRowAI(index)+'</article>';

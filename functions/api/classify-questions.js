@@ -1,5 +1,5 @@
 import config from '../../server-config/supabase-public.mjs';
-import {geminiModels,geminiCall,geminiMeta} from '../_shared/gemini.mjs';
+import {geminiModels,geminiCall,geminiMeta,geminiError} from '../_shared/gemini.mjs';
 const reply=(status,data)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 export async function onRequest({request,env}){
   if(!['GET','POST'].includes(request.method))return reply(405,{error:'GET or POST required'});
@@ -14,11 +14,11 @@ export async function onRequest({request,env}){
     if(!env.GEMINI_API_KEY?.trim())return reply(503,{error:'Thiếu GEMINI_API_KEY trên Cloudflare.'});
     let model,call;try{model=geminiModels(env,'classify')[0];}catch(e){return reply(400,{error:e.message});}
     const callGemini=async body=>{call=await geminiCall(env,'classify',body);model=call.model;return call.response;};
-    const upstreamError=async response=>{const contentType=response.headers.get('content-type')||'';let code='';try{if(contentType.includes('json')){const data=await response.json();code=String(data?.error?.status||'').replace(/[^A-Z_]/g,'').slice(0,60);}}catch{}log(response.status,{model,upstreamType:contentType,code});return reply(response.status===429?429:502,{error:`Gemini HTTP ${response.status}${code?' '+code:''} (model ${model}; ${contentType||'không rõ kiểu phản hồi'}).`,stage,upstreamStatus:response.status,...geminiMeta(call)});};
+    const upstreamError=async response=>{const contentType=response.headers.get('content-type')||'';let code='';try{if(contentType.includes('json')){const data=await response.json();code=String(data?.error?.status||'').replace(/[^A-Z_]/g,'').slice(0,60);}}catch{}log(response.status,{model,upstreamType:contentType,code});return reply(response.status===429?429:424,{error:`Gemini HTTP ${response.status}${code?' '+code:''} (model ${model}; ${contentType||'không rõ kiểu phản hồi'}).`,stage,upstreamStatus:response.status,...geminiMeta(call)});};
     if(request.method==='GET'){
-      if(new URL(request.url).searchParams.get('probe')!=='1')return reply(200,{service:'tmath-classification',version:'7.1',configured:true,model});
+      if(new URL(request.url).searchParams.get('probe')!=='1')return reply(200,{service:'tmath-classification',version:'7.4',configured:true,model});
       stage='gemini-probe';const probe=await callGemini({contents:[{parts:[{text:'Reply with OK.'}]}]});if(!probe.ok)return upstreamError(probe);
-      const data=await probe.json();if(!data.candidates?.some(c=>c.content?.parts?.some(p=>!p.thought&&p.text)))return reply(422,{error:'Gemini không trả nội dung kiểm thử.',stage});log(200,{model});return reply(200,{service:'tmath-classification',version:'7.1',model,probe:true,...geminiMeta(call)});
+      const data=await probe.json();if(!data.candidates?.some(c=>c.content?.parts?.some(p=>!p.thought&&p.text)))return reply(422,{error:'Gemini không trả nội dung kiểm thử.',stage});log(200,{model});return reply(200,{service:'tmath-classification',version:'7.4',model,probe:true,...geminiMeta(call)});
     }
     stage='request';
     const raw=await request.text();if(raw.length>320000)return reply(413,{error:'Yêu cầu quá lớn.'});

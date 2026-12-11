@@ -1,0 +1,34 @@
+Câu 1.
+TMATH: {"track": "vn", "grade": 10, "path": "Lớp 10 / Chương I. Mệnh đề và tập hợp / Bài 1. Mệnh đề", "type": "mc", "difficulty": "Easy"}
+Mệnh đề nào đúng?
+A. 2 là số lẻ.
+B. 2 là số chẵn.
+C. 3 là số chẵn.
+D. 4 là số lẻ.
+Lời giải:
+Chọn B
+Số 2 chia hết cho 2.
+Câu 2.
+TMATH: {"track": "vn", "grade": 10, "path": "Lớp 10 / Chương I. Mệnh đề và tập hợp / Bài 1. Mệnh đề", "type": "tf", "difficulty": "Medium"}
+Xét các mệnh đề sau.
+a) 2 là số chẵn.
+b) 3 là số chẵn.
+c) 5 là số nguyên tố.
+d) 9 là số nguyên tố.
+Lời giải:
+a) Đúng.
+b) Sai.
+c) Đúng.
+d) Sai.
+Câu 3.
+TMATH: {"track": "sat", "grade": null, "path": "Algebra / Linear equations in one variable", "type": "short", "difficulty": "Easy"}
+If $2x+1=7$, what is $x$?
+Lời giải:
+Đáp án: 3
+$2x=6$, so $x=3$.
+Câu 4.
+TMATH: {"track": "vn", "grade": 10, "path": "Lớp 10 / Chương I. Mệnh đề và tập hợp / Bài 1. Mệnh đề", "type": "essay", "difficulty": "Medium"}
+Chứng minh tổng hai số nguyên chẵn là số chẵn.
+Dạng: Tự luận
+Lời giải:
+Đặt $a=2m$, $b=2n$. Khi đó $a+b=2(m+n)$.

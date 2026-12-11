@@ -1,5 +1,5 @@
 import config from '../../server-config/supabase-public.mjs';
-import {geminiModels,geminiCall,geminiMeta} from '../_shared/gemini.mjs';
+import {geminiModels,geminiCall,geminiMeta,geminiError} from '../_shared/gemini.mjs';
 const reply=(status,data)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 export async function onRequest({request,env}){
  if(request.method!=='POST')return reply(405,{error:'POST required'});
@@ -20,7 +20,7 @@ export async function onRequest({request,env}){
  }else return reply(400,{error:'Dữ liệu không hợp lệ.'});
  const kind=mode==='pdf'?'pdf':'translate';try{geminiModels(env,kind);}catch(e){return reply(400,{error:e.message});}
  const call=await geminiCall(env,kind,{systemInstruction:{parts:[{text:instruction}]},contents:[{parts}],generationConfig:{responseMimeType:'application/json'}});const res=call.response;
- if(!res.ok)return reply(res.status===429?429:502,{error:'Gemini HTTP '+res.status,...geminiMeta(call)});
+ if(!res.ok)return reply(res.status===429?429:424,{error:geminiError(call),...geminiMeta(call)});
  const c=(await res.json()).candidates?.[0];if(c?.finishReason!=='STOP')return reply(422,{error:'Kết quả AI chưa đầy đủ; chia nhỏ tệp.'});
  const result=JSON.parse(c.content.parts.filter(p=>!p.thought).map(p=>p.text||'').join(''));return reply(200,{result,...geminiMeta(call)});
  }catch(e){return reply(503,{error:'Không xử lý được nội dung ('+e.name+').'});}

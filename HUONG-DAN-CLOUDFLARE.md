@@ -81,3 +81,6 @@ V5.3: Sau khi deploy qua GitHub, vào Cài đặt AI > Kiểm tra Gemini thực 
 
 ## V7.1 (thay thế cấu hình Gemini cũ)
 Xem NANG-CAP-V71.md; không chạy SQL mới nếu đã ở V7.
+
+## V7.4
+Xem NANG-CAP-V74.md để cấu hình AI và mẫu nhập phân loại từ nguồn. Không cần migration mới.
