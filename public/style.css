@@ -493,3 +493,10 @@ img.inline-math-image,img.figure,.figure svg{max-width:100%;height:auto;object-f
 .v73-members input[type=checkbox]{width:auto}
 #ws-assign select[multiple]{height:auto;min-height:110px}
 #v73-progress progress{min-width:90px}
+
+.tracks{grid-template-columns:repeat(3,minmax(0,1fr))}
+#v8-sources td,#v8-quality td{overflow-wrap:anywhere}
+#v8-collections input,#v8-source-search{width:100%;min-width:0}
+[data-v8-study][aria-pressed=true]{background:#172b4d;color:#fff}
+@media(max-width:850px){.tracks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:550px){.tracks{grid-template-columns:minmax(0,1fr)}}

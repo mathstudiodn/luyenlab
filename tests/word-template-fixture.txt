@@ -1,5 +1,6 @@
 Câu 1.
 TMATH: {"track": "vn", "grade": 10, "path": "Lớp 10 / Chương I. Mệnh đề và tập hợp / Bài 1. Mệnh đề", "type": "mc", "difficulty": "Easy"}
+[TMath – Câu minh họa tự biên soạn – TN 01]
 Mệnh đề nào đúng?
 A. 2 là số lẻ.
 B. 2 là số chẵn.
@@ -10,6 +11,7 @@ Chọn B
 Số 2 chia hết cho 2.
 Câu 2.
 TMATH: {"track": "vn", "grade": 10, "path": "Lớp 10 / Chương I. Mệnh đề và tập hợp / Bài 1. Mệnh đề", "type": "tf", "difficulty": "Medium"}
+[TMath – Câu minh họa tự biên soạn – ĐS 01]
 Xét các mệnh đề sau.
 a) 2 là số chẵn.
 b) 3 là số chẵn.
@@ -22,12 +24,14 @@ c) Đúng.
 d) Sai.
 Câu 3.
 TMATH: {"track": "sat", "grade": null, "path": "Algebra / Linear equations in one variable", "type": "short", "difficulty": "Easy"}
+[TMath – Original SAT-style example – SA 01]
 If $2x+1=7$, what is $x$?
 Lời giải:
 Đáp án: 3
 $2x=6$, so $x=3$.
 Câu 4.
 TMATH: {"track": "vn", "grade": 10, "path": "Lớp 10 / Chương I. Mệnh đề và tập hợp / Bài 1. Mệnh đề", "type": "essay", "difficulty": "Medium"}
+[TMath – Câu minh họa tự biên soạn – TL 01]
 Chứng minh tổng hai số nguyên chẵn là số chẵn.
 Dạng: Tự luận
 Lời giải:

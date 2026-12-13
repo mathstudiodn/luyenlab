@@ -12,7 +12,7 @@ async function aiReadResponse(res){
   if(!res.ok)throw Error((body?.error?body.error+aiModelInfo(body)+(body.attempts?.length?' · Các lượt: '+body.attempts.map(a=>a.model+' HTTP '+a.status+(a.code?' '+a.code:'')).join(' → '):''):'')||`Lỗi API (HTTP ${res.status}).`);
   return body;
 }
-const aiFunctionLabels={classify:'Phân loại câu hỏi',translate:'Dịch THPT English',pdf:'Nhập PDF',ocr:'Ảnh / OCR',review:'Kiểm tra đáp án và lời giải'};
+const aiFunctionLabels={classify:'Phân loại câu hỏi',translate:'Dịch VietMath',pdf:'Nhập PDF',ocr:'Ảnh / OCR',review:'Kiểm tra đáp án và lời giải'};
 function aiModelInfo(body){return body?.model?' · '+body.model+(body.fallbackUsed?' (dự phòng)':''):'';}
 async function checkAIConnection(button){
  const notice=document.querySelector('[data-ai-setting-status]'),host=document.querySelector('[data-ai-models]');

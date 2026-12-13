@@ -87,3 +87,6 @@ Xem NANG-CAP-V71.md để cấu hình model riêng và model dự phòng. Không
 
 ## V7.4
 Xem NANG-CAP-V74.md.
+
+## V8
+Xem [NANG-CAP-V8.md](NANG-CAP-V8.md).

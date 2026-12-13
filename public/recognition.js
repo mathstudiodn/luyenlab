@@ -76,7 +76,7 @@ function recognizeIntoEditor(form){
       return;
     }
     const q=recognizeQuestion(pasted,fields.track.value||'sat');
-    if(q.type==='tf'&&fields.track.value==='sat')throw new Error('Dạng Đúng/Sai thuộc Toán THPT. Chọn lộ trình THPT rồi bấm Nhận diện lại.');
+    if(q.type==='tf'&&fields.track.value==='sat')throw new Error('Dạng Đúng/Sai thuộc Toán. Chọn lộ trình THPT rồi bấm Nhận diện lại.');
     const names=['source','q','why','answer',...Array.from({length:4},(_,i)=>['option'+i,'statement'+i]).flat()];
     if(names.some(n=>fields[n].value.trim())&&!confirm('Thay nội dung câu đang soạn bằng nội dung vừa nhận diện?'))return;
     if(editingQuestion?.image)fields.removeLegacy.checked=true;

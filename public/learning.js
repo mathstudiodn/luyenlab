@@ -9,7 +9,7 @@ function quickChapter(q,leaf){
 function quickChoices(selectedGrade=''){
   const leaves=new Map(catalogLeaves().map(l=>[l.id,l]));
   const groups=new Map();
-  for(const q of liveQuestions()){
+  for(const q of v8English?v8TranslatedPool(liveQuestions()):liveQuestions()){
     if(q.track!==track||(selectedGrade&&String(q.grade)!==selectedGrade))continue;
     const leaf=leaves.get(q.catalog_id),key=quickChapter(q,leaf);
     const group=groups.get(key)||{key,label:(q.track==='vn'?'Lớp '+q.grade+' / ':'')+(leaf?.topic||q.topic),total:0,skills:new Map()};
@@ -36,7 +36,7 @@ function quickPanel(){
 }
 function beginQuick(questions){
   if(!questions.length||run&&!confirm(say('Thay bài đang làm bằng lượt luyện này?','Replace the current attempt?')))return;
-  run={mode:'quick',track,attemptId:crypto.randomUUID(),studentId:studentSession?.id??null,questions,index:0,answers:{},checked:{},eliminated:{},flags:{},notes:{},highlights:{}};
+  run={mode:'quick',track,language:questions.every(q=>q.language==='en')?'en':'vi',attemptId:crypto.randomUUID(),studentId:studentSession?.id??null,questions,index:0,answers:{},checked:{},eliminated:{},flags:{},notes:{},highlights:{}};
   persist();exam();
 }
 function quickQuestion(){
@@ -79,7 +79,8 @@ async function startSkill(id,count,status,chapter=null){
     await loadBank();
     if(page!==context||track!==route||!status.isConnected)return;
     const leaves=new Map(catalogLeaves().map(l=>[l.id,l]));
-    const pool=liveQuestions().filter(q=>q.track===track&&(!chapter||quickChapter(q,leaves.get(q.catalog_id))===chapter)&&(id?q.catalog_id===id:!!chapter));
+    if(v8English)await v8LoadTranslations();
+    const pool=(v8English?v8TranslatedPool(liveQuestions()):liveQuestions()).filter(q=>q.track===track&&(!chapter||quickChapter(q,leaves.get(q.catalog_id))===chapter)&&(id?q.catalog_id===id:!!chapter));
     if(!pool.length){status.textContent=say('Bài này chưa có câu đang dùng. Hãy chọn bài khác.','No published questions for this skill yet. Choose another skill.');return;}
     beginQuick(pick(pool,count));
   }catch{if(status.isConnected)status.textContent=say('Không tải được câu hỏi. Hãy thử lại.','Could not load questions. Please retry.');}
@@ -145,6 +146,7 @@ function importPreview(source,leaf,difficulty,word=false){
       }
       q.review_flags=reasons;
       q.status=reasons.length?'draft':'published';
+      if(promptImageCount(q.q,'')>3)throw Error('Đề bài có quá 3 hình; chia câu hoặc chỉnh sửa thủ công.');
       if(word){
         if(q.type==='mc')q.answer=formatQuestionMath(q.answer);
         q.q=formatQuestionMath(q.q);q.why=formatQuestionMath(q.why);
@@ -156,12 +158,12 @@ function importPreview(source,leaf,difficulty,word=false){
       if(md.meta){aiImportResults.set(pendingImport.length,{source:'file',reason:md.leaf?'Phân loại từ tệp':'Không khớp danh mục: '+md.meta.path,confidence:md.leaf?1:0,id:md.leaf?.id,difficulty:q.difficulty});}
       const duplicate=addDuplicate(q,'Câu '+(i+1)+' trong tệp');
       const index=pendingImport.push(q)-1;
-      return '<article><label><input type="checkbox" name="row" value="'+index+'" '+(duplicate&&!reasons.length?'':'checked')+'> Câu '+(i+1)+' · '+esc(bankTypes[q.type])+(q.source?' · '+esc(q.source):'')+(reasons.length?' · Bản nháp — '+esc(reasons.join(', ')):'')+(duplicate?' · '+esc(duplicateCaption(duplicate)):'')+'</label><details><summary>'+richText(q.q)+'</summary>'+[...q.choices,...q.statements].map(v=>'<p>'+esc(v)+'</p>').join('')+'<p>Đáp án · '+esc(Array.isArray(q.answer)?q.answer.map(v=>v?'Đ':'S').join(' / '):q.answer)+'</p><p>'+richText(q.why)+'</p></details>'+importRowAI(index)+'</article>';
+      return '<article><label><input type="checkbox" name="row" value="'+index+'" '+(duplicate&&!reasons.length?'':'checked')+'> Câu '+(i+1)+' · '+esc(bankTypes[q.type])+(q.source?' · '+esc(q.source):'')+(reasons.length?' · Bản nháp — '+esc(reasons.join(', ')):'')+(duplicate?' · '+esc(duplicateCaption(duplicate)):'')+'</label><details><summary>'+richText(q.q)+'</summary>'+[...q.choices,...q.statements].map(v=>'<p>'+richText(v)+'</p>').join('')+'<p>Đáp án · '+esc(Array.isArray(q.answer)?q.answer.map(v=>v?'Đ':'S').join(' / '):q.answer)+'</p><p>'+richText(q.why)+'</p></details>'+importRowAI(index)+'</article>';
     }catch(e){return '<p>Câu '+(i+1)+' · '+esc(e.message.replace(/^Câu 1: /,''))+'</p>';}
   });
   return '<form id="tex-save"><h3>'+blocks.length+' câu · '+esc(leaf?.path||'Phân loại từng câu')+' · '+esc(difficulty||'Chưa chọn mức độ')+'</h3>'+importAIControls()+rows.join('')+'<button type="submit" class="primary">Nhập câu đã chọn</button></form>';
 }
-function bulkPanel(){return '<section id="bulk-actions" class="bank-toolbar bulk-actions" hidden><strong id="bulk-count"></strong><button data-bulk="draft" class="bulk-draft">◷ Chuyển nháp</button><button data-bulk="published" class="bulk-publish">✓ Xuất bản</button><button data-bulk="archived" class="bulk-trash">⌫ Đưa vào thùng rác</button><button data-bulk="clear">× Bỏ chọn</button><button data-bulk="leaf">↪ Chuyển bài/skill</button><button data-bulk="difficulty">↕ Chuyển mức độ</button></section>';}
+function bulkPanel(){return '<section id="bulk-actions" class="bank-toolbar bulk-actions" hidden><strong id="bulk-count"></strong><button data-bulk="draft" class="bulk-draft">◷ Chuyển nháp</button><button data-bulk="published" class="bulk-publish">✓ Xuất bản</button><button data-bulk="archived" class="bulk-trash">⌫ Đưa vào thùng rác</button><button data-bulk="clear">× Bỏ chọn</button><button data-bulk="leaf">↪ Chuyển bài/skill</button><button data-bulk="difficulty">↕ Chuyển mức độ</button><button data-v8-bank-source>Chuyển nguồn</button><button data-v8-bank-collection>Thêm bộ sưu tập</button></section>';}
 async function patchBankRows(rows,patch){
  if(!isAdmin||deletingQuestions||!rows.length)return false;
  if(rows.length>200){alert('Chọn tối đa 200 câu mỗi lần.');return false;}

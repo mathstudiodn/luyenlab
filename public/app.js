@@ -56,7 +56,7 @@ function importSkills(form){
   form.elements.leaf.disabled=!choices.length;
 }
 function texAdmin(){
-  return '<details class="panel"><summary>Nhập câu hỏi từ LaTeX hoặc Word</summary><p><a href="templates/mau-cau-hoi.tex" download>Tải mẫu TeX có phân loại</a> · <a href="templates/mau-cau-hoi.docx" download>Tải mẫu Word có phân loại</a> · <button type="button" data-export-ai-catalog>Danh mục hiện tại cho ChatGPT</button> · <a href="templates/huong-dan-chatgpt.txt" download>Prompt ChatGPT</a></p><form id="tex-import"><div class="import-fields"><label>Lộ trình <select name="track"><option value="">Tất cả</option><option value="vn">THPT</option><option value="sat">SAT</option></select></label><label hidden>Lớp <select name="grade"><option value="">Tất cả</option><option>10</option><option>11</option><option>12</option></select></label><label>Chương / Domain <select name="chapter"><option value="">Chọn chương / domain</option>'+importChapterOptions()+'</select></label><label>Bài / Skill <select name="leaf" disabled><option value="">Chọn chương trước</option></select></label><label>Mức độ <select name="difficulty"><option value="">Chưa chọn</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label></div><label>Tệp .tex hoặc .docx <input name="file" type="file" accept=".tex,.docx" required></label><button>Xem trước</button></form><div id="tex-preview"></div></details>';
+  return '<details class="panel"><summary>Nhập câu hỏi từ LaTeX hoặc Word</summary><p><a href="templates/mau-cau-hoi.tex" download>Tải mẫu TeX có phân loại</a> · <a href="templates/mau-tex-co-anh.zip" download>Mẫu TeX + ảnh (ZIP)</a> · <a href="templates/mau-cau-hoi.docx" download>Tải mẫu Word có phân loại</a> · <button type="button" data-export-ai-catalog>Danh mục hiện tại cho ChatGPT</button> · <a href="templates/huong-dan-chatgpt.txt" download>Prompt ChatGPT</a></p><form id="tex-import"><div class="import-fields"><label>Lộ trình <select name="track"><option value="">Tất cả</option><option value="vn">THPT</option><option value="sat">SAT</option></select></label><label hidden>Lớp <select name="grade"><option value="">Tất cả</option><option>10</option><option>11</option><option>12</option></select></label><label>Chương / Domain <select name="chapter"><option value="">Chọn chương / domain</option>'+importChapterOptions()+'</select></label><label>Bài / Skill <select name="leaf" disabled><option value="">Chọn chương trước</option></select></label><label>Mức độ <select name="difficulty"><option value="">Chưa chọn</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label></div><label>Tệp .tex, .docx hoặc ZIP TeX + ảnh <input name="file" type="file" accept=".tex,.docx,.zip" required></label><button>Xem trước</button></form><div id="tex-preview"></div></details>';
 }
 let catalogNotice='';
 async function adminImport(event){
@@ -75,6 +75,7 @@ async function adminImport(event){
       if(!selected.length)throw new Error('Chọn ít nhất một câu để nhập.');
       if(selected.some(q=>!q.catalog_id||!q.difficulty||!aiLeaf(q.catalog_id)))throw Error('Phân loại đầy đủ các câu đã chọn trước khi nhập.');
       if(selected.some(q=>{const r=aiImportResults.get(pendingImport.indexOf(q));return r&&aiNeeds(r);})&&!confirm('Một số đề xuất cần kiểm tra. Vẫn nhập các câu đã chọn?'))return;
+      for(const q of selected)await storeMedia(q);
       const {error}=await db.from('studio_questions').insert(selected);
       if(error)throw new Error(error.message);
       const drafts=selected.filter(q=>q.status==='draft').length;
@@ -93,9 +94,9 @@ async function adminImport(event){
       preview.innerHTML='';
       const leaf=catalogLeaves().find(x=>x.id===data.leaf);
       if(data.leaf && (!leaf || importChapterKey(leaf)!==data.chapter))throw new Error('Hãy chọn chương và bài hoặc skill tương ứng.');
-      const word=/\.docx$/i.test(data.file.name);
-      if(data.file.size>(word?5000000:1000000))throw new Error('Tệp vượt dung lượng cho phép (Word 5 MB, TeX 1 MB).');
-      const source=word?await wordQuestionBlocks(data.file):await data.file.text();
+      v8ResetImportMedia();const word=/\.docx$/i.test(data.file.name), bundle=/\.zip$/i.test(data.file.name);
+      if(data.file.size>(bundle?20000000:word?10000000:1000000))throw new Error('Tệp vượt dung lượng cho phép (Word 10 MB, ZIP 20 MB, TeX 1 MB).');
+      const source=word?await wordQuestionBlocks(data.file):bundle?await v8TexBundle(data.file):await data.file.text();
       if(!form.isConnected||form.elements.track.value!==data.track||form.elements.grade.value!==data.grade||form.elements.chapter.value!==data.chapter||form.elements.leaf.value!==(data.leaf||'')||
         form.elements.difficulty.value!==data.difficulty||form.elements.file.files[0]!==data.file)return;
       const chapter=data.chapter?JSON.parse(data.chapter):[];
@@ -207,14 +208,15 @@ function home(){
   <section class="tracks" aria-label="Lộ trình ôn tập">
     <article class="card">
       <span class="icon" aria-hidden="true">Δ</span>
-      <h2>Toán THPT Việt Nam</h2>
+      <h2>Toán</h2>
       <p>Lớp 10–12 · Luyện theo chương</p>
       <p>${studentSession?"Thi thử 45 hoặc 90 phút.":"Luyện nhanh theo bài học."}</p>
       ${btn('Chọn nội dung THPT','vn','primary')}
     </article>
+    <article class="card"><span class="icon" aria-hidden="true">π</span><h2>VietMath</h2><p>Toán Việt Nam bằng tiếng Anh · Lớp 10–12</p><p>Chỉ sử dụng bản dịch đã duyệt.</p>${btn('Open VietMath','vietmath','primary')}</article>
     <article class="card" lang="en">
       <span class="icon" aria-hidden="true">∫</span>
-      <h2>Digital SAT Math</h2>
+      <h2>SAT Math</h2>
       <p>Full practice or practice by domain</p>
       <p>${studentSession?"Two timed modules of 22 questions each.":"Quick practice by skill."}</p>
       ${btn('Open SAT Practice','sat','primary')}
@@ -222,12 +224,12 @@ function home(){
   </section>${studentSession?studentWorkspace():isAdmin?'<section class="panel"><h2>Không gian giáo viên</h2>'+btn('Mở Workspace','admin','primary')+'</section>':''}`);
 }
 function setup(){
-  const routePicker='<label>'+say('Lộ trình','Track')+' <select data-practice-track><option value="vn" '+(!sat()?'selected':'')+'>Toán THPT</option><option value="sat" '+(sat()?'selected':'')+'>Digital SAT Math</option></select></label>';
+  const routePicker='<label>'+say('Lộ trình','Track')+' <select data-practice-track><option value="vn" '+(!sat()&&!v8English?'selected':'')+'>Toán</option><option value="vietmath" '+(v8English?'selected':'')+'>VietMath</option><option value="sat" '+(sat()?'selected':'')+'>SAT Math</option></select></label>';
   const classList=db?catalog.grades:Object.keys(topics).map(k=>({grade:Number(k),name:'Lớp '+k}));
   const current=classList.find(g=>g.name===selectedClass)??classList.find(g=>g.grade===grade)??classList[0];
   selectedClass=current?.name??'';
   grade=current?.grade??12;
-  if(!studentSession){draw(btn('Trang chủ / Home','home')+'<h1>'+say('Luyện nhanh Toán THPT','SAT Quick Practice')+'</h1>'+routePicker+'<p>'+say('Chế độ Khách · Kết quả không lưu.','Guest mode · Results are not saved.')+'</p>'+quickPanel()+btn(say('Đăng nhập để thi thử','Sign in for a timed test'),'student'));return;}
+  if(!studentSession){draw(btn('Trang chủ / Home','home')+'<h1>'+(v8English?'VietMath · Quick practice':say('Luyện nhanh Toán','SAT Quick Practice'))+'</h1>'+routePicker+'<p>'+say('Chế độ Khách · Kết quả không lưu.','Guest mode · Results are not saved.')+'</p>'+quickPanel()+btn(say('Đăng nhập để thi thử','Sign in for a timed test'),'student'));return;}
   const choices=db?(current?.chapters??[]).map(ch=>'<fieldset data-chapter><legend><label><input type="checkbox" data-chapter-all checked> '+esc(ch.name)+'</label></legend><button type="button" data-only-chapter>Chỉ chọn chương này</button>'+ch.lessons.map(l=>'<label><input type="checkbox" name="topic" value="'+esc(l.id)+'" checked> '+esc(l.name)+'</label>').join('')+'</fieldset>').join('')
     :topics[grade].map(t=>'<label><input type="checkbox" name="topic" value="'+esc(t)+'" checked> '+esc(t)+'</label>').join('');
   const classOptions=classList.map(g=>'<option '+(g.name===selectedClass?'selected':'')+'>'+esc(g.name)+'</option>').join('');
@@ -238,7 +240,7 @@ function setup(){
   const settings=sat()
     ? '<label>Practice scope <select id="domain"><option value="all">All domains</option>'+domains.map(d=>'<option '+(domain===d?'selected':'')+'>'+esc(d)+'</option>').join('')+'</select></label>'+skillOptions+'<p>Two modules, 22 questions and 35 minutes each.</p>'
     :  '<label>Định dạng đề <select id="duration">'+[[90,'90 phút · 12/4/6'],[45,'45 phút · 12/2/4'],[94,'90 phút · 12/2/4 + 4 tự luận'],[190,'Ôn thi tốt nghiệp THPT · 90 phút']].map(([m,l])=>'<option value="'+m+'" '+(m===duration?'selected':'')+'>'+l+'</option>').join('')+'</select></label><p>'+format.mc+' nhiều lựa chọn · '+format.tf+' đúng/sai (4 ý/câu) · '+format.short+' trả lời ngắn'+(format.essay?' · 4 tự luận. Điểm: 3/2/2/3.':' · Điểm: 3/4/3.')+'</p>'+(duration===190?graduationDescription():'<label>Khối lớp <select id="grade">'+classOptions+'</select></label><div class="actions"><button data-topics="all">Chọn tất cả</button><button data-topics="none">Bỏ chọn tất cả</button></div>'+choices);
-  draw(studentTabs('student')+'<h1>'+say('Ôn tập Toán THPT','SAT Math Practice')+'</h1>'+routePicker+'<p class="session-state">'+(studentSession?esc(studentSession.name)+' · '+say('Kết quả được lưu','Results are saved'):say('Chế độ khách · Kết quả không lưu vào lịch sử','Guest mode · Results are not saved'))+'</p><div class="learning-grid">'+quickPanel()+'<section class="panel"><h2>'+say('Thi thử có tính giờ','Timed practice test')+'</h2>'+settings+(!sat()?'<label>Ngôn ngữ đề<select id="self-language"><option value="vi">Tiếng Việt</option><option value="en">English (bản dịch đã duyệt)</option></select></label><label>Chấm Đúng/Sai<select id="self-tf-rule"><option value="ladder">Bậc thang</option><option value="equal">Chia đều</option></select></label>':'')+'<label><input type="checkbox" id="self-shuffle"> Đảo phương án trắc nghiệm</label>'+(!config.url?'<p class="muted">'+say('Chế độ xem thử với câu mẫu.','Preview mode with sample questions.')+'</p>':'')+'<p id="availability" role="status"></p>'+btn(say('Bắt đầu làm bài','Start Practice'),'start','primary')+'<p class="muted" role="status" id="setup-error"></p></section><aside class="panel setup-help"><h3>'+say('Sau khi nộp bài','After submission')+'</h3><p>'+say('Xem điểm, đáp án, lời giải và tỷ lệ đúng theo chương. Kết quả được lưu vào tab Kết quả của bạn.','Review answers and see accuracy by module and domain. Your score will appear in the Results tab.')+'</p></aside></div>');updateAvailability();
+  draw(studentTabs('student')+'<h1>'+(v8English?'VietMath · Practice':say('Ôn tập Toán','SAT Math Practice'))+'</h1>'+routePicker+'<p class="session-state">'+(studentSession?esc(studentSession.name)+' · '+say('Kết quả được lưu','Results are saved'):say('Chế độ khách · Kết quả không lưu vào lịch sử','Guest mode · Results are not saved'))+'</p><div class="learning-grid">'+quickPanel()+'<section class="panel"><h2>'+say('Thi thử có tính giờ','Timed practice test')+'</h2>'+settings+(!sat()?'<label>Ngôn ngữ đề<select id="self-language"><option value="vi">Tiếng Việt</option><option value="en" '+(v8English?'selected':'')+'>English (bản dịch đã duyệt)</option></select></label><label>Chấm Đúng/Sai<select id="self-tf-rule"><option value="ladder">Bậc thang</option><option value="equal">Chia đều</option></select></label>':'')+'<label><input type="checkbox" id="self-shuffle"> Đảo phương án trắc nghiệm</label>'+(!config.url?'<p class="muted">'+say('Chế độ xem thử với câu mẫu.','Preview mode with sample questions.')+'</p>':'')+'<p id="availability" role="status"></p>'+btn(say('Bắt đầu làm bài','Start Practice'),'start','primary')+'<p class="muted" role="status" id="setup-error"></p></section><aside class="panel setup-help"><h3>'+say('Sau khi nộp bài','After submission')+'</h3><p>'+say('Xem điểm, đáp án, lời giải và tỷ lệ đúng theo chương. Kết quả được lưu vào tab Kết quả của bạn.','Review answers and see accuracy by module and domain. Your score will appear in the Results tab.')+'</p></aside></div>');updateAvailability();
 }
 function makeSat(d,n,hard=false,spr=false){const a=n+2,b=n%7+2;let q='',answer,why,figure='';switch(d){case 0:q=hard?'If '+math(a+'(x-'+b+')+'+b+'='+ (a*a+b))+', what is '+math('x')+'?':'If '+math(a+'x+'+b+'='+(a*b+b))+', what is '+math('x')+'?';answer=hard?a+b:b;why='Isolate the expression containing x, then solve for x.';break;
 case 1:q='The function '+math('f(x)=(x-'+a+')^2+'+b)+' is defined for all real x. What is the '+(hard?'value of '+math('f('+ (a+2)+')'):'minimum value of f')+'?';answer=hard?4+b:b;why=hard?'Substitute the given x-value. The squared term equals 4.':'The squared term is zero at '+math('x='+a)+'.';break;
@@ -288,7 +290,7 @@ async function start(){
   notice.textContent=say('Đang tải ngân hàng câu hỏi…','Loading question bank…');
   try{if(!await verifyExam())return;await loadBank();}catch{notice.textContent=say('Không tải được ngân hàng. Hãy thử lại.','Could not load the question bank. Try again.');return;}finally{busy=false;}
   if(session!==studentSession||page!=='setup'||track!==settings.track||grade!==settings.grade||duration!==settings.duration||domain!==settings.domain||selectedClass!==settings.selectedClass||selectedSkill!==settings.selectedSkill||graduationChapter!==settings.graduationChapter)return;
-  let examBank=bank;if(english&&!sat()){try{const translations=await v7TranslationList();const byId=new Map(translations.map(t=>[t.question_id,t]));examBank=bank.flatMap(q=>{const t=byId.get(q.id);return t&&t.source_version===q.version?[{...q,...t.content}]:[]});}catch(e){notice.textContent='Không tải được bản dịch: '+e.message;return;}}
+  let examBank=bank;if(english&&!sat()){try{const translations=await v7TranslationList();const byId=new Map(translations.map(t=>[t.question_id,t]));examBank=bank.flatMap(q=>{const t=byId.get(q.id);return t&&t.source_version===q.version?[{...q,...t.content,language:"en"}]:[]});}catch(e){notice.textContent='Không tải được bản dịch: '+e.message;return;}}
   if(session!==studentSession||page!=='setup'||duration!==settings.duration||graduationChapter!==settings.graduationChapter)return;
   const used=new Set();
   const leaves=catalogLeaves();
@@ -424,7 +426,7 @@ let bankPage=1,bankSize=10;
 let bankCodes=new Map();
 function matchesBankFilters(q){
   const query=bankFilters.search;
-  return (!bankFilters.ai||missingBankClass(q)||aiNeeds(aiReview.get(q.id))&&aiReview.has(q.id))&&scopeMatch('bank',q)&&(!query||searchText(bankCodes.get(q.id)).includes(query)||searchText(q.source).includes(query)||searchText(plainPrompt(q.q)).includes(query))&&(bankFilters.status?q.status===bankFilters.status:q.status!=='archived')&&(!bankFilters.topic||bankTopic(q)===bankFilters.topic)
+  return (!bankFilters.source||(bankFilters.source==='__missing__'?!q.source:(q.source||'')===bankFilters.source))&&(!bankFilters.ai||missingBankClass(q)||aiNeeds(aiReview.get(q.id))&&aiReview.has(q.id))&&scopeMatch('bank',q)&&(!query||searchText(bankCodes.get(q.id)).includes(query)||searchText(q.source).includes(query)||searchText(plainPrompt(q.q)).includes(query))&&(bankFilters.status?q.status===bankFilters.status:q.status!=='archived')&&(!bankFilters.topic||bankTopic(q)===bankFilters.topic)
     &&(!bankFilters.lesson||(q.catalog_id??'legacy')===bankFilters.lesson)
     &&(!bankFilters.difficulty||q.difficulty===bankFilters.difficulty);
 }
@@ -463,7 +465,7 @@ function renderSavedBank(message=''){
     <div class="bank-filters">
       <label>Sắp xếp theo <select data-bank-order="key">${options([['grade','Lớp'],['chapter','Chương / Domain'],['lesson','Bài / Skill'],['date','Thời gian nhập']],bankOrder.key)}</select></label>
       <label>Thứ tự <select data-bank-order="direction">${options([['asc',bankOrder.key==='date'?'Cũ nhất trước':'Tăng dần'],['desc',bankOrder.key==='date'?'Mới nhất trước':'Giảm dần']],bankOrder.direction)}</select></label>
-      <label>Trạng thái <select data-bank-filter="status"><option value="">Tất cả</option>${options(Object.entries(statusNames),bankFilters.status)}</select></label></div>${scope.html}<div class="bank-filters"><label>Mức độ <select data-bank-filter="difficulty"><option value="">Tất cả</option>${options(['Easy','Medium','Hard'].map(x=>[x,x]),bankFilters.difficulty)}</select></label>
+      <label>Nguồn <select data-bank-filter="source"><option value="">Tất cả</option>${options([...new Set(bank.map(q=>q.source).filter(Boolean))].sort().map(s=>[s,s]).concat([['__missing__','Chưa có nguồn']]),bankFilters.source)}</select></label><label>Trạng thái <select data-bank-filter="status"><option value="">Tất cả</option>${options(Object.entries(statusNames),bankFilters.status)}</select></label></div>${scope.html}<div class="bank-filters"><label>Mức độ <select data-bank-filter="difficulty"><option value="">Tất cả</option>${options(['Easy','Medium','Hard'].map(x=>[x,x]),bankFilters.difficulty)}</select></label>
     </div>
     <div class="bank-toolbar"><button type="button" data-ai-old>AI phân loại câu cũ</button><label><input type="checkbox" data-ai-bank-filter ${bankFilters.ai?'checked':''}> Cần kiểm tra phân loại</label><label><input id="bank-all" type="checkbox"> Chọn tất cả câu đang lọc</label></div>
     <div class="actions bank-pagination"><label>Câu mỗi trang <select id="bank-size">${[10,20,50].map(n=>'<option '+(n===bankSize?'selected':'')+'>'+n+'</option>').join('')}</select></label><button data-turn="-1" ${bankPage===1?'disabled':''}>Trước</button><span>Trang ${bankPage} / ${pages}</span><button data-turn="1" ${bankPage===pages?'disabled':''}>Sau</button></div>${bulkPanel()}<p id="bank-feedback" role="status">${esc(message)}</p>`+
@@ -617,7 +619,7 @@ function questionEditor(){
 function updateAnswerFields(form){
   form.querySelector('#short-key-hint').textContent=form.elements.track.value==='sat'
     ? 'SAT: một giá trị chấp nhận các cách viết tương đương (3.5 và 7/2). Nếu đề có nhiều nghiệm đúng, ngăn cách bằng dấu chấm phẩy, ví dụ -2; 5.'
-    : 'Toán THPT: nhập một đáp án duy nhất, ví dụ -3,5.';
+    : 'Toán: nhập một đáp án duy nhất, ví dụ -3,5.';
   for(const group of form.querySelectorAll('[data-answer-type]')){
     group.hidden=group.disabled=group.dataset.answerType!==form.elements.type.value;
   }
@@ -667,7 +669,7 @@ function admin(){
   }
   pendingImport=[];
   editingQuestion=null;
-  const panels={bank:'<section class="panel" id="saved-bank"></section>',editor:'<section class="panel">'+questionEditor()+'</section>',tex:texAdmin(),coverage:'<section class="panel">'+coveragePanel()+'</section>',reports:'',catalog:catalogAdmin(),students:studentAdminPanel(),settings:aiSettings(),overview:workspaceOverview(),duplicates:duplicatePanel(),quality:qualityPanel(),examstudio:examStudio(),savedexams:savedExamsPanel(),analytics:analyticsPanel(),translation:v7Translation(),pdf:v7PDF(),grading:v7Grading(),classes:v73Teacher(),backup:v73BackupPanel()};
+  const panels={bank:'<section class="panel" id="saved-bank"></section>',editor:'<section class="panel">'+questionEditor()+'</section>',tex:texAdmin(),coverage:'<section class="panel">'+coveragePanel()+'</section>',reports:'',catalog:catalogAdmin(),students:studentAdminPanel(),settings:aiSettings(),overview:workspaceOverview(),v8library:v8Library(),v8quality:v8QualityPanel(),duplicates:duplicatePanel(),quality:qualityPanel(),examstudio:examStudio(),savedexams:savedExamsPanel(),analytics:analyticsPanel(),translation:v7Translation(),pdf:v7PDF(),grading:v7Grading(),classes:v73Teacher(),backup:v73BackupPanel()};
   draw('<div class="ws-shell">'+workspaceNav()+'<section class="ws-content"><div class="ws-heading"><div><small>TMath / Không gian làm việc</small><h1 id="ws-title">Question Studio</h1></div>'+btn('Đăng xuất','logout')+'</div><p id="catalog-status" role="status">'+esc(catalogNotice)+'</p>'+Object.entries(panels).map(([key,html])=>'<div data-view="'+key+'" hidden>'+html+'</div>').join('')+'</section></div>');
   showAdminView(adminView);wsExamSync(document.querySelector('#ws-exam'));
   fields();
@@ -787,7 +789,7 @@ if(run?.mode==='quick'&&page==='exam'){
   if(key==='quick-check'){checkQuick();return;}
   if(key==='quick-next'&&run.checked[run.index]){if(run.questions.every((_,i)=>run.checked[i]))submit();else{const next=run.questions.findIndex((_,i)=>i>run.index&&!run.checked[i]);run.index=next>=0?next:run.questions.findIndex((_,i)=>!run.checked[i]);persist();exam();}return;}
 }
-if(key==='home'){page='home';track='vn';home();return;}if(key==='vn'||key==='sat'){page='setup';track=key;try{await Promise.all([loadCatalog(),loadBank()]);}catch(error){if(page==='setup'&&track===key)draw('<p>'+esc(error.message)+'</p>'+btn('Thử lại',key)+btn('Trang chủ','home'));return;}if(page==='setup'&&track===key)setup();return;}if(key==='catalog-delete'){await deleteCatalog(arg);return;}if(['student','studentwork','practice'].includes(key)){if(isAdmin){alert('Vui lòng đăng xuất Admin trước khi đăng nhập học sinh.');return;}await openStudent(Number(arg)||0);return;}
+if(key==='home'){page='home';track='vn';v8English=false;home();return;}if(key==='vn'||key==='sat'||key==='vietmath'){page='setup';v8English=key==='vietmath';track=v8English?'vn':key;const route=track;try{await Promise.all([loadCatalog(),loadBank()]);if(v8English)await v8LoadTranslations();}catch(error){if(page==='setup'&&track===route)draw('<p>'+esc(error.message)+'</p>'+btn('Thử lại',key)+btn('Trang chủ','home'));return;}if(page==='setup'&&track===route)setup();return;}if(key==='catalog-delete'){await deleteCatalog(arg);return;}if(['student','studentwork','practice'].includes(key)){if(isAdmin){alert('Vui lòng đăng xuất Admin trước khi đăng nhập học sinh.');return;}await openStudent(Number(arg)||0);return;}
 if(key==='student-logout'){
   if(!studentSession){await go('home');return;}
   try{await studentRpc('studio_student_logout',{p_token:studentSession.token});}

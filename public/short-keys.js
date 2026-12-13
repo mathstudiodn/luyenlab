@@ -1,7 +1,7 @@
 // A semicolon separates SAT keys without conflicting with a Vietnamese decimal comma.
 function shortKey(raw,route){
   const values=String(raw??'').split(';');
-  if(route!=='sat'&&values.length!==1)throw new Error('Toán THPT chỉ nhận một đáp án trả lời ngắn.');
+  if(route!=='sat'&&values.length!==1)throw new Error('Toán chỉ nhận một đáp án trả lời ngắn.');
   const normalized=values.map(item=>{
     const clean=item.trim().replace(/^\$([^$]+)\$$/,'$1').trim().replace(/^−/,'-');
     const fraction=/^(-?)\\(?:dfrac|tfrac|frac)\{(-?\d+)\}\{(-?\d+)\}$/.exec(clean);
