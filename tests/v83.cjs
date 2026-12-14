@@ -19,7 +19,7 @@ ctx.leaves=leaves;ctx.qs=[{id:'1',track:'vn',grade:12,topic:leaves[0].topic,cata
 assert.equal(run("scopeEligibleBank(qs,leaves).map(q=>q.id).join(',')"),'1,3');
 assert.ok(run('scopeContentHint(qs[0])'));assert.equal(run('scopeMetadataIssue(qs[0],leaves)'),'');
 const headers=fs.readFileSync('dist/_headers','utf8');assert.ok(headers.includes("frame-src 'self'"));assert.ok(!headers.split('/assets/*')[0].includes(" 'unsafe-eval'"));assert.ok(headers.includes("sandbox allow-scripts; script-src"));assert.match(headers,/\/calculator\/\n  ! Content-Security-Policy/);
-assert.equal(JSON.parse(fs.readFileSync('dist/version.json','utf8')).version,'8.3.0');
+assert.equal(JSON.parse(fs.readFileSync('dist/version.json','utf8')).version,'8.3.1');
 console.log('PASS V8.3: answer validity, client scoring, scope quarantine, content warning, calculator CSP, build marker');
 
 // Smoke-test the hashed calculator bootstrap and runtime callbacks with a DOM stub.

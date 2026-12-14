@@ -1,0 +1,59 @@
+/* V8.3.1: phone-only exam viewport correction (Safari & other mobile browsers).
+   Keep V8.3 desktop/tablet rules unchanged and avoid fixed/sticky page shells. */
+@media (pointer: coarse) and (hover: none) and (max-width: 600px),
+       (pointer: coarse) and (hover: none) and (orientation: landscape) and (max-width: 1000px) and (max-height: 500px) {
+  html.tmath-mobile-exam {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  html.tmath-mobile-exam body[data-page=exam] {
+    /* style.css sets min-height:100vh for regular pages. It must not override
+       the smaller visible height when mobile browser toolbars are on screen. */
+    min-height: 0;
+    height: 100vh;
+    height: 100svh;
+    height: 100dvh;
+    height: min(100dvh, var(--tmath-exam-visible-height, 100dvh));
+    max-height: none;
+    position: relative;
+    top: var(--tmath-exam-visible-top, 0px);
+    margin: 0;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  html.tmath-mobile-exam body[data-page=exam] > header,
+  html.tmath-mobile-exam body[data-page=exam] #sat-tools,
+  html.tmath-mobile-exam body[data-page=exam] .toolbar,
+  html.tmath-mobile-exam body[data-page=exam] .exam-bottom {
+    flex-shrink: 0;
+  }
+  /* The shell already reserves the bottom safe area, so don't reserve it twice. */
+  html.tmath-mobile-exam body[data-page=exam] .exam-bottom { padding-bottom: 6px; }
+  html.tmath-mobile-exam body[data-page=exam] .toolbar #warning:empty { display: none; }
+  html.tmath-mobile-exam body[data-page=exam] .exam-scroll {
+    min-height: 0;
+    overflow-y: auto;
+    scroll-padding-block: 12px;
+  }
+  /* Avoid Safari's focus-triggered automatic zoom; intentional pinch zoom stays enabled. */
+  html.tmath-mobile-exam body[data-page=exam] #short,
+  html.tmath-mobile-exam body[data-page=exam] #self-essay { font-size: max(16px, 1em); }
+  html.tmath-mobile-exam.tmath-mobile-exam-short body[data-page=exam] {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  html.tmath-mobile-exam.tmath-mobile-exam-short body[data-page=exam] #practice-layout {
+    flex: 1 0 220px;
+    min-height: 220px;
+  }
+  html.tmath-mobile-exam.tmath-mobile-exam-short body[data-page=exam].calculator-open #practice-layout {
+    flex-basis: 300px;
+    min-height: 300px;
+  }
+}

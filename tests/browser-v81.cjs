@@ -35,6 +35,42 @@ for(const [width,height] of [[360,640],[390,844],[844,390],[768,1024],[1366,768]
  assert.equal(await cells.nth(3).isDisabled(),true);
  assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(x=>/\/assets\/admin\./.test(x.name))),false);console.log('PASS browser',width,height,'fixed bar, centered landscape, horizontal map, conditional controls, sequential short input, TF, student-only bundle');await context.close();
 }
+// Phone-only safety: simulate touch devices, changing viewport height and
+// an offset reported by VisualViewport. Desktop/tablet retain the V8.3 shell.
+for(const [width,height,mobile,expected] of [[390,844,true,true],[430,932,true,true],[844,390,true,true],[768,1024,true,false],[1366,768,false,false]]){
+ const context=await browser.newContext({viewport:{width,height},hasTouch:mobile,isMobile:mobile,deviceScaleFactor:mobile?3:1});
+ const page=await context.newPage();
+ await page.route('https://*.supabase.co/**',route=>route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},body:'[]'}));
+ await page.addInitScript(r=>{if(window!==window.top)return;sessionStorage.setItem('studio-student-session',JSON.stringify({id:r.studentId,name:'Mobile test',token:'test'}));localStorage.setItem('studio-run',JSON.stringify(r));},{attemptId:'00000000-0000-4000-8000-000000000071',studentId:'00000000-0000-4000-8000-000000000072',track:'vn',duration:90,vnFormat:90,index:0,module:1,end:Date.now()+3600000,questions:[q(0),q(1,true),q(2)],answers:{},flags:{},eliminated:{},notes:{},highlights:{}});
+ await page.goto(url);await page.getByRole('button',{name:'Tiếp tục bài đang làm'}).click();await page.locator('.exam-bottom').waitFor();
+ await page.waitForFunction(expected=>document.documentElement.classList.contains('tmath-mobile-exam')===expected,expected);
+ if(expected){
+  const bounds=()=>page.evaluate(()=>{const v=window.visualViewport, header=document.querySelector('body>header').getBoundingClientRect(), toolbar=document.querySelector('.toolbar').getBoundingClientRect(), bottom=document.querySelector('.exam-bottom').getBoundingClientRect();return {header:header.top,tools:toolbar.top,bottom:bottom.bottom,visibleTop:v.offsetTop,visibleBottom:v.offsetTop+v.height,minHeight:getComputedStyle(document.body).minHeight,rootOverflow:getComputedStyle(document.documentElement).overflow};});
+  let b=await bounds();assert.equal(b.minHeight,'0px');assert.equal(b.rootOverflow,'hidden');assert.ok(b.header>=b.visibleTop-2&&b.tools>=b.visibleTop-2&&b.bottom<=b.visibleBottom+2,JSON.stringify(b));
+  await page.setViewportSize({width,height:height-65});await page.waitForFunction(()=>Math.abs(parseFloat(document.getComputedStyle(document.documentElement).getPropertyValue('--tmath-exam-visible-height'))-window.visualViewport.height)<3);
+  b=await bounds();assert.ok(b.header>=b.visibleTop-2&&b.bottom<=b.visibleBottom+2,JSON.stringify(b));
+  await page.getByRole('button',{name:'Tạm dừng',exact:true}).click();await page.waitForFunction(()=>!document.documentElement.classList.contains('tmath-mobile-exam'));
+ }
+ console.log('PASS phone viewport '+width+'x'+height+' '+(expected?'phone correction':'large layout unchanged'));await context.close();
+}
+// SAT phone: both separate Calculator/Reference-sheet row and exam toolbar
+// must be inside the visible viewport before and after it is reduced.
+{
+ const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true});
+ const page=await context.newPage();
+ await page.route('https://*.supabase.co/**',route=>route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},body:'[]'}));
+ const questions=Array.from({length:22},(_,i)=>({...q(i%3),type:'short',track:'sat',id:null,answer:'2'}));
+ await page.addInitScript(r=>{if(window!==window.top)return;sessionStorage.setItem('studio-student-session',JSON.stringify({id:r.studentId,name:'Mobile SAT test',token:'test'}));localStorage.setItem('studio-run',JSON.stringify(r));},{attemptId:'00000000-0000-4000-8000-000000000081',studentId:'00000000-0000-4000-8000-000000000082',track:'sat',index:0,module:1,end:Date.now()+3600000,questions,second:[questions,questions],answers:{},flags:{},eliminated:{},notes:{},highlights:{}});
+ await page.goto(url);await page.getByRole('button',{name:'Tiếp tục bài đang làm'}).click();await page.waitForFunction(()=>document.documentElement.classList.contains('tmath-mobile-exam'));
+ for(const height of [844,700,530]){
+  await page.setViewportSize({width:390,height});
+  await page.waitForFunction(()=>Math.abs(parseFloat(document.getComputedStyle(document.documentElement).getPropertyValue('--tmath-exam-visible-height'))-window.visualViewport.height)<3);
+  for(const selector of ['body>header','#sat-tools','.toolbar','.exam-bottom']){
+   assert.equal(await page.locator(selector).evaluate(e=>{const r=e.getBoundingClientRect(),v=window.visualViewport;return r.top>=v.offsetTop-2&&r.bottom<=v.offsetTop+v.height+2;}),true,selector+' height '+height);
+  }
+ }
+ console.log('PASS SAT phone toolbars within visible viewport');await context.close();
+}
 // SAT uses module-relative boundaries; mock the Desmos API to test the exact integration.
 const satContext=await browser.newContext({viewport:{width:1366,height:768}});
 const satPage=await satContext.newPage();const satErrors=[];satPage.on('pageerror',e=>satErrors.push(e.message));
@@ -45,7 +81,7 @@ const satQuestions=Array.from({length:22},(_,i)=>({...q(i%3),type:'short',track:
 await satPage.addInitScript(r=>{if(window!==window.top)return;sessionStorage.setItem('studio-student-session',JSON.stringify({id:r.studentId,name:'Student SAT test',token:'test'}));localStorage.setItem('studio-run',JSON.stringify(r));},{attemptId:'00000000-0000-4000-8000-000000000089',studentId:'00000000-0000-4000-8000-000000000099',track:'sat',index:0,module:1,end:Date.now()+3600000,questions:satQuestions,second:[satQuestions,satQuestions],answers:{},flags:{},eliminated:{},notes:{},highlights:{}});
 await satPage.goto(url);await satPage.getByRole('button',{name:'Tiếp tục bài đang làm'}).click();
 await satPage.locator('.exam-bottom').waitFor();assert.deepEqual(await satPage.locator('.exam-actions button').allTextContents(),['Next']);
-assert.equal(desmosRequests,0);await satPage.getByRole('button',{name:'Calculator',exact:true}).click();await satPage.frameLocator('#sat-calculator iframe').locator('[data-mock-calculator="ready"][data-isolation="isolated"]').waitFor();assert.equal(desmosRequests,1);assert.equal(await satPage.evaluate(()=>typeof window.Desmos),"undefined");assert.equal(await satPage.locator('#sat-calculator iframe').getAttribute("sandbox"),"allow-scripts"); const meta=await satPage.request.get(url+"/version.json");assert.equal((await meta.json()).version,"8.3.0");const host=await satPage.request.get(url);assert.ok(!host.headers()["content-security-policy"].includes(" 'unsafe-eval'")); const frame=await satPage.request.get(url+"/calculator/");assert.ok(frame.headers()["content-security-policy"].includes(" 'unsafe-eval'"));
+assert.equal(desmosRequests,0);await satPage.getByRole('button',{name:'Calculator',exact:true}).click();await satPage.frameLocator('#sat-calculator iframe').locator('[data-mock-calculator="ready"][data-isolation="isolated"]').waitFor();assert.equal(desmosRequests,1);assert.equal(await satPage.evaluate(()=>typeof window.Desmos),"undefined");assert.equal(await satPage.locator('#sat-calculator iframe').getAttribute("sandbox"),"allow-scripts"); const meta=await satPage.request.get(url+"/version.json");assert.equal((await meta.json()).version,"8.3.1");const host=await satPage.request.get(url);assert.ok(!host.headers()["content-security-policy"].includes(" 'unsafe-eval'")); const frame=await satPage.request.get(url+"/calculator/");assert.ok(frame.headers()["content-security-policy"].includes(" 'unsafe-eval'"));
 await satPage.getByRole('button',{name:'Close calculator',exact:true}).click();
 await satPage.locator('#short').fill('1/2');assert.equal(await satPage.locator('#short').inputValue(),'1/2');
 await satPage.locator('.exam-navigator summary').click();assert.equal(await satPage.locator('.exam-navigator .number').count(),22);
