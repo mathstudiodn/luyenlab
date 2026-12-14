@@ -36,19 +36,32 @@ async function openStudent(offset=0){
 
 }
 
+const v81Registration=new Map();
+function v81Register(r){
+ if(!r?.studentId||studentSession?.id!==r.studentId||!navigator.onLine||!r.questions.every(q=>q.id&&Number.isInteger(q.version)))return Promise.resolve(false);
+ if(v81Registration.has(r.attemptId))return v81Registration.get(r.attemptId);
+ const items=[...r.questions,...(r.second||[]).flat()].map(q=>({id:q.id,version:q.version,language:q.language||'vi',tf_rule:q.tf_rule||'ladder',choices:q.choices||[]}));
+ const pending=studentRpc('studio_v81_begin',{p_token:studentSession.token,p_attempt:r.attemptId,p_items:items}).catch(()=>false);
+ v81Registration.set(r.attemptId,pending);return pending;
+}
 async function persistStudentResult(result){
   if(!result?.studentId||studentSession?.id!==result.studentId)return;
   const session=studentSession;
   const status=document.querySelector('#result-save-status');
+  if(!navigator.onLine){if(status)status.textContent='Đã lưu bản nộp trên thiết bị; sẽ đồng bộ khi có mạng.';return;}
   if(status)status.textContent='Đang lưu kết quả…';
   try{
-    await studentRpc('studio_save_student_result',{p_token:session.token,p_attempt:result.attemptId,p_result:{
-      fullCredit:Object.fromEntries(result.questions.flatMap((q,i)=>q.id&&q.type!=='essay'?[[q.id,points(q,result.answers[i],result.track)===1]]:[])),
+    if(v81Registration.has(result.attemptId))await v81Registration.get(result.attemptId);
+    const official=await studentRpc('studio_v81_save_result',{p_token:session.token,p_attempt:result.attemptId,p_result:{
+      
       language:result.language??'vi',vnFormat:result.vnFormat??null,graduationChapter:result.graduationChapter??null,mode:result.mode??'exam',assignmentId:result.assignmentId??null,track:result.track,questions:result.questions,answers:result.answers
     }});
+    if(!official?.questions||!official?.answers)throw Error('Máy chủ chưa xác nhận kết quả.');
+    Object.assign(result,official);
+    v81Registration.delete(result.attemptId);
     result.saved=true;try{localStorage.removeItem('tmath-v73-result-'+result.studentId+'-'+result.attemptId);}catch{}
     result.saveFailed=false;
-    if(status?.isConnected)status.textContent='Đã lưu vào Bài đã làm.';
+    if(status?.isConnected){if(page==='results'&&lastResult===result)results(-1);else status.textContent='Đã lưu vào Bài đã làm.';}
     else if(page==='student'&&studentSession===session)await openStudent();
   }catch(error){
     result.saveFailed=true;

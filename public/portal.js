@@ -69,7 +69,7 @@ function questionState(r,i,review){
   const q=r.questions[i],a=r.answers[i];
   if(!answered(q,a))return 'empty';
   if(review&&q.type==='essay')return 'pending';
-  if(review){const score=points(q,a,r.track);return score===1?'correct':score>0?'partial':'wrong';}
+  if(review){const score=resultPoints(r,i);return score===1?'correct':score>0?'partial':'wrong';}
   return q.type==='tf'&&a.filter(x=>typeof x==='boolean').length<4?'started':'done';
 }
 function questionMap(r,review=false){
@@ -85,7 +85,7 @@ function questionMap(r,review=false){
 }
 function inspectAnswer(r,i){
   const q=r?.questions[i];if(!q)return;
-  const answer=r.answers[i],display=a=>Array.isArray(a)?a.map(v=>v===true?'Đúng':v===false?'Sai':'—').join(' / '):a??'—';
+  const answer=r.answers[i],display=a=>Array.isArray(a)?a.map((v,j)=>'abcd'[j]+') '+(v===true?'Đúng':v===false?'Sai':'—')).join(' / '):a??'—';
   const state=stateLabels[questionState(r,i,true)][r.track==='sat'?1:0];
   popup('<h2>'+say('Câu ','Question ')+(i+1)+' / '+r.questions.length+'</h2><p>'+esc(state)+'</p><p>'+richText(q.q)+'</p>'+(/^data:image\/(?:png|jpeg|webp);base64,/.test(q.image||'')?'<img class="figure" src="'+esc(q.image)+'" alt="Hình câu hỏi">':'')+'<ol>'+[...(q.choices||[]),...(q.statements||[])].map(v=>'<li>'+richText(v)+'</li>').join('')+'</ol><p>'+say('Đã chọn','Your answer')+' · '+richText(display(answer))+'</p><p>'+say('Đáp án','Answer')+' · '+richText(display(q.answer))+'</p><p>'+richText(q.why)+'</p>');
 }
@@ -111,7 +111,7 @@ async function showStudentRecords(id,offset){
 function showAdminReview(index){
   if(!isAdmin)return;
   adminReview=adminRecords[index]?.result;if(!adminReview)return;
-  const r=adminReview,score=r.questions.reduce((s,q,i)=>s+points(q,r.answers[i],r.track),0);
+  const r=adminReview,score=r.questions.reduce((s,q,i)=>s+resultPoints(r,i),0);
   app.querySelector('#admin-detail').innerHTML='<h3>Chi tiết bài làm</h3><p>Điểm · '+(r.track==='vn'&&r.mode!=='quick'?vnScore(r).toFixed(2)+' / 10':Number(score.toFixed(2))+' / '+r.questions.length)+'</p><p>'+esc(accuracyText(r))+'</p>'+questionMap(r,true).replaceAll('data-go="inspect:','data-go="admin-inspect:');
 }
 async function wordQuestionBlocks(file){return v8WordBlocks(file);}

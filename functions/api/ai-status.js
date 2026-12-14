@@ -8,7 +8,7 @@ export async function onRequest({request,env}){
  const auth=await fetch(new URL('/rest/v1/rpc/studio_is_admin',config.url),{method:'POST',headers:{authorization:token,apikey:config.key,'content-type':'application/json'},body:'{}',signal:AbortSignal.timeout(8000)});
  if(!auth.ok||await auth.json()!==true)return reply(403,{error:'Không có quyền Admin.'});
  const configured=Object.fromEntries(aiKinds.map(k=>{try{return [k,{models:geminiModels(env,k)}];}catch(e){return [k,{error:e.message,models:[]}];}}));
- if(request.method==='GET')return reply(200,{version:'7.4',configured,keyReady:!!env.GEMINI_API_KEY?.trim()});
+ if(request.method==='GET')return reply(200,{version:'8.1',configured,keyReady:!!env.GEMINI_API_KEY?.trim()});
  if(request.method!=='POST')return reply(405,{error:'GET hoặc POST.'});
  if(!env.GEMINI_API_KEY?.trim())return reply(503,{error:'Thiếu GEMINI_API_KEY.'});
  const {kind,model,action}=await request.json();

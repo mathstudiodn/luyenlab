@@ -1,0 +1,24 @@
+{
+  "name": "tmath",
+  "version": "8.1.0",
+  "private": true,
+  "description": "TMath Cloudflare Pages",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:direct": "node scripts/build-direct.mjs",
+    "test": "node scripts/test.mjs",
+    "test:browser": "node tests/browser-v81.cjs",
+    "test:db": "node tests/v81-db.mjs"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "@supabase/supabase-js": "2.49.1",
+    "esbuild": "0.28.2",
+    "mathjax": "3.2.2",
+    "acorn": "8.15.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.3.15",
+    "playwright": "1.62.1"
+  }
+}

@@ -37,13 +37,13 @@ function quickPanel(){
 function beginQuick(questions){
   if(!questions.length||run&&!confirm(say('Thay bài đang làm bằng lượt luyện này?','Replace the current attempt?')))return;
   run={mode:'quick',track,language:questions.every(q=>q.language==='en')?'en':'vi',attemptId:crypto.randomUUID(),studentId:studentSession?.id??null,questions,index:0,answers:{},checked:{},eliminated:{},flags:{},notes:{},highlights:{}};
-  persist();exam();
+  persist();void v81Register(run);exam();
 }
 function quickQuestion(){
   const i=run.index,q=run.questions[i],a=run.answers[i],checked=run.checked[i];
   const controls=q.type==='mc'?choiceControls(q,i,a):q.type==='tf'?truthControls(q,i,a):shortControls(a);
-  const key=Array.isArray(q.answer)?q.answer.map(x=>x?'Đ':'S').join(' / '):q.answer;
-  draw('<section class="panel question"><p>'+say('Luyện nhanh','Quick practice')+' · '+(i+1)+' / '+run.questions.length+'</p><h2>'+esc(q.topic)+'</h2><p>'+richText(q.q)+'</p>'+(q.image?'<img class="figure" alt="Question diagram" src="'+esc(q.image)+'">':'')+(q.figure||'')+'<fieldset class="quick-controls" '+(checked?'disabled':'')+'>'+controls+'</fieldset><div role="status" id="quick-status">'+(checked?'<h3>'+ (points(q,a)===1?say('Chính xác','Correct'):say('Xem lại đáp án','Review the answer'))+'</h3><p>'+say('Đáp án','Answer')+' · '+richText(key)+'</p><p>'+richText(q.why)+'</p>':'')+'</div><div class="actions">'+(checked?btn(run.questions.every((_,j)=>run.checked[j])?say('Xem kết quả','View results'):say('Câu tiếp','Next'),'quick-next','primary'):btn(say('Kiểm tra đáp án','Check answer'),'quick-check','primary'))+btn(say('Tạm dừng','Exit to home'),'home')+'</div></section>'+questionMap(run));
+  const key=Array.isArray(q.answer)?q.answer.map((x,j)=>'abcd'[j]+') '+(x?'Đ':'S')).join(' · '):q.answer;
+  draw('<div class="exam-scroll"><section class="panel question"><p>'+say('Luyện nhanh','Quick practice')+' · '+(i+1)+' / '+run.questions.length+'</p><h2>'+esc(q.topic)+'</h2><p>'+richText(q.q)+'</p>'+questionFigure(q)+'<fieldset class="quick-controls" '+(checked?'disabled':'')+'>'+controls+'</fieldset><div role="status" id="quick-status">'+(checked?'<h3>'+ (points(q,a)===1?say('Chính xác','Correct'):say('Xem lại đáp án','Review the answer'))+'</h3><p>'+say('Đáp án','Answer')+' · '+richText(key)+'</p><p>'+richText(q.why)+'</p>':'')+'</div></section></div>'+examNavigation(run,i,0,run.questions.length,true));
   preview();
 }
 function checkQuick(){
@@ -59,7 +59,7 @@ function skillGroups(records){
     if(q.type==='essay')return;
     const id=q.catalog_id||r.track+' / '+q.topic;
     const g=map.get(id)||{id,label:leaves.get(id)?.name||q.topic,correct:0,total:0};
-    if(!answered(q,r.answers[i]))return;g.total++;if(points(q,r.answers[i],r.track)===1)g.correct++;map.set(id,g);
+    if(!answered(q,r.answers[i]))return;g.total++;if(resultPoints(r,i)===1)g.correct++;map.set(id,g);
   });
   return [...map.values()].sort((a,b)=>a.correct/a.total-b.correct/b.total||b.total-a.total);
 }
@@ -67,7 +67,7 @@ function progressTable(records){
   return '<table><thead><tr><th>'+say('Bài / skill','Skill')+'</th><th>'+say('Câu đạt trọn điểm','Fully correct')+'</th></tr></thead><tbody>'+skillGroups(records).map(g=>'<tr><td>'+esc(g.label)+'</td><td>'+g.correct+' / '+g.total+'</td></tr>').join('')+'</tbody></table>';
 }
 function resultPractice(r){
-  const missed=r.questions.filter((q,i)=>q.type!=='essay'&&points(q,r.answers[i],r.track)<1);
+  const missed=r.questions.filter((q,i)=>q.type!=='essay'&&resultPoints(r,i)<1);
   const weak=skillGroups([r]).find(g=>g.correct<g.total&&catalogLeaves().some(l=>l.id===g.id));
   return '<section class="panel"><h2>'+say('Luyện tiếp','Practice next')+'</h2>'+progressTable([r])+'<div class="actions">'+(missed.length?btn(say('Làm lại câu chưa trọn điểm','Retry missed questions')+' ('+missed.length+')','quick-retry'):'')+(weak?btn(say('Luyện thêm','Practice')+' · '+esc(weak.label),'quick-skill:'+esc(weak.id)):'')+'</div><p id="review-notice" role="status"></p></section>';
 }
@@ -76,13 +76,13 @@ async function startSkill(id,count,status,chapter=null){
   if(busy)return;
   busy=true;
   try{
-    await loadBank();
+    await loadBank({summary:true,route});
     if(page!==context||track!==route||!status.isConnected)return;
     const leaves=new Map(catalogLeaves().map(l=>[l.id,l]));
-    if(v8English)await v8LoadTranslations();
+    if(v8English)await v8LoadTranslations(true);
     const pool=(v8English?v8TranslatedPool(liveQuestions()):liveQuestions()).filter(q=>q.track===track&&(!chapter||quickChapter(q,leaves.get(q.catalog_id))===chapter)&&(id?q.catalog_id===id:!!chapter));
     if(!pool.length){status.textContent=say('Bài này chưa có câu đang dùng. Hãy chọn bài khác.','No published questions for this skill yet. Choose another skill.');return;}
-    beginQuick(pick(pool,count));
+    const qs=await v81Hydrate(pick(pool,count));if(page===context&&track===route&&status.isConnected)beginQuick(qs);
   }catch{if(status.isConnected)status.textContent=say('Không tải được câu hỏi. Hãy thử lại.','Could not load questions. Please retry.');}
   finally{busy=false;}
 }

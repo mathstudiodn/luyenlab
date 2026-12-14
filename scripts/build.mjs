@@ -1,6 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, writeFileSync, rmSync, readdirSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { createHash } from 'node:crypto';
+import { transformSync } from 'esbuild';
+import { parse } from 'acorn';
 
 // Use the same public Supabase project for the browser and the admin RPC.
 const context={window:{}};
@@ -21,3 +24,36 @@ writeFileSync('server-config/supabase-public.mjs','export default '+config+';\n'
 mkdirSync('dist/vendor/tikzjax',{recursive:true});
 execFileSync('tar',['-xzf','scripts/tikzjax-1.6.0.tgz','-C','dist/vendor/tikzjax','--strip-components=2','package/dist']);
 execFileSync('tar',['-xzf','scripts/tikzjax-1.6.0.tgz','-C','dist/vendor/tikzjax','--strip-components=1','package/LICENSE','package/README.md']);
+
+// Maintain classic global scope across the two bundles. Do not mangle shared identifiers.
+const adminFiles=['imports.js','tikz.js','bank-notes.js','import-review.js','recognition.js','vendor/jszip.min.js','ocr.js','classification.js'];
+const coreFiles=['catalog-seed.js','question-bank.js','short-keys.js','students.js','tables.js','media.js','learning.js','portal.js','presentation.js','sat-tools.js','workspaces.js','analytics-v61.js','v7.js','v73.js','v8.js','app.js'];
+const hash=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,16);
+mkdirSync('dist/assets',{recursive:true});
+function asset(name,extension,contents){const filename=name+'.'+hash(contents)+'.'+extension;writeFileSync('dist/assets/'+filename,contents);return '/assets/'+filename;}
+// Separate declarations without changing source-file tests or global names.
+const sourceApp=readFileSync('public/app.js','utf8'),sourceImports=readFileSync('public/imports.js','utf8');
+function partition(source,names){const nodes=parse(source,{ecmaVersion:'latest',sourceType:'script'}).body.filter(n=>n.type==='FunctionDeclaration'&&names.includes(n.id.name));if(nodes.length!==names.length)throw Error('Bundle partition names changed');let rest=source;for(const n of [...nodes].reverse())rest=rest.slice(0,n.start)+rest.slice(n.end);return {rest,selected:nodes.map(n=>source.slice(n.start,n.end)).join('\n;\n')};}
+const appParts=partition(sourceApp,['writeCatalog','catalogAdmin','importChapterKey','importChapterOptions','importSkills','texAdmin','adminImport','deleteCatalog','matchesBankFilters','bankSelectionStatus','renderSavedBank','openQuestionEditor','deleteBankQuestions','questionEditor','updateAnswerFields','editorAnswers','fields','adminWorkspace']);
+const importParts=partition(sourceImports,['formatQuestionMath']);
+function bundle(name,files){const source=files.map(file=>file==='app.js'?appParts.rest:file==='imports.js'?importParts.rest:readFileSync('public/'+file,'utf8')).join('\n;\n')+'\n;'+(name==='admin'?appParts.selected:importParts.selected);return asset(name,'js',transformSync(source,{loader:'js',target:'es2022',minifyWhitespace:true,minifySyntax:true,minifyIdentifiers:false,legalComments:'inline'}).code);}
+const admin=bundle('admin',adminFiles),core=bundle('student',coreFiles);
+const css=asset('tmath','css',transformSync(readFileSync('public/style.css','utf8')+'\n'+readFileSync('public/layout-v81.css','utf8'),{loader:'css',minify:true}).code);
+const icon=asset('tmath','svg',readFileSync('public/tmath.svg')),reference=asset('sat-reference','png',readFileSync('public/sat-reference.png'));
+const mathConfig=asset('mathjax-config','js',readFileSync('public/mathjax-config.js'));
+mkdirSync('dist/vendor/supabase-2.49.1',{recursive:true});
+cpSync('node_modules/@supabase/supabase-js/dist/umd','dist/vendor/supabase-2.49.1',{recursive:true});
+mkdirSync('dist/vendor/mathjax-3.2.2',{recursive:true});
+cpSync('node_modules/mathjax/es5','dist/vendor/mathjax-3.2.2',{recursive:true});
+for(const [src,dest] of [['node_modules/@supabase/supabase-js/LICENSE','dist/vendor/supabase-2.49.1/LICENSE'],['node_modules/mathjax/LICENSE','dist/vendor/mathjax-3.2.2/LICENSE']])try{cpSync(src,dest);}catch{}
+writeFileSync('dist/config.js','window.STUDIO_CONFIG='+config+';window.TMATH_ADMIN_ASSET='+JSON.stringify(admin)+';\n');
+let html=readFileSync('public/index.html','utf8').replace(/<script\b[^>]*><\/script>/g,'').replace(/href="style.css[^"]*"/,'href="'+css+'"').replaceAll('/tmath.svg?v=tmath8',icon).replace('/sat-reference.png',reference).replace('content="#2563eb"','content="#172b4d"').replace('<title>TMath</title>','<title>TMath</title><meta name="description" content="TMath – luyện tập, thi thử và học Toán thích ứng.">');
+html=html.replace('<body>','<script src="'+mathConfig+'"></script><script defer src="/config.js"></script><script defer src="/vendor/supabase-2.49.1/supabase.js"></script><script defer src="'+core+'"></script><script defer src="/vendor/mathjax-3.2.2/tex-chtml.js"></script><body>');
+writeFileSync('dist/index.html',html);
+// Do not publish unbundled JavaScript and CSS alongside optimized assets.
+for(const file of readdirSync('public'))if(/\.(?:js|css)$/.test(file)&&file!=='config.js')rmSync('dist/'+file);
+const origin=new URL(url).origin;
+const csp="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://www.desmos.com https://desmos.com 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://www.desmos.com https://desmos.com; img-src 'self' data: blob: "+origin+" https://www.desmos.com https://desmos.com; font-src 'self' data: https://www.desmos.com https://desmos.com; connect-src 'self' "+origin+" "+origin.replace('https:','wss:')+" https://www.desmos.com https://desmos.com; worker-src 'self' blob:; frame-src https://www.desmos.com https://desmos.com";
+const headers='/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Strict-Transport-Security: max-age=31536000\n  Content-Security-Policy: '+csp+'\n  Cache-Control: no-cache, must-revalidate\n'+['/assets/*','/vendor/mathjax-3.2.2/*','/vendor/supabase-2.49.1/*'].map(path=>path+'\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n').join('');
+writeFileSync('dist/_headers',headers);
+console.log('TMath 8.1:',core,admin,css);

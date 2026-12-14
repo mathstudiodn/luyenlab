@@ -103,7 +103,7 @@ async function storeMedia(record){
 }
 function fullPreview(q){
   const values=q.type==='mc'?q.choices:q.type==='tf'?q.statements:[];
-  const choices=values.map((x,i)=>'<li><b>'+('ABCD'[i])+'.</b> '+richText(x||'Chưa nhập')+'</li>').join('');
+  const choices=values.map((x,i)=>'<li><b>'+(q.type==='tf'?'abcd'[i]+')':'ABCD'[i]+'.')+'</b> '+richText(x||'Chưa nhập')+'</li>').join('');
   let key=q.answer??'';
   if(q.type==='mc'){const i=q.choices.indexOf(key);key=key&&i>=0?'ABCD'[i]+'. '+key:'';}
   if(q.type==='tf')key=key.map((v,i)=>'abcd'[i]+') '+(v===true?'Đúng':v===false?'Sai':'Chưa chọn')).join(' · ');
