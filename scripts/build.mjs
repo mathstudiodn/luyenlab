@@ -38,7 +38,7 @@ const appParts=partition(sourceApp,['writeCatalog','catalogAdmin','importChapter
 const importParts=partition(sourceImports,['formatQuestionMath']);
 function bundle(name,files){const source=files.map(file=>file==='app.js'?appParts.rest:file==='imports.js'?importParts.rest:readFileSync('public/'+file,'utf8')).join('\n;\n')+'\n;'+(name==='admin'?appParts.selected:importParts.selected);return asset(name,'js',transformSync(source,{loader:'js',target:'es2022',minifyWhitespace:true,minifySyntax:true,minifyIdentifiers:false,legalComments:'inline'}).code);}
 const admin=bundle('admin',adminFiles),core=bundle('student',coreFiles);
-const css=asset('tmath','css',transformSync(readFileSync('public/style.css','utf8')+'\n'+readFileSync('public/layout-v81.css','utf8')+'\n'+readFileSync('public/layout-v82.css','utf8'),{loader:'css',minify:true}).code);
+const css=asset('tmath','css',transformSync(readFileSync('public/style.css','utf8')+'\n'+readFileSync('public/layout-v81.css','utf8')+'\n'+readFileSync('public/layout-v82.css','utf8')+'\n'+readFileSync('public/layout-v83.css','utf8'),{loader:'css',minify:true}).code);
 const icon=asset('tmath','svg',readFileSync('public/tmath.svg')),reference=asset('sat-reference','png',readFileSync('public/sat-reference.png'));
 const mathConfig=asset('mathjax-config','js',readFileSync('public/mathjax-config.js'));
 mkdirSync('dist/vendor/supabase-2.49.1',{recursive:true});
@@ -49,11 +49,21 @@ for(const [src,dest] of [['node_modules/@supabase/supabase-js/LICENSE','dist/ven
 writeFileSync('dist/config.js','window.STUDIO_CONFIG='+config+';window.TMATH_ADMIN_ASSET='+JSON.stringify(admin)+';\n');
 let html=readFileSync('public/index.html','utf8').replace(/<script\b[^>]*><\/script>/g,'').replace(/href="style.css[^"]*"/,'href="'+css+'"').replaceAll('/tmath.svg?v=tmath8',icon).replace('/sat-reference.png',reference).replace('content="#2563eb"','content="#172b4d"').replace('<title>TMath</title>','<title>TMath</title><meta name="description" content="TMath – luyện tập, thi thử và học Toán thích ứng.">');
 html=html.replace('<body>','<script src="'+mathConfig+'"></script><script defer src="/config.js"></script><script defer src="/vendor/supabase-2.49.1/supabase.js"></script><script defer src="'+core+'"></script><script defer src="/vendor/mathjax-3.2.2/tex-chtml.js"></script><body>');
+const buildId=hash(core+admin+css+html+config+['calculator.js','calculator.css','index.html'].map(f=>readFileSync('public/calculator/'+f,'utf8')).join(''));
+html=html.replace('V8.3 · source','V8.3 · '+buildId).replace('<meta name="theme-color"','<meta name="tmath-build" content="8.3.0 '+buildId+'"><meta name="theme-color"');
 writeFileSync('dist/index.html',html);
+writeFileSync('dist/version.json',JSON.stringify({version:'8.3.0',build:buildId,student:core,admin,css},null,2)+'\n');
 // Do not publish unbundled JavaScript and CSS alongside optimized assets.
 for(const file of readdirSync('public'))if(/\.(?:js|css)$/.test(file)&&file!=='config.js')rmSync('dist/'+file);
 const origin=new URL(url).origin;
-const csp="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://www.desmos.com https://desmos.com 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://www.desmos.com https://desmos.com; img-src 'self' data: blob: "+origin+" https://www.desmos.com https://desmos.com; font-src 'self' data: https://www.desmos.com https://desmos.com; connect-src 'self' "+origin+" "+origin.replace('https:','wss:')+" https://www.desmos.com https://desmos.com; worker-src 'self' blob:; frame-src https://www.desmos.com https://desmos.com";
-const headers='/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Strict-Transport-Security: max-age=31536000\n  Content-Security-Policy: '+csp+'\n  Cache-Control: no-cache, must-revalidate\n'+['/assets/*','/vendor/mathjax-3.2.2/*','/vendor/supabase-2.49.1/*'].map(path=>path+'\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n').join('');
+// Desmos is allowed to evaluate strings ONLY in the opaque-origin calculator frame.
+const csp="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: "+origin+"; font-src 'self' data:; connect-src 'self' "+origin+" "+origin.replace('https:','wss:')+"; worker-src 'self' blob:; frame-src 'self'";
+// Hash the small frame bootstrap to avoid relying on same-origin script resolution
+// in a sandboxed, opaque-origin document.
+const calcBootstrap=readFileSync('public/calculator/calculator.js','utf8');
+const calcHash=createHash('sha256').update(calcBootstrap).digest('base64');
+writeFileSync('dist/calculator/index.html',readFileSync('public/calculator/index.html','utf8').replace('<link rel="stylesheet" href="/calculator/calculator.css">','<style>'+readFileSync('public/calculator/calculator.css','utf8')+'</style>').replace('<script defer src="/calculator/calculator.js"></script>','').replace('</body>','<script>'+calcBootstrap+'</script></body>'));
+const calcCsp="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'self'; sandbox allow-scripts; script-src 'sha256-" + calcHash + "' https://www.desmos.com https://desmos.com 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://www.desmos.com https://desmos.com; img-src 'self' data: blob: https://www.desmos.com https://desmos.com; font-src 'self' data: https://www.desmos.com https://desmos.com; connect-src https://www.desmos.com https://desmos.com; worker-src blob:; frame-src 'none'";
+const headers='/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Strict-Transport-Security: max-age=31536000\n  Content-Security-Policy: '+csp+'\n  Cache-Control: no-cache, must-revalidate\n'+['/assets/*','/vendor/mathjax-3.2.2/*','/vendor/supabase-2.49.1/*'].map(path=>path+'\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n').join('')+['/calculator','/calculator/','/calculator/index.html'].map(path=>path+'\n  ! Content-Security-Policy\n  Content-Security-Policy: '+calcCsp+'\n  ! X-Frame-Options\n  X-Frame-Options: SAMEORIGIN\n').join('');
 writeFileSync('dist/_headers',headers);
-console.log('TMath 8.2:',core,admin,css);
+console.log('TMath 8.3:',buildId,core,admin,css);

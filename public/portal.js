@@ -70,7 +70,7 @@ function questionState(r,i,review){
   if(!answered(q,a))return 'empty';
   if(review&&q.type==='essay')return 'pending';
   if(review){const score=resultPoints(r,i);return score===1?'correct':score>0?'partial':'wrong';}
-  return q.type==='tf'&&a.filter(x=>typeof x==='boolean').length<4?'started':'done';
+  return answerComplete(q,a,r.track)?'done':'started';
 }
 function questionMap(r,review=false){
   const moduleOnly=!review&&r.track==='sat'&&r.mode!=='quick';

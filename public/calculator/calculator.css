@@ -1,0 +1,1 @@
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:white;color:#172b4d;font:14px Arial,sans-serif}#calculator{width:100%;height:100%;min-height:0}#status{position:absolute;top:12px;left:12px;right:12px;background:#fff;margin:0;padding:10px;pointer-events:none;border:1px solid #d5deea;border-radius:8px}#status[hidden]{display:none}

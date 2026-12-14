@@ -1,4 +1,10 @@
-# TMath V8.2 — triển khai hiện tại
+# TMath V8.3 — triển khai hiện tại
+
+**Đọc [NANG-CAP-V83.md](NANG-CAP-V83.md) trước khi cập nhật.** Giữ dự án Supabase cũ; sau sao lưu, chạy migration bổ sung `supabase/v83.sql` nếu đã chạy V7.3 và V8.1. Build `npm ci --include=dev && npm run build`, output `dist`. Kiểm tra `/version.json` trên Preview và tên miền riêng. Không chạy lại seed, không đổi cấu hình AI.
+
+---
+
+# TMath V8.2 — tài liệu lịch sử
 
 **Đang dùng V8.1? Đọc [NANG-CAP-V82.md](NANG-CAP-V82.md).** Không cần SQL mới nếu migration V8.1 đã chạy thành công.
 

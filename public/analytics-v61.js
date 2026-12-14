@@ -18,7 +18,7 @@ function scopeEvidence(records,scope,leaves=catalogLeaves()){
      const a=r.answers?.[i];let correct=false;
      try{correct=(typeof resultPoints==='function'?resultPoints(r,i):points(q,a,scope==='sat'?'sat':'vn'))===1;}catch{}
      const leaf=leaves.find(l=>l.id===q.catalog_id&&questionScope(l,{},[])===scope.replace(/^en/,'vn'));
-     samples.push({q,a,correct,attempted:q.type==='tf'?Array.isArray(a)&&a.some(v=>typeof v==='boolean'):a!==undefined&&a!==null&&String(a).trim()!=='',topic:leaf?.topic||q.topic||'Chưa phân loại',skill:leaf?.name||'Chưa xác định bài / Skill',skillId:leaf?.id||null});
+     samples.push({q,a,correct,attempted:typeof answerPresence==='function'?answerPresence(q,a):(q.type==='tf'?Array.isArray(a)&&a.some(v=>typeof v==='boolean'):a!==undefined&&a!==null&&String(a).trim()!==''),topic:leaf?.topic||q.topic||'Chưa phân loại',skill:leaf?.name||'Chưa xác định bài / Skill',skillId:leaf?.id||null});
    });
    if(samples.length)result.push({samples,date:r.date||null});
  }
@@ -70,5 +70,5 @@ function orgBeginScoped(qs,previous){beginQuick(qs);if(run?.questions!==qs)track
 
 function mistakePage(rows,size,page){const n=size==='all'?Math.max(1,rows.length):[10,20,50].includes(Number(size))?Number(size):10;const pages=Math.max(1,Math.ceil(rows.length/n));page=Math.max(1,Math.min(pages,Number(page)||1));const start=(page-1)*n;return {page,pages,start,rows:rows.slice(start,start+n)};}
 document.addEventListener('change',e=>{if(!e.target.matches('[data-mistake-size]'))return;let host=e.target.parentElement;while(host&&!analyticsData.has(host))host=host.parentElement;if(!host)return;const d=analyticsData.get(host);scopedProfile(host,d.records,d.scope,d.mode,e.target.value,1);});
-function resultAccuracy(r){let done=0,correct=0;for(const [i,q] of r.questions.entries()){if(q.type==='essay')continue;const a=r.answers?.[i];if(q.type==='tf'?Array.isArray(a)&&a.some(v=>typeof v==='boolean'):a!==undefined&&a!==null&&String(a).trim()!==''){done++;if((typeof resultPoints==='function'?resultPoints(r,i):points(q,a,r.track))===1)correct++;}}return {done,correct,total:r.questions.length,ratio:done?Math.round(correct/done*100):null};}
+function resultAccuracy(r){let done=0,correct=0;for(const [i,q] of r.questions.entries()){if(q.type==='essay')continue;const a=r.answers?.[i];if(typeof answerPresence==='function'?answerPresence(q,a):(q.type==='tf'?Array.isArray(a)&&a.some(v=>typeof v==='boolean'):a!==undefined&&a!==null&&String(a).trim()!=='')){done++;if((typeof resultPoints==='function'?resultPoints(r,i):points(q,a,r.track))===1)correct++;}}return {done,correct,total:r.questions.length,ratio:done?Math.round(correct/done*100):null};}
 function accuracyText(r){const a=resultAccuracy(r);return a.correct+'/'+a.done+' câu đúng'+(a.done?' ('+a.ratio+'%)':' · chưa trả lời')+' · Tổng '+a.total+' câu';}

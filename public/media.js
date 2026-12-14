@@ -137,8 +137,24 @@ document.addEventListener('paste',async event=>{
   catch(error){field.form.querySelector('#form-feedback').textContent=error.message;}
 });
 
-const zoomSelector='img.inline-math-image,img.figure,.figure svg';
-function zoomImage(el){let d=document.querySelector('#image-zoom');if(!d){d=document.createElement('dialog');d.id='image-zoom';d.innerHTML='<form method="dialog"><button>Đóng</button></form><div class="zoom-scroll"></div><div class="actions"><button data-zoom-minus>−</button><button data-zoom-plus>+</button></div>';document.body.append(d);}const clone=el.cloneNode(true);clone.removeAttribute('id');const host=d.querySelector('.zoom-scroll');host.replaceChildren(clone);let scale=1;const width=Math.min(Math.max(el.getBoundingClientRect().width,280),innerWidth*.85);function resize(){clone.style.width=width*scale+'px';clone.style.maxWidth='none';clone.style.height='auto';}resize();d.querySelector('[data-zoom-minus]').onclick=()=>{scale=Math.max(.5,scale-.5);resize();};d.querySelector('[data-zoom-plus]').onclick=()=>{scale=Math.min(5,scale+.5);resize();};d.showModal();}
+const zoomSelector='img.inline-math-image,img.figure,.figure svg,.question-content .question-table-scroll';
+function zoomImage(el){
+ let d=document.querySelector('#image-zoom');
+ if(!d){d=document.createElement('dialog');d.id='image-zoom';d.setAttribute('aria-label','Phóng to hình / bảng');d.innerHTML='<form method="dialog"><button>Đóng</button></form><div class="zoom-scroll"></div><div class="actions"><button type="button" data-zoom-minus aria-label="Thu nhỏ">−</button><output data-zoom-value>100%</output><button type="button" data-zoom-plus aria-label="Phóng to">+</button><button type="button" data-zoom-reset>Vừa khung</button></div>';document.body.append(d);}
+ const clone=el.cloneNode(true);clone.removeAttribute('id');clone.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));clone.removeAttribute('tabindex');
+ const host=d.querySelector('.zoom-scroll'),isTable=el.matches('.question-table-scroll');
+ host.replaceChildren(clone);let scale=1;
+ const width=Math.min(Math.max(el.getBoundingClientRect().width,280),innerWidth*.83),table=clone.querySelector('table');
+ function resize(){
+  if(isTable){clone.style.width='max-content';if(table)table.style.zoom=String(scale);}
+  else{clone.style.width=width*scale+'px';clone.style.maxWidth='none';clone.style.height='auto';}
+  d.querySelector('[data-zoom-value]').textContent=Math.round(scale*100)+'%';
+ }
+ d.querySelector('[data-zoom-minus]').onclick=()=>{scale=Math.max(.5,scale-.25);resize();};
+ d.querySelector('[data-zoom-plus]').onclick=()=>{scale=Math.min(5,scale+.25);resize();};
+ d.querySelector('[data-zoom-reset]').onclick=()=>{scale=1;resize();host.scrollLeft=0;host.scrollTop=0;};
+ resize();d.showModal();
+}
 document.addEventListener('click',e=>{const el=e.target.closest(zoomSelector);if(el&&!el.closest('#image-zoom'))zoomImage(el);});
 document.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)&&e.target.matches(zoomSelector)&&!e.target.closest('#image-zoom')){e.preventDefault();zoomImage(e.target);}});
-new MutationObserver(()=>document.querySelectorAll(zoomSelector).forEach(el=>{if(!el.closest('#image-zoom')&&!el.hasAttribute('tabindex')){el.tabIndex=0;el.setAttribute('aria-label','Phóng to hình minh họa');}})).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(()=>document.querySelectorAll(zoomSelector).forEach(el=>{if(!el.closest('#image-zoom')&&!el.hasAttribute('tabindex')){el.tabIndex=0;el.setAttribute('aria-label',el.matches('.question-table-scroll')?'Phóng to bảng':'Phóng to hình minh họa');}})).observe(document.body,{childList:true,subtree:true});

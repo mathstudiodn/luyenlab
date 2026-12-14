@@ -41,7 +41,7 @@ function v81Register(r){
  if(!r?.studentId||studentSession?.id!==r.studentId||!navigator.onLine||!r.questions.every(q=>q.id&&Number.isInteger(q.version)))return Promise.resolve(false);
  if(v81Registration.has(r.attemptId))return v81Registration.get(r.attemptId);
  const items=[...r.questions,...(r.second||[]).flat()].map(q=>({id:q.id,version:q.version,language:q.language||'vi',tf_rule:q.tf_rule||'ladder',choices:q.choices||[]}));
- const pending=studentRpc('studio_v81_begin',{p_token:studentSession.token,p_attempt:r.attemptId,p_items:items}).catch(()=>false);
+ const pending=studentRpc('studio_v81_begin',{p_token:studentSession.token,p_attempt:r.attemptId,p_items:items}).catch(()=>false).then(ok=>{if(!ok)v81Registration.delete(r.attemptId);return ok;});
  v81Registration.set(r.attemptId,pending);return pending;
 }
 async function persistStudentResult(result){
@@ -51,7 +51,7 @@ async function persistStudentResult(result){
   if(!navigator.onLine){if(status)status.textContent='Đã lưu bản nộp trên thiết bị; sẽ đồng bộ khi có mạng.';return;}
   if(status)status.textContent='Đang lưu kết quả…';
   try{
-    if(v81Registration.has(result.attemptId))await v81Registration.get(result.attemptId);
+    await v81Register(result);
     const official=await studentRpc('studio_v81_save_result',{p_token:session.token,p_attempt:result.attemptId,p_result:{
       
       language:result.language??'vi',vnFormat:result.vnFormat??null,graduationChapter:result.graduationChapter??null,mode:result.mode??'exam',assignmentId:result.assignmentId??null,track:result.track,questions:result.questions,answers:result.answers

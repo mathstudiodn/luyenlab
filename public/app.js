@@ -176,7 +176,7 @@ async function v81Hydrate(rows){
   const enIds=rows.filter(q=>q.language==='en').map(q=>q.id);
   let translations=new Map();
   if(enIds.length){const {data,error}=await db.from('studio_v7_translations').select('question_id,source_version,content').in('question_id',enIds);if(error)throw error;translations=new Map(data.map(t=>[t.question_id,t]));}
-  return rows.map(q=>{if(!q.id)return q;const row=byId.get(q.id);if(!row||row.version!==q.version)throw Error('Ngân hàng vừa thay đổi. Vui lòng tạo lại lượt luyện.');if(q.language==='en'){const t=translations.get(q.id);if(!t||t.source_version!==row.version)throw Error('Bản dịch đã thay đổi.');return {...row,...t.content,language:'en'};}return row;});
+  return rows.map(q=>{if(!q.id)return q;const row=byId.get(q.id);if(!row||row.version!==q.version||['track','grade','topic','catalog_id','type','difficulty'].some(k=>(row[k]??null)!==(q[k]??null))||scopeMetadataIssue(row,catalogLeaves()))throw Error('Ngân hàng hoặc danh mục vừa thay đổi. Vui lòng tạo lại lượt luyện.');if(q.language==='en'){const t=translations.get(q.id);if(!t||t.source_version!==row.version)throw Error('Bản dịch đã thay đổi.');return {...row,...t.content,language:'en'};}return row;});
 }
 async function adminStatus(){
   if(!db)return false;
@@ -306,7 +306,7 @@ async function start(){
   notice.textContent=say('Đang tải ngân hàng câu hỏi…','Loading question bank…');
   try{if(!await verifyExam())return;await loadBank({summary:true,route:track});}catch{notice.textContent=say('Không tải được ngân hàng. Hãy thử lại.','Could not load the question bank. Try again.');return;}finally{busy=false;}
   if(session!==studentSession||page!=='setup'||track!==settings.track||grade!==settings.grade||duration!==settings.duration||domain!==settings.domain||selectedClass!==settings.selectedClass||selectedSkill!==settings.selectedSkill||graduationChapter!==settings.graduationChapter)return;
-  let examBank=bank;if(english&&!sat()){try{await v8LoadTranslations(true);examBank=v8TranslatedPool(bank);}catch(e){notice.textContent='Không tải được bản dịch: '+e.message;return;}}
+  let examBank=scopeEligibleBank(bank);if(english&&!sat()){try{await v8LoadTranslations(true);examBank=v8TranslatedPool(scopeEligibleBank(bank));}catch(e){notice.textContent='Không tải được bản dịch: '+e.message;return;}}
   if(session!==studentSession||page!=='setup'||duration!==settings.duration||graduationChapter!==settings.graduationChapter)return;
   const used=new Set();
   const leaves=catalogLeaves();
@@ -322,7 +322,7 @@ async function start(){
   }));
   let second=sat()&&questions?[satModule(2,false,domain,questions,selectedSkill),satModule(2,true,domain,questions,selectedSkill)]:null;
   if(!questions||questions.some(q=>!q)||(sat()&&(!second||second.some(module=>!module)))){
-    notice.textContent=(english?'Không đủ câu có bản dịch đã duyệt trong phạm vi. ':'' )+((!sat()&&duration===190?graduationShortage(bank):shortage(chosen,allSelected))||say('Ngân hàng chưa đủ câu theo loại và chương đã chọn. Chọn thêm chương hoặc thử cấu hình ngắn hơn.','The bank does not have enough questions of each type for this scope. Try a different scope or ask the administrator to add questions.'));
+    notice.textContent=(english?'Không đủ câu có bản dịch đã duyệt trong phạm vi. ':'' )+((!sat()&&duration===190?graduationShortage(scopeEligibleBank(bank)):shortage(chosen,allSelected))||say('Ngân hàng chưa đủ câu theo loại và chương đã chọn. Chọn thêm chương hoặc thử cấu hình ngắn hơn.','The bank does not have enough questions of each type for this scope. Try a different scope or ask the administrator to add questions.'));
     return;
   }
   try{questions=await v81Hydrate(questions);if(second)second=await Promise.all(second.map(v81Hydrate));}catch(e){notice.textContent=e.message;return;}
@@ -342,17 +342,18 @@ function graduationScopeText(scope){return scope?'Phạm vi: toàn bộ lớp 10
 let v81SaveError=false;
 function v81DraftStatus(){return v81SaveError?'Không lưu được trên thiết bị':!navigator.onLine?'Đã lưu trên thiết bị · offline':'Đã lưu trên thiết bị';}
 function persist(){try{save('studio-run',run);v81SaveError=false;}catch{v81SaveError=true;}const status=document.querySelector('#exam-save-status');if(status)status.textContent=v81DraftStatus();} 
-window.addEventListener('online',()=>{if(run)persist();});window.addEventListener('offline',()=>{if(run)persist();});
+window.addEventListener('online',()=>{if(run){persist();void v81Register(run);}});window.addEventListener('offline',()=>{if(run)persist();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&run)persist();});
 window.addEventListener('pagehide',()=>{if(run)persist();});
-function answered(q,a){return q.type==='tf'?Array.isArray(a)&&a.some(v=>typeof v==='boolean'):a!==undefined&&a!=='';}
+function answered(q,a){return answerPresence(q,a);}
 function numeric(value){const v=String(value).trim().replace(',','.');if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:\/[+-]?(?:\d+(?:\.\d*)?|\.\d+))?$/.test(v))return NaN;const [p,d=1]=v.split('/');return Number(p)/Number(d);}
-function points(q,a,route=track){if(q.type==='essay'||!answered(q,a))return 0;if(q.type==='tf')return tfCredit(q.answer.filter((v,i)=>v===a[i]).length,q.tf_rule);if(q.type==='short'&&route==='sat')return String(q.answer).split(';').some(key=>satMatches(a,key))?1:0;if(q.type==='short')return !String(q.answer).includes(';')&&Number.isFinite(numeric(a))&&Math.abs(numeric(a)-numeric(q.answer))<1e-8?1:0;return a===q.answer?1:0;}
+function points(q,a,route=q.track||track){if(q.type==='essay'||!answered(q,a))return 0;if(q.type==='tf')return tfCredit(q.answer.filter((v,i)=>v===a[i]).length,q.tf_rule);if(q.type==='short'&&route==='sat')return String(q.answer).split(';').some(key=>satMatches(a,key))?1:0;if(q.type==='short')return !!vnResponse(a)&&!String(q.answer).includes(';')&&Number.isFinite(numeric(a))&&Math.abs(numeric(a)-numeric(q.answer))<1e-8?1:0;return a===q.answer?1:0;}
 function resultPoints(r,i){const verified=r.verification==='server_snapshot'||r.verification==='server_current_version';return verified&&Number.isFinite(r.scores?.[i])?r.scores[i]:points(r.questions[i],r.answers?.[i],r.track);}
 function verificationText(r){return r.verification==='server_snapshot'?'Đã chấm theo bản lưu trên máy chủ':r.verification==='server_current_version'?'Đã chấm theo phiên bản ngân hàng khi nộp':r.studentId||r.verification?'Kết quả cũ hoặc chưa được máy chủ xác thực':'Kết quả luyện tập trên thiết bị';}
 const part=q=>q.type==='mc'?'I':q.type==='tf'?'II':q.type==='essay'?'IV':'III';
 function satResponse(value){
-  const text=String(value??'').trim();
+  if(typeof value!=='string')return null;
+  const text=value;
   const limit=text.startsWith('-')?6:5;
   if(text.length>limit||! /^-?(?:\d+(?:\.\d+)?|\.\d+|\d+\/\d+)$/.test(text))return null;
   const number=numeric(text);
@@ -392,7 +393,8 @@ function truthControls(q,i,answer){
 }
 function shortControls(answer){
   if(!sat()){
-    const chars=String(Array.isArray(answer)?answer.join(''):answer??'').replace(/[−–]/g,'-').replace(/\./g,',').replace(/[^0-9,-]/g,'').slice(0,4);
+    const legacy=String(Array.isArray(answer)?answer.join(''):answer??'').replace(/\s/g,'').replace(/[−–]/g,'-').replace(/\./g,',');
+    const chars=vnPrefix(legacy)?legacy:'';
     if(answer!=null&&String(answer)!==chars&&run&&!run.checked?.[run.index]){run.answers[run.index]=chars;persist();}
     return '<fieldset class="short-grid"><legend>Đáp số</legend><div>'+Array.from({length:4},(_,i)=>`<input data-short-cell="${i}" maxlength="1" inputmode="text" autocomplete="off" spellcheck="false" aria-label="Ô ${i+1}" value="${esc(chars[i]??'')}" ${i>chars.length?'disabled':''}>`).join('')+'</div><p class="muted">Điền từ trái sang phải. Dấu trừ và dấu phẩy mỗi dấu chiếm một ô.</p></fieldset>';
   }
@@ -406,7 +408,9 @@ function shortControls(answer){
 }
 function writeShortCells(){
   const cells=[...app.querySelectorAll('[data-short-cell]')];
-  const text=cells.map(cell=>cell.value).join('');
+  const previous=String(run.answers[run.index]??'');
+  let text=cells.map(cell=>cell.value).join('');
+  if(!vnPrefix(text))text=vnPrefix(previous)?previous:'';
   // A deleted character shifts the remaining digits left; no interior blank can be saved.
   cells.forEach((cell,i)=>{cell.value=text[i]??'';cell.disabled=i>text.length;});
   run.answers[run.index]=text;
@@ -424,11 +428,11 @@ function exam(){page='exam';track=run.track;if(run.mode==='quick'){quickQuestion
 if(q.type==='mc')controls=choiceControls(q,i,a);
 if(q.type==='tf')controls=truthControls(q,i,a);
 if(q.type==='short')controls=shortControls(a);if(q.type==='essay')controls='<label>Lời giải (LaTeX)<textarea id="self-essay" rows="8">'+esc(a||'')+'</textarea></label><div id="self-essay-preview"></div><button type="button" data-self-preview>Xem công thức</button>';
-draw('<div class="toolbar"><strong>'+say('Phần '+part(q),'Module '+run.module)+'</strong><span id="timer" role="timer"></span>'+btn(run.hidden?say('Hiện giờ','Show timer'):say('Ẩn giờ','Hide timer'),'clock')+btn(say('Tạm dừng','Exit'),'home')+(sat()?btn('Note','note')+btn('Highlight','highlight')+btn('Line reader','reader'):'')+'<span id="warning" aria-live="polite"></span></div><div class="exam-scroll">'+(sat()?'':'<div class="actions exam-sections">'+[...new Set(run.questions.map(part))].map(p=>btn('Phần '+p,'jump:'+run.questions.findIndex(x=>part(x)===p))).join('')+'</div>')+'<section class="panel question"><div class="actions"><strong>'+say('Câu '+(i+1)+' / '+hi,'Question '+(i-lo+1)+' / 22')+'</strong>'+btn(run.flags[i]?say('Đã đánh dấu','Marked for review'):say('Đánh dấu','Mark for Review'),'flag',run.flags[i]?'marked':'')+'</div><div id="prompt" style="margin-top:15px">'+(run.highlights[i]?'<mark>'+richText(q.q)+'</mark>':richText(q.q))+'</div>'+questionFigure(q)+controls+'</section></div>'+examNavigation(run,i,lo,hi));tick();preview();}
+draw('<div class="toolbar"><strong>'+say('Phần '+part(q),'Module '+run.module)+'</strong><span id="timer" role="timer"></span>'+btn(run.hidden?say('Hiện giờ','Show timer'):say('Ẩn giờ','Hide timer'),'clock')+btn(say('Tạm dừng','Exit'),'home')+(sat()?btn('Note','note')+btn('Highlight','highlight')+btn('Line reader','reader'):'')+'<span id="warning" aria-live="polite"></span></div><div class="exam-scroll">'+(sat()?'':'<div class="actions exam-sections">'+[...new Set(run.questions.map(part))].map(p=>btn('Phần '+p,'jump:'+run.questions.findIndex(x=>part(x)===p))).join('')+'</div>')+'<section class="panel question"><div class="actions"><strong>'+say('Câu '+(i+1)+' / '+hi,'Question '+(i-lo+1)+' / 22')+'</strong>'+btn(run.flags[i]?say('Đã đánh dấu','Marked for review'):say('Đánh dấu','Mark for Review'),'flag',run.flags[i]?'marked':'')+'</div><div id="prompt" class="question-content" style="margin-top:15px">'+(run.highlights[i]?'<mark>'+richText(q.q)+'</mark>':richText(q.q))+'</div>'+questionFigure(q)+controls+'</section></div>'+examNavigation(run,i,lo,hi));tick();preview();}
 function preview(){
   const input=document.querySelector('#short'),out=document.querySelector('#answer-preview');
   if(!input||!out)return;
-  const value=input.value.trim(),response=satResponse(value);
+  const value=input.value,response=satResponse(value);
   input.setAttribute('aria-invalid',String(Boolean(value&&!response)));
   document.querySelector('#sat-format').textContent=value&&!response?'Enter an integer, decimal, or fraction within the character limit.':'';
   out.textContent=response?response.text:'—';
@@ -744,9 +748,9 @@ app.addEventListener('input',event=>{
     if(field.disabled)return;
     const index=Number(field.dataset.shortCell);
     field.value=field.value.replace(/[−–]/g,'-').replace(/\./g,',').replace(/[^0-9,-]/g,'').slice(0,1);
-    const inserted=Boolean(field.value);
+    const inserted=field.value;
     const cells=writeShortCells();
-    if(inserted)cells[index+1]?.focus();
+    if(inserted&&cells[index].value===inserted&&!cells[index+1]?.disabled)cells[index+1]?.focus();
   }
 });
 app.addEventListener('focusin',event=>{
@@ -769,7 +773,7 @@ app.addEventListener('paste',event=>{
   if(event.target.dataset.shortCell===undefined||event.target.disabled)return;
   event.preventDefault();
   const text=event.clipboardData.getData('text').trim().replace(/[−–]/g,'-').replace(/\./g,',');
-  if(!/^-?\d+(?:,\d+)?$/.test(text)||text.length>4)return;
+  if(!vnResponse(text))return;
   const cells=[...app.querySelectorAll('[data-short-cell]')];
   const start=text.length>1?0:Number(event.target.dataset.shortCell);
   if(text.length>1)cells.forEach(cell=>cell.value='');

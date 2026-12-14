@@ -1,46 +1,51 @@
-let desmosLoader, calculator, calculatorAttempt;
-function loadDesmos(){
-  if(window.Desmos?.GraphingCalculator)return Promise.resolve(window.Desmos);
-  if(!desmosLoader)desmosLoader=new Promise((resolve,reject)=>{
-    const script=document.createElement('script');
-    script.src='https://www.desmos.com/api/v1.12/calculator.js?apiKey=d8267f774a1e403386c5f60d952f47b4';
-    script.onload=()=>window.Desmos?.GraphingCalculator?resolve(window.Desmos):reject(new Error());
-    script.onerror=reject;document.head.append(script);
-  }).catch(error=>{desmosLoader=null;throw error;});
-  return desmosLoader;
+// The external calculator never runs in the authenticated TMath document.
+// It is lazy-loaded in a dedicated static sandbox and kept for the same attempt.
+let calculatorFrame=null,calculatorAttempt=null,calculatorTimer=null;
+function calcElements(){const pane=document.querySelector('#sat-calculator');return {pane,host:pane.querySelector('.desmos-host'),status:pane.querySelector('[role=status]'),retry:pane.querySelector('[data-calc-retry]'),fallback:pane.querySelector('[data-calc-fallback]')};}
+function calcStatus(state){
+  const {status,retry,fallback}=calcElements();
+  status.textContent=state==='ready'?'':state==='loading'?'Loading calculator…':'Could not load Desmos. Retry, or open the official calculator.';
+  retry.hidden=state!=='error';fallback.hidden=state!=='error';
+  if(state!=='loading')clearTimeout(calculatorTimer);
 }
+function discardCalculator(){
+  clearTimeout(calculatorTimer);calculatorFrame?.remove();calculatorFrame=null;
+}
+function mountCalculator(){
+  discardCalculator();calcStatus('loading');
+  const {host}=calcElements(),frame=document.createElement('iframe');
+  frame.title='Desmos graphing calculator';frame.setAttribute('sandbox','allow-scripts');
+  frame.referrerPolicy='strict-origin-when-cross-origin';frame.src='/calculator/';frame.className='calculator-frame';
+  calculatorFrame=frame;host.replaceChildren(frame);
+  calculatorTimer=setTimeout(()=>{if(calculatorFrame===frame)calcStatus('error');},22000);
+}
+window.addEventListener('message',event=>{
+  if(!calculatorFrame||event.source!==calculatorFrame.contentWindow||event.origin!=='null'||event.data?.type!=='tmath-calculator-v83')return;
+  if(['ready','error'].includes(event.data.state))calcStatus(event.data.state);
+});
 function syncSatTools(){
   const tools=document.querySelector('#sat-tools'),pane=document.querySelector('#sat-calculator');
   const active=page==='exam'&&run?.track==='sat',attempt=active?run.attemptId:null;
   if(!active||calculatorAttempt!==attempt){
-    calculator?.destroy();calculator=null;pane.hidden=true;
-    document.body.classList.remove('calculator-open');
+    discardCalculator();pane.hidden=true;document.body.classList.remove('calculator-open');
     tools.querySelector('[data-calc-toggle]').setAttribute('aria-expanded','false');
   }
   calculatorAttempt=attempt;tools.hidden=!active;
 }
-async function toggleCalculator(){
-  const pane=document.querySelector('#sat-calculator');
+function toggleCalculator(){
   if(page!=='exam'||run?.track!=='sat')return;
-  const attempt=run.attemptId;
+  const {pane}=calcElements();
   pane.hidden=!pane.hidden;
   document.body.classList.toggle('calculator-open',!pane.hidden);
   document.querySelector('[data-calc-toggle]').setAttribute('aria-expanded',String(!pane.hidden));
-  if(pane.hidden)return;
-  const status=pane.querySelector('[role=status]');
-  status.textContent=calculator?'':'Loading calculator…';
-  try{
-    const api=await loadDesmos();
-    if(pane.hidden||page!=='exam'||run?.attemptId!==attempt)return;
-    calculator??=api.GraphingCalculator(pane.querySelector('.desmos-host'));
-    calculator.resize();status.textContent='';
-  }catch{status.textContent='Could not load Desmos. Check your connection, then close and reopen the calculator.';}
+  if(!pane.hidden&&!calculatorFrame)mountCalculator();
 }
 function satReference(){
   if(page!=='exam'||run?.track!=='sat')return;
   const sheet=document.querySelector('#sat-sheet');if(!sheet.open)sheet.showModal();
 }
 document.addEventListener('click',event=>{
-  if(event.target.closest('[data-calc-toggle],[data-calc-close]'))void toggleCalculator();
+  if(event.target.closest('[data-calc-toggle],[data-calc-close]'))toggleCalculator();
+  if(event.target.closest('[data-calc-retry]')&&page==='exam'&&run?.track==='sat')mountCalculator();
   if(event.target.closest('[data-sheet]'))satReference();
 });
