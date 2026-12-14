@@ -38,7 +38,7 @@ const appParts=partition(sourceApp,['writeCatalog','catalogAdmin','importChapter
 const importParts=partition(sourceImports,['formatQuestionMath']);
 function bundle(name,files){const source=files.map(file=>file==='app.js'?appParts.rest:file==='imports.js'?importParts.rest:readFileSync('public/'+file,'utf8')).join('\n;\n')+'\n;'+(name==='admin'?appParts.selected:importParts.selected);return asset(name,'js',transformSync(source,{loader:'js',target:'es2022',minifyWhitespace:true,minifySyntax:true,minifyIdentifiers:false,legalComments:'inline'}).code);}
 const admin=bundle('admin',adminFiles),core=bundle('student',coreFiles);
-const css=asset('tmath','css',transformSync(readFileSync('public/style.css','utf8')+'\n'+readFileSync('public/layout-v81.css','utf8'),{loader:'css',minify:true}).code);
+const css=asset('tmath','css',transformSync(readFileSync('public/style.css','utf8')+'\n'+readFileSync('public/layout-v81.css','utf8')+'\n'+readFileSync('public/layout-v82.css','utf8'),{loader:'css',minify:true}).code);
 const icon=asset('tmath','svg',readFileSync('public/tmath.svg')),reference=asset('sat-reference','png',readFileSync('public/sat-reference.png'));
 const mathConfig=asset('mathjax-config','js',readFileSync('public/mathjax-config.js'));
 mkdirSync('dist/vendor/supabase-2.49.1',{recursive:true});
@@ -56,4 +56,4 @@ const origin=new URL(url).origin;
 const csp="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://www.desmos.com https://desmos.com 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://www.desmos.com https://desmos.com; img-src 'self' data: blob: "+origin+" https://www.desmos.com https://desmos.com; font-src 'self' data: https://www.desmos.com https://desmos.com; connect-src 'self' "+origin+" "+origin.replace('https:','wss:')+" https://www.desmos.com https://desmos.com; worker-src 'self' blob:; frame-src https://www.desmos.com https://desmos.com";
 const headers='/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Strict-Transport-Security: max-age=31536000\n  Content-Security-Policy: '+csp+'\n  Cache-Control: no-cache, must-revalidate\n'+['/assets/*','/vendor/mathjax-3.2.2/*','/vendor/supabase-2.49.1/*'].map(path=>path+'\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n').join('');
 writeFileSync('dist/_headers',headers);
-console.log('TMath 8.1:',core,admin,css);
+console.log('TMath 8.2:',core,admin,css);

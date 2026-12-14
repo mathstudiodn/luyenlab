@@ -81,7 +81,9 @@ function questionMap(r,review=false){
     return '<button data-go="'+(review?'inspect:':'jump:')+i+'" class="number '+state+(current?' current':'')+(r.flags?.[i]?' marked':'')+'" '+(current?'aria-current="step"':'')+' aria-label="'+(j+1)+' · '+label(state)+'" title="'+label(state)+'">'+(j+1)+'</button>';
   }).join('');
   const legend=(review?['correct','partial','wrong','empty','pending']:['empty','started','done']).map(s=>'<span class="'+s+'">'+label(s)+'</span>').join('');
-  return '<nav class="question-map" aria-label="Question navigation"><div>'+buttons+'</div><p class="map-legend">'+(!review?'<span class="current">'+(r.track==='sat'?'Current':'Đang xem')+'</span>':'')+legend+'</p></nav>';
+  const legendHtml='<p class="map-legend">'+(!review?'<span class="current">'+(r.track==='sat'?'Current':'Đang xem')+'</span>':'')+legend+(!review?'<span class="map-marked">'+(r.track==='sat'?'Marked for review':'Đánh dấu xem lại')+'</span>':'')+'</p>';
+  const heading=moduleOnly?'Module '+r.module+' · Questions':r.track==='sat'?'Questions':'Danh sách câu hỏi';
+  return '<nav class="question-map" aria-label="'+(r.track==='sat'?'Question navigation':'Điều hướng câu hỏi')+'">'+(!review?'<header class="map-heading"><strong>'+heading+'</strong><button type="button" data-map-close aria-label="'+(r.track==='sat'?'Close question navigation':'Đóng danh sách câu hỏi')+'">×</button></header>'+legendHtml:'')+'<div class="map-numbers">'+buttons+'</div>'+(review?legendHtml:'')+'</nav>';
 }
 function inspectAnswer(r,i){
   const q=r?.questions[i];if(!q)return;

@@ -1,6 +1,8 @@
-# TMath V8.1 — triển khai hiện tại
+# TMath V8.2 — triển khai hiện tại
 
-**Đang dùng V8? Đọc [NANG-CAP-V81.md](NANG-CAP-V81.md).** Chạy migration bổ sung `supabase/v81.sql` trên dự án Supabase hiện tại. Cloudflare Pages: build `npm ci --include=dev && npm run build`, output `dist`. Giữ nguyên biến AI. Các phần dưới là tài liệu lịch sử.
+**Đang dùng V8.1? Đọc [NANG-CAP-V82.md](NANG-CAP-V82.md).** Không cần SQL mới nếu migration V8.1 đã chạy thành công.
+
+**Đang dùng V8?** Đọc [NANG-CAP-V81.md](NANG-CAP-V81.md). Chạy migration bổ sung `supabase/v81.sql` trên dự án Supabase hiện tại. Cloudflare Pages: build `npm ci --include=dev && npm run build`, output `dist`. Giữ nguyên biến AI. Các phần dưới là tài liệu lịch sử.
 
 ---
 

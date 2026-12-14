@@ -43,7 +43,7 @@ function quickQuestion(){
   const i=run.index,q=run.questions[i],a=run.answers[i],checked=run.checked[i];
   const controls=q.type==='mc'?choiceControls(q,i,a):q.type==='tf'?truthControls(q,i,a):shortControls(a);
   const key=Array.isArray(q.answer)?q.answer.map((x,j)=>'abcd'[j]+') '+(x?'Đ':'S')).join(' · '):q.answer;
-  draw('<div class="exam-scroll"><section class="panel question"><p>'+say('Luyện nhanh','Quick practice')+' · '+(i+1)+' / '+run.questions.length+'</p><h2>'+esc(q.topic)+'</h2><p>'+richText(q.q)+'</p>'+questionFigure(q)+'<fieldset class="quick-controls" '+(checked?'disabled':'')+'>'+controls+'</fieldset><div role="status" id="quick-status">'+(checked?'<h3>'+ (points(q,a)===1?say('Chính xác','Correct'):say('Xem lại đáp án','Review the answer'))+'</h3><p>'+say('Đáp án','Answer')+' · '+richText(key)+'</p><p>'+richText(q.why)+'</p>':'')+'</div></section></div>'+examNavigation(run,i,0,run.questions.length,true));
+  draw('<div class="toolbar"><strong>'+say('Luyện nhanh','Quick practice')+'</strong>'+btn(say('Tạm dừng','Exit'),'home')+'</div><div class="exam-scroll"><section class="panel question"><p>'+say('Luyện nhanh','Quick practice')+' · '+(i+1)+' / '+run.questions.length+'</p><h2>'+esc(q.topic)+'</h2><p>'+richText(q.q)+'</p>'+questionFigure(q)+'<fieldset class="quick-controls" '+(checked?'disabled':'')+'>'+controls+'</fieldset><div role="status" id="quick-status">'+(checked?'<h3>'+ (points(q,a)===1?say('Chính xác','Correct'):say('Xem lại đáp án','Review the answer'))+'</h3><p>'+say('Đáp án','Answer')+' · '+richText(key)+'</p><p>'+richText(q.why)+'</p>':'')+'</div></section></div>'+examNavigation(run,i,0,run.questions.length,true));
   preview();
 }
 function checkQuick(){

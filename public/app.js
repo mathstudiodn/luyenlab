@@ -392,8 +392,9 @@ function truthControls(q,i,answer){
 }
 function shortControls(answer){
   if(!sat()){
-    const chars=Array.isArray(answer)?answer:[...String(answer??'').replace('.',',')];
-    return '<fieldset class="short-grid"><legend>Đáp số</legend><div>'+Array.from({length:4},(_,i)=>`<input data-short-cell="${i}" maxlength="1" inputmode="text" aria-label="Ô ${i+1}" value="${esc(chars[i]??'')}">`).join('')+'</div><p class="muted">Điền từ trái sang phải. Dấu trừ và dấu phẩy mỗi dấu chiếm một ô.</p></fieldset>';
+    const chars=String(Array.isArray(answer)?answer.join(''):answer??'').replace(/[−–]/g,'-').replace(/\./g,',').replace(/[^0-9,-]/g,'').slice(0,4);
+    if(answer!=null&&String(answer)!==chars&&run&&!run.checked?.[run.index]){run.answers[run.index]=chars;persist();}
+    return '<fieldset class="short-grid"><legend>Đáp số</legend><div>'+Array.from({length:4},(_,i)=>`<input data-short-cell="${i}" maxlength="1" inputmode="text" autocomplete="off" spellcheck="false" aria-label="Ô ${i+1}" value="${esc(chars[i]??'')}" ${i>chars.length?'disabled':''}>`).join('')+'</div><p class="muted">Điền từ trái sang phải. Dấu trừ và dấu phẩy mỗi dấu chiếm một ô.</p></fieldset>';
   }
   return `<label>Your answer <input id="short" maxlength="6" autocomplete="off" spellcheck="false" value="${esc(answer)}" aria-describedby="answer-preview sat-format"></label>
     <div class="answer-preview"><strong>Answer Preview:</strong> <output id="answer-preview" for="short" aria-live="polite"></output></div>
@@ -404,23 +405,26 @@ function shortControls(answer){
     </details>`;
 }
 function writeShortCells(){
-  const chars=[...app.querySelectorAll('[data-short-cell]')].map(cell=>cell.value);
-  const last=chars.findLastIndex(Boolean);
-  run.answers[run.index]=last<0?'':chars.slice(0,last+1).map(x=>x||' ').join('');
+  const cells=[...app.querySelectorAll('[data-short-cell]')];
+  const text=cells.map(cell=>cell.value).join('');
+  // A deleted character shifts the remaining digits left; no interior blank can be saved.
+  cells.forEach((cell,i)=>{cell.value=text[i]??'';cell.disabled=i>text.length;});
+  run.answers[run.index]=text;
   persist();
+  return cells;
 }
 function examNavigation(r,i,lo,hi,quick=false){
- const previous=i>lo?btn(say('Câu trước','Previous'),'jump:'+(i-1)):'<button disabled>'+say('Câu trước','Previous')+'</button>';
- const next=i+1<hi?btn(say('Câu tiếp','Next'),'jump:'+(i+1)):'<button disabled>'+say('Câu tiếp','Next')+'</button>';
- const action=quick?(r.checked[i]?btn(r.questions.every((_,j)=>r.checked[j])?say('Xem kết quả','View results'):say('Câu tiếp','Next'),'quick-next','primary'):btn(say('Kiểm tra','Check answer'),'quick-check','primary')):btn(say('Nộp bài','Submit Module'),'submit','primary');
- return '<div class="exam-bottom"><span class="exam-save" role="status" id="exam-save-status">'+v81DraftStatus()+'</span><details class="exam-navigator"><summary>'+say('Câu ','Question ')+(i-lo+1)+' / '+(hi-lo)+' <span aria-hidden="true">⌃</span></summary>'+questionMap(r)+'</details><div class="exam-actions">'+(quick?'':previous+next)+action+btn(say('Tạm dừng','Exit'),'home')+'</div></div>';
+ const previous=i>lo?btn(say('Câu trước','Previous'),'jump:'+(i-1)):'';
+ const next=i+1<hi?btn(say('Câu tiếp','Next'),'jump:'+(i+1)):'';
+ const action=quick?(r.checked[i]?btn(r.questions.every((_,j)=>r.checked[j])?say('Xem kết quả','View results'):say('Câu tiếp','Next'),'quick-next','primary'):btn(say('Kiểm tra','Check answer'),'quick-check','primary')):(i===hi-1?btn(say('Nộp bài','Submit Module'),'submit','primary'):'');
+ return '<div class="exam-bottom"><span class="exam-save" role="status" id="exam-save-status">'+v81DraftStatus()+'</span><details class="exam-navigator"><summary>'+say('Câu ','Question ')+(i-lo+1)+' / '+(hi-lo)+' <span aria-hidden="true">⌃</span></summary>'+questionMap(r)+'</details><div class="exam-actions">'+(quick?'':previous+next)+action+'</div></div>';
 }
 function questionFigure(q){return (q.figure?'<div class="figure">'+q.figure+'</div>':'')+(q.image?'<img class="figure" src="'+esc(q.image)+'" alt="Hình minh họa toán học">':'');}
 function exam(){page='exam';track=run.track;if(run.mode==='quick'){quickQuestion();return;}const i=run.index,q=run.questions[i],a=run.answers[i],lo=sat()?(run.module-1)*22:0,hi=sat()?lo+22:run.questions.length;let controls='';
 if(q.type==='mc')controls=choiceControls(q,i,a);
 if(q.type==='tf')controls=truthControls(q,i,a);
 if(q.type==='short')controls=shortControls(a);if(q.type==='essay')controls='<label>Lời giải (LaTeX)<textarea id="self-essay" rows="8">'+esc(a||'')+'</textarea></label><div id="self-essay-preview"></div><button type="button" data-self-preview>Xem công thức</button>';
-draw('<div class="toolbar"><strong>'+say('Phần '+part(q),'Module '+run.module)+'</strong><span id="timer" role="timer"></span>'+btn(run.hidden?say('Hiện giờ','Show timer'):say('Ẩn giờ','Hide timer'),'clock')+(sat()?btn('Note','note')+btn('Highlight','highlight')+btn('Line reader','reader'):'')+'<span id="warning" aria-live="polite"></span></div><div class="exam-scroll">'+(sat()?'':'<div class="actions exam-sections">'+[...new Set(run.questions.map(part))].map(p=>btn('Phần '+p,'jump:'+run.questions.findIndex(x=>part(x)===p))).join('')+'</div>')+'<section class="panel question"><div class="actions"><strong>'+say('Câu '+(i+1)+' / '+hi,'Question '+(i-lo+1)+' / 22')+'</strong>'+btn(run.flags[i]?say('Đã đánh dấu','Marked for review'):say('Đánh dấu','Mark for Review'),'flag',run.flags[i]?'marked':'')+'</div><div id="prompt" style="margin-top:15px">'+(run.highlights[i]?'<mark>'+richText(q.q)+'</mark>':richText(q.q))+'</div>'+questionFigure(q)+controls+'</section></div>'+examNavigation(run,i,lo,hi));tick();preview();}
+draw('<div class="toolbar"><strong>'+say('Phần '+part(q),'Module '+run.module)+'</strong><span id="timer" role="timer"></span>'+btn(run.hidden?say('Hiện giờ','Show timer'):say('Ẩn giờ','Hide timer'),'clock')+btn(say('Tạm dừng','Exit'),'home')+(sat()?btn('Note','note')+btn('Highlight','highlight')+btn('Line reader','reader'):'')+'<span id="warning" aria-live="polite"></span></div><div class="exam-scroll">'+(sat()?'':'<div class="actions exam-sections">'+[...new Set(run.questions.map(part))].map(p=>btn('Phần '+p,'jump:'+run.questions.findIndex(x=>part(x)===p))).join('')+'</div>')+'<section class="panel question"><div class="actions"><strong>'+say('Câu '+(i+1)+' / '+hi,'Question '+(i-lo+1)+' / 22')+'</strong>'+btn(run.flags[i]?say('Đã đánh dấu','Marked for review'):say('Đánh dấu','Mark for Review'),'flag',run.flags[i]?'marked':'')+'</div><div id="prompt" style="margin-top:15px">'+(run.highlights[i]?'<mark>'+richText(q.q)+'</mark>':richText(q.q))+'</div>'+questionFigure(q)+controls+'</section></div>'+examNavigation(run,i,lo,hi));tick();preview();}
 function preview(){
   const input=document.querySelector('#short'),out=document.querySelector('#answer-preview');
   if(!input||!out)return;
@@ -737,19 +741,32 @@ app.addEventListener('input',event=>{
     preview();
   }
   if(field.dataset.shortCell!==undefined){
+    if(field.disabled)return;
+    const index=Number(field.dataset.shortCell);
     field.value=field.value.replace(/[−–]/g,'-').replace(/\./g,',').replace(/[^0-9,-]/g,'').slice(0,1);
-    writeShortCells();
-    if(field.value)field.nextElementSibling?.focus();
+    const inserted=Boolean(field.value);
+    const cells=writeShortCells();
+    if(inserted)cells[index+1]?.focus();
   }
 });
+app.addEventListener('focusin',event=>{
+  if(event.target.hasAttribute('data-short-cell')&&!event.target.disabled)event.target.select();
+});
 app.addEventListener('keydown',event=>{
-  if(event.target.dataset.shortCell===undefined)return;
+  if(event.target.dataset.shortCell===undefined||event.target.disabled)return;
   const field=event.target;
-  if(event.key==='ArrowLeft'||(event.key==='Backspace'&&!field.value))field.previousElementSibling?.focus();
-  if(event.key==='ArrowRight')field.nextElementSibling?.focus();
+  if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+    const next=event.key==='ArrowLeft'?field.previousElementSibling:field.nextElementSibling;
+    if(next&&!next.disabled){event.preventDefault();next.focus();}
+  }
+  if(event.key==='Backspace'&&!field.value&&field.previousElementSibling){
+    event.preventDefault();
+    const previous=field.previousElementSibling;
+    previous.value='';writeShortCells();refreshMap();previous.focus();
+  }
 });
 app.addEventListener('paste',event=>{
-  if(event.target.dataset.shortCell===undefined)return;
+  if(event.target.dataset.shortCell===undefined||event.target.disabled)return;
   event.preventDefault();
   const text=event.clipboardData.getData('text').trim().replace(/[−–]/g,'-').replace(/\./g,',');
   if(!/^-?\d+(?:,\d+)?$/.test(text)||text.length>4)return;
@@ -864,7 +881,18 @@ case 'figure':popup('<div class="large">'+(q.figure||'<img id="zoom-img" style="
 case 'submit':if(confirm(say('Nộp bài ngay?','Submit this module?'))){submit();}return;
 default:return;}
 persist();exam();}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go);});
+document.addEventListener('click',e=>{
+ const nav=app.querySelector('.exam-navigator[open]');
+ if(nav&&(e.target.closest('[data-map-close],.question-map [data-go]')||!nav.contains(e.target))){
+   nav.open=false;
+   if(e.target.closest('[data-map-close]'))nav.querySelector('summary').focus();
+ }
+ const b=e.target.closest('[data-go]');if(b)go(b.dataset.go);
+});
+document.addEventListener('keydown',e=>{
+ const nav=app.querySelector('.exam-navigator[open]');
+ if(nav&&e.key==='Escape'){e.preventDefault();nav.open=false;nav.querySelector('summary').focus();}
+});
 window.addEventListener('popstate',enterPath);
 void (async()=>{await restoreAccount();await enterPath();void v73FlushResults();void v73FlushTimed();})();
 app.addEventListener('submit',async event=>{

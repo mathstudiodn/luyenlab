@@ -32,7 +32,7 @@ const cases=[
  ['review','/api/review-question',{id:'12345678-1234-1234-1234-123456789abc'}]
 ];
 for(const [kind,path,body,headers] of cases){hits=[];statuses=[429,200];const r=await req(path,body,headers);assert.equal(r.status,200);const data=await r.json();assert.equal(data.model,'gemini-'+kind+'-backup');assert.equal(data.fallbackUsed,true);assert.deepEqual(hits.map(x=>x.model),['gemini-'+kind,'gemini-'+kind+'-backup']);}
-hits=[];statuses=[];const config=await (await req('/api/ai-status')).json();assert.equal(config.version,'8.1');assert.equal(hits.length,0);assert.equal(config.configured.pdf.models[0],'gemini-pdf');
+hits=[];statuses=[];const config=await (await req('/api/ai-status')).json();assert.equal(config.version,'8.2');assert.equal(hits.length,0);assert.equal(config.configured.pdf.models[0],'gemini-pdf');
 for(const k of aiKinds){hits=[];statuses=[200];const r=await req('/api/ai-status',{kind:k,model:'gemini-'+k+'-backup'});assert.equal(r.status,200);assert.deepEqual(hits.map(x=>x.model),['gemini-'+k+'-backup']);if(k==='pdf'||k==='ocr')assert.equal(hits[0].body.contents[0].parts[1].inlineData.mimeType,k==='pdf'?'application/pdf':'image/png');}
 hits=[];statuses=[429,200];assert.equal((await req('/api/ai-status',{kind:'pdf',model:'gemini-pdf'})).status,429);assert.equal(hits.length,1);
 assert.equal((await req('/api/ai-status',{kind:'pdf',model:'gemini-unknown'})).status,400);
