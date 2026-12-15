@@ -15,6 +15,7 @@ for(const [width,height] of [[360,640],[390,844],[844,390],[768,1024],[1366,768]
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('tex-chtml.js'))),false);
  await page.getByRole('button',{name:'Tiếp tục bài đang làm'}).click();await page.locator('.exam-scroll').waitFor({timeout:10000});await page.locator('.exam-bottom').waitFor();await page.locator('.exam-scroll mjx-container').first().waitFor({timeout:8000});
+ assert.equal(await page.locator('.question-position').getAttribute('value'),'1');
  const before=await page.locator('.exam-bottom').boundingBox();
  const navActions=()=>page.locator('.exam-actions button').allTextContents();
  assert.deepEqual(await navActions(),['Câu tiếp']);
@@ -99,5 +100,13 @@ assert.deepEqual(satErrors,[]);await satContext.close();console.log('PASS SAT na
 const adminContext=await browser.newContext({viewport:{width:1440,height:900}});const adminPage=await adminContext.newPage();const adminErrors=[];adminPage.on('pageerror',e=>adminErrors.push(e.message));
 await adminPage.route('https://*.supabase.co/**',route=>route.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'application/json','access-control-allow-headers':'*'},body:'[]'}));
 await adminPage.goto(url+'/admin');await adminPage.locator('#login').waitFor();assert.equal(await adminPage.evaluate(()=>performance.getEntriesByType('resource').some(x=>/\/assets\/admin\./.test(x.name))),false);
-await adminPage.evaluate(async()=>{isAdmin=true;await v81LoadAdmin();admin();});await adminPage.locator('.ws-shell').waitFor();assert.equal(await adminPage.evaluate(()=>performance.getEntriesByType('resource').some(x=>/\/assets\/admin\./.test(x.name))),true);assert.deepEqual(adminErrors,[]);console.log('PASS browser admin login and lazy workspace');await adminContext.close();
+await adminPage.evaluate(async()=>{isAdmin=true;await v81LoadAdmin();admin();});await adminPage.locator('.ws-shell').waitFor();assert.equal(await adminPage.evaluate(()=>performance.getEntriesByType('resource').some(x=>/\/assets\/admin\./.test(x.name))),true);assert.deepEqual(adminErrors,[]);console.log('PASS browser admin login and lazy workspace');await adminPage.setViewportSize({width:360,height:780});
+const picker=adminPage.locator('#ws-page');
+assert.ok(await picker.isVisible());
+await picker.selectOption('bank');
+assert.ok(await adminPage.locator('[data-view="bank"]').isVisible());
+await adminPage.setViewportSize({width:1440,height:900});
+assert.equal(await adminPage.locator('.ws-sidebar [data-admin-tab="bank"]').getAttribute('aria-pressed'),'true');
+assert.ok(await picker.isHidden());
+await adminContext.close();
 await browser.close();server.close();})().catch(e=>{console.error(e);server.close();process.exit(1)});

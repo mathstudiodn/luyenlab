@@ -24,11 +24,11 @@ async function openStudent(offset=0){
   track='vn';
   const request=++studentPageRequest;
   if(!studentSession){
-    draw(`<h1>Đăng nhập học sinh</h1><section class="panel student-login">
+    draw(`<section class="panel student-login access"><h1>Đăng nhập học sinh</h1>
       <form id="student-login"><label>Họ và tên <input name="fullName" autocomplete="name" maxlength="120" required></label>
       <label>Mã PIN <input name="pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4}" maxlength="4" required></label>
       <button class="primary">Đăng nhập</button><p id="student-status" role="status"></p></form>
-      <p class="muted">Dùng mã PIN 4 chữ số do admin cấp.</p>${btn('Luyện tập với tư cách khách','home')}
+      <p class="muted">Nhập mã PIN gồm 4 chữ số do quản trị viên cấp.</p>${btn('Luyện tập với tư cách khách','home')}
       </section>`);
     return;
   }

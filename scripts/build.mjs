@@ -38,7 +38,7 @@ const appParts=partition(sourceApp,['writeCatalog','catalogAdmin','importChapter
 const importParts=partition(sourceImports,['formatQuestionMath']);
 function bundle(name,files){const source=files.map(file=>file==='app.js'?appParts.rest:file==='imports.js'?importParts.rest:readFileSync('public/'+file,'utf8')).join('\n;\n')+'\n;'+(name==='admin'?appParts.selected:importParts.selected);return asset(name,'js',transformSync(source,{loader:'js',target:'es2022',minifyWhitespace:true,minifySyntax:true,minifyIdentifiers:false,legalComments:'inline'}).code);}
 const admin=bundle('admin',adminFiles),core=bundle('student',coreFiles);
-const css=asset('tmath','css',transformSync(readFileSync('public/style.css','utf8')+'\n'+readFileSync('public/layout-v81.css','utf8')+'\n'+readFileSync('public/layout-v82.css','utf8')+'\n'+readFileSync('public/layout-v83.css','utf8')+'\n'+readFileSync('public/layout-v831.css','utf8'),{loader:'css',minify:true}).code);
+const css=asset('tmath','css',transformSync(readFileSync('public/style.css','utf8')+'\n'+readFileSync('public/layout-v81.css','utf8')+'\n'+readFileSync('public/layout-v82.css','utf8')+'\n'+readFileSync('public/layout-v83.css','utf8')+'\n'+readFileSync('public/layout-v831.css','utf8')+'\n'+readFileSync('public/studio.css','utf8'),{loader:'css',minify:true}).code);
 const icon=asset('tmath','svg',readFileSync('public/tmath.svg')),reference=asset('sat-reference','png',readFileSync('public/sat-reference.png'));
 const mathConfig=asset('mathjax-config','js',readFileSync('public/mathjax-config.js'));
 mkdirSync('dist/vendor/supabase-2.49.1',{recursive:true});
@@ -47,7 +47,7 @@ mkdirSync('dist/vendor/mathjax-3.2.2',{recursive:true});
 cpSync('node_modules/mathjax/es5','dist/vendor/mathjax-3.2.2',{recursive:true});
 for(const [src,dest] of [['node_modules/@supabase/supabase-js/LICENSE','dist/vendor/supabase-2.49.1/LICENSE'],['node_modules/mathjax/LICENSE','dist/vendor/mathjax-3.2.2/LICENSE']])try{cpSync(src,dest);}catch{}
 writeFileSync('dist/config.js','window.STUDIO_CONFIG='+config+';window.TMATH_ADMIN_ASSET='+JSON.stringify(admin)+';\n');
-let html=readFileSync('public/index.html','utf8').replace(/<script\b[^>]*><\/script>/g,'').replace(/href="style.css[^"]*"/,'href="'+css+'"').replaceAll('/tmath.svg?v=tmath8',icon).replace('/sat-reference.png',reference).replace('content="#2563eb"','content="#172b4d"').replace('<title>TMath</title>','<title>TMath</title><meta name="description" content="TMath – luyện tập, thi thử và học Toán thích ứng.">');
+let html=readFileSync('public/index.html','utf8').replace(/<script\b[^>]*><\/script>/g,'').replace(/href="style.css[^"]*"/,'href="'+css+'"').replaceAll('/tmath.svg?v=tmath8',icon).replace('/sat-reference.png',reference).replace('content="#2563eb"','content="#103e39"').replace('<title>TMath</title>','<title>TMath</title><meta name="description" content="TMath – luyện tập, thi thử và học Toán thích ứng.">');
 html=html.replace('<body>','<script src="'+mathConfig+'"></script><script defer src="/config.js"></script><script defer src="/vendor/supabase-2.49.1/supabase.js"></script><script defer src="'+core+'"></script><meta name="mathjax-src" content="/vendor/mathjax-3.2.2/tex-chtml.js"><body>');
 const buildId=hash(core+admin+css+html+config+['calculator.js','calculator.css','index.html'].map(f=>readFileSync('public/calculator/'+f,'utf8')).join(''));
 html=html.replace('V8.3.1 · source','V8.3.1 · '+buildId).replace('<meta name="theme-color"','<meta name="tmath-build" content="8.3.1 '+buildId+'"><meta name="theme-color"');
