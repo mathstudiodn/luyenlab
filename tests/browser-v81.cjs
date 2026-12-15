@@ -9,7 +9,13 @@ const q=(i,long=false)=>({id:'00000000-0000-4000-8000-00000000000'+i,version:1,t
 for(const [width,height] of [[360,640],[390,844],[844,390],[768,1024],[1366,768],[1920,1080],[2560,1440]]){
  const context=await browser.newContext({viewport:{width,height}});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('https://*.supabase.co/**',async route=>{const u=route.request().url();const body=u.includes('/rpc/studio_exam_session')?JSON.stringify('00000000-0000-4000-8000-000000000099'):JSON.stringify([]);await route.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'application/json','access-control-allow-headers':'*'},body});});
  await page.addInitScript(({r,id})=>{sessionStorage.setItem('studio-student-session',JSON.stringify({id,name:'Học sinh thử nghiệm',token:'test'}));localStorage.setItem('studio-run',JSON.stringify(r));},{id:'00000000-0000-4000-8000-000000000099',r:{attemptId:'00000000-0000-4000-8000-000000000088',studentId:'00000000-0000-4000-8000-000000000099',track:'vn',duration:90,vnFormat:90,index:0,module:1,end:Date.now()+3600000,questions:[q(0),q(1,true),q(2)],answers:{},flags:{},eliminated:{},notes:{},highlights:{}}});
- await page.goto(url);await page.getByRole('button',{name:'Tiếp tục bài đang làm'}).click();await page.locator('.exam-scroll').waitFor({timeout:10000});await page.locator('.exam-bottom').waitFor();const before=await page.locator('.exam-bottom').boundingBox();
+ await page.goto(url);
+ await page.locator(".routes").waitFor({timeout:5000});
+ assert.equal(await page.locator('.routes button').count(),3);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('tex-chtml.js'))),false);
+ await page.getByRole('button',{name:'Tiếp tục bài đang làm'}).click();await page.locator('.exam-scroll').waitFor({timeout:10000});await page.locator('.exam-bottom').waitFor();await page.locator('.exam-scroll mjx-container').first().waitFor({timeout:8000});
+ const before=await page.locator('.exam-bottom').boundingBox();
  const navActions=()=>page.locator('.exam-actions button').allTextContents();
  assert.deepEqual(await navActions(),['Câu tiếp']);
  assert.equal(await page.locator('.toolbar [data-go="clock"] + [data-go="home"]').count(),1);
@@ -40,14 +46,14 @@ for(const [width,height] of [[360,640],[390,844],[844,390],[768,1024],[1366,768]
 for(const [width,height,mobile,expected] of [[390,844,true,true],[430,932,true,true],[844,390,true,true],[768,1024,true,false],[1366,768,false,false]]){
  const context=await browser.newContext({viewport:{width,height},hasTouch:mobile,isMobile:mobile,deviceScaleFactor:mobile?3:1});
  const page=await context.newPage();
- await page.route('https://*.supabase.co/**',route=>route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},body:'[]'}));
+ await page.route('https://*.supabase.co/**',route=>route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},body:route.request().url().includes('/rpc/studio_exam_session')?JSON.stringify('00000000-0000-4000-8000-000000000072'):'[]'}));
  await page.addInitScript(r=>{if(window!==window.top)return;sessionStorage.setItem('studio-student-session',JSON.stringify({id:r.studentId,name:'Mobile test',token:'test'}));localStorage.setItem('studio-run',JSON.stringify(r));},{attemptId:'00000000-0000-4000-8000-000000000071',studentId:'00000000-0000-4000-8000-000000000072',track:'vn',duration:90,vnFormat:90,index:0,module:1,end:Date.now()+3600000,questions:[q(0),q(1,true),q(2)],answers:{},flags:{},eliminated:{},notes:{},highlights:{}});
  await page.goto(url);await page.getByRole('button',{name:'Tiếp tục bài đang làm'}).click();await page.locator('.exam-bottom').waitFor();
  await page.waitForFunction(expected=>document.documentElement.classList.contains('tmath-mobile-exam')===expected,expected);
  if(expected){
   const bounds=()=>page.evaluate(()=>{const v=window.visualViewport, header=document.querySelector('body>header').getBoundingClientRect(), toolbar=document.querySelector('.toolbar').getBoundingClientRect(), bottom=document.querySelector('.exam-bottom').getBoundingClientRect();return {header:header.top,tools:toolbar.top,bottom:bottom.bottom,visibleTop:v.offsetTop,visibleBottom:v.offsetTop+v.height,minHeight:getComputedStyle(document.body).minHeight,rootOverflow:getComputedStyle(document.documentElement).overflow};});
   let b=await bounds();assert.equal(b.minHeight,'0px');assert.equal(b.rootOverflow,'hidden');assert.ok(b.header>=b.visibleTop-2&&b.tools>=b.visibleTop-2&&b.bottom<=b.visibleBottom+2,JSON.stringify(b));
-  await page.setViewportSize({width,height:height-65});await page.waitForFunction(()=>Math.abs(parseFloat(document.getComputedStyle(document.documentElement).getPropertyValue('--tmath-exam-visible-height'))-window.visualViewport.height)<3);
+  await page.setViewportSize({width,height:height-65});await page.waitForFunction(()=>Math.abs(parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--tmath-exam-visible-height'))-window.visualViewport.height)<3);
   b=await bounds();assert.ok(b.header>=b.visibleTop-2&&b.bottom<=b.visibleBottom+2,JSON.stringify(b));
   await page.getByRole('button',{name:'Tạm dừng',exact:true}).click();await page.waitForFunction(()=>!document.documentElement.classList.contains('tmath-mobile-exam'));
  }
@@ -58,13 +64,13 @@ for(const [width,height,mobile,expected] of [[390,844,true,true],[430,932,true,t
 {
  const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true});
  const page=await context.newPage();
- await page.route('https://*.supabase.co/**',route=>route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},body:'[]'}));
+ await page.route('https://*.supabase.co/**',route=>route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},body:route.request().url().includes('/rpc/studio_exam_session')?JSON.stringify('00000000-0000-4000-8000-000000000082'):'[]'}));
  const questions=Array.from({length:22},(_,i)=>({...q(i%3),type:'short',track:'sat',id:null,answer:'2'}));
  await page.addInitScript(r=>{if(window!==window.top)return;sessionStorage.setItem('studio-student-session',JSON.stringify({id:r.studentId,name:'Mobile SAT test',token:'test'}));localStorage.setItem('studio-run',JSON.stringify(r));},{attemptId:'00000000-0000-4000-8000-000000000081',studentId:'00000000-0000-4000-8000-000000000082',track:'sat',index:0,module:1,end:Date.now()+3600000,questions,second:[questions,questions],answers:{},flags:{},eliminated:{},notes:{},highlights:{}});
  await page.goto(url);await page.getByRole('button',{name:'Tiếp tục bài đang làm'}).click();await page.waitForFunction(()=>document.documentElement.classList.contains('tmath-mobile-exam'));
  for(const height of [844,700,530]){
   await page.setViewportSize({width:390,height});
-  await page.waitForFunction(()=>Math.abs(parseFloat(document.getComputedStyle(document.documentElement).getPropertyValue('--tmath-exam-visible-height'))-window.visualViewport.height)<3);
+  await page.waitForFunction(()=>Math.abs(parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--tmath-exam-visible-height'))-window.visualViewport.height)<3);
   for(const selector of ['body>header','#sat-tools','.toolbar','.exam-bottom']){
    assert.equal(await page.locator(selector).evaluate(e=>{const r=e.getBoundingClientRect(),v=window.visualViewport;return r.top>=v.offsetTop-2&&r.bottom<=v.offsetTop+v.height+2;}),true,selector+' height '+height);
   }
