@@ -108,5 +108,75 @@ assert.ok(await adminPage.locator('[data-view="bank"]').isVisible());
 await adminPage.setViewportSize({width:1440,height:900});
 assert.equal(await adminPage.locator('.ws-sidebar [data-admin-tab="bank"]').getAttribute('aria-pressed'),'true');
 assert.ok(await picker.isHidden());
+adminPage.setDefaultTimeout(6000);
+const first=JSON.parse(fs.readFileSync('public/templates/vietmath.json','utf8'))[0];
+const sample=fs.readFileSync('public/templates/mau-cau-hoi.tex','utf8').split('\\end{ex}')[0]+'\\end{ex}';
+const englishMeta={...first,type:'mc',difficulty:'Easy'};
+const parsed=await adminPage.evaluate(source=>{
+  const preview=importPreview(source,null,'');
+  if(!pendingImport.length)throw Error(preview.slice(-500));
+  return pendingImport[0];
+},sample.replace(/% TMATH:.*/,'% TMATH: '+JSON.stringify(englishMeta)));
+assert.equal(parsed.vietmath,true);
+assert.equal(parsed.catalog_id,first.id);
+assert.equal(parsed.track,'vn');
+await adminPage.evaluate(()=>showAdminView('tex'));
+const tex=adminPage.locator('#tex-import');
+await tex.locator('[name=track]').selectOption('vietmath');
+await tex.locator('[name=grade]').selectOption('10');
+assert.match(await tex.locator('[name=chapter]').innerText(),/Propositions and Sets/);
+await tex.locator('[name=file]').setInputFiles({name:'shared.tex',mimeType:'text/plain',buffer:Buffer.from(sample)});
+await tex.locator('button').click();
+await adminPage.locator('#tex-save').waitFor();
+assert.equal(await adminPage.evaluate(()=>pendingImport[0]?.vietmath),true);
+await adminPage.evaluate(()=>showAdminView('examstudio'));
+await adminPage.locator('#ws-exam [name=track]').selectOption('vietmath');
+await adminPage.locator('#ws-exam [name=grade]').selectOption('10');
+assert.match(await adminPage.locator('#ws-exam [name=leaf]').innerText(),/Lesson 1. Propositions/);
+assert.equal(await adminPage.locator('#ws-exam [name=examLanguage]').inputValue(),'en');
+
+await adminPage.evaluate(()=>{
+  showAdminView('students');
+  studentRpc=async(name,args)=>{
+    if(name==='studio_list_students')return [{id:'a1',name:'Nguyễn An'},{id:'b2',name:'Bình'}];
+    if(name==='studio_import_roster')return args.p_rows.map(r=>({...r,id:'new',pin:'0012'}));
+    throw Error(name);
+  };
+  v73Query=async table=>table==='studio_v73_classes'?[{id:'c',name:'10A'}]:[{student_id:'a1',class_id:'c'}];
+  document.querySelector('#roster-upload').closest('details').open=true;
+});
+await adminPage.locator('#roster-upload').setInputFiles({name:'demo.csv',mimeType:'text/csv',buffer:Buffer.from('Họ và tên,Lớp\nNguyễn An,10A')});
+await adminPage.locator('#roster-preview strong').waitFor();
+adminPage.once('dialog',d=>d.accept());
+const nextDownload=adminPage.waitForEvent('download');
+await adminPage.locator('#roster-preview button').first().click();
+const downloaded=await nextDownload;
+assert.equal(downloaded.suggestedFilename(),'TMath-PIN.xlsx');
+const excel=await adminPage.evaluate(async base64=>{
+  const file=new Blob([Uint8Array.from(atob(base64),c=>c.charCodeAt(0))]);
+  return rosterExcel(file);
+},fs.readFileSync(await downloaded.path()).toString('base64'));
+assert.deepEqual(excel[1],['Nguyễn An','10A','0012','new']);
+for(const [tab,host] of [['students','#student-list'],['analytics','#ws-analytics']]){
+  await adminPage.evaluate(async ([tab,host])=>{showAdminView(tab);await rosterView(document.querySelector(host),tab==='analytics');},[tab,host]);
+  const list=adminPage.locator(host);
+  await list.locator('input[type=search]').fill('nguyen');
+  assert.equal(await list.locator('li').count(),1);
+  await list.locator('[data-all]').check();
+  await list.locator('select[name=room]').selectOption('none');
+  assert.equal(await list.locator('input:checked').count(),0);
+}
+const preview=await adminPage.evaluate(id=>{
+  const leaf=catalogLeaves().find(l=>l.id===id);
+  const q={...leaf,catalog_id:id,version:1,vietmath:true,id:'english',type:'mc',q:'Original'};
+  bank=[q];v8Translations.set(q.id,{source_version:1});
+  track='vn';page='setup';studentSession={name:'Demo'};v8English=true;
+  setup();
+  const text=document.querySelector('#app').textContent;
+  return [liveQuestions().length,quickChoices().size,text.includes('Chapter I. Propositions and Sets'),text.includes('Lesson 1. Propositions')];
+},first.id);
+assert.deepEqual(preview,[0,1,true,true]);
+assert.deepEqual(adminErrors,[]);
+console.log('PASS VietMath standalone import, scope isolation, roster filters and XLSX PIN round trip');
 await adminContext.close();
 await browser.close();server.close();})().catch(e=>{console.error(e);server.close();process.exit(1)});

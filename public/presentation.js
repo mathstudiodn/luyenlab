@@ -70,19 +70,20 @@ const subjectScopes=new Map();
 function subjectScope(name,items){
   const state=subjectScopes.get(name)||{};
   subjectScopes.set(name,state);
-  let rows=items;
+  let rows=items.map(vmScopeRow);
   const selects=[];
   for(const [key,label] of [['track','Lộ trình'],['grade','Lớp'],['topic','Chương / Domain'],['catalog_id','Tên bài / Skill']]){
-    if(key==='grade'&&state.track!=='vn'){state.grade='';continue;}
-    const names=new Map(catalogLeaves().map(l=>[l.id,l.name]));
-    const values=key==='track'?['vn','sat']:key==='grade'?['10','11','12']:[...new Set(rows.map(r=>String(r[key]??'')).filter(Boolean))];
+    if(key==='grade'&&!['vn','vietmath'].includes(state.track)){state.grade='';continue;}
+    const names=new Map(catalogLeaves().map(l=>[l.id,state.track==='vietmath'?vmLeaf(l).name:l.name]));
+    const values=key==='track'?(['bank','reports','adminRecords','coverage'].includes(name)?['vn','vietmath','sat']:['vn','sat']):key==='grade'?['10','11','12']:[...new Set(rows.map(r=>String(r[key]??'')).filter(Boolean))];
     if(!values.includes(state[key]))state[key]='';
-    selects.push('<label>'+label+'<select data-scope="'+name+'" data-key="'+key+'"><option value="">Tất cả</option>'+values.map(v=>'<option value="'+esc(v)+'" '+(state[key]===v?'selected':'')+'>'+esc(key==='track'?(v==='vn'?'THPT':'SAT'):key==='catalog_id'?names.get(v)||v:v)+'</option>').join('')+'</select></label>');
+    selects.push('<label>'+label+'<select data-scope="'+name+'" data-key="'+key+'"><option value="">Tất cả</option>'+values.map(v=>'<option value="'+esc(v)+'" '+(state[key]===v?'selected':'')+'>'+esc(key==='track'?(v==='vn'?'THPT':v==='vietmath'?'VietMath':'SAT'):key==='catalog_id'?names.get(v)||v:v)+'</option>').join('')+'</select></label>');
     if(state[key])rows=rows.filter(r=>String(r[key])===state[key]);
   }
   return {rows,html:'<div class="bank-filters">'+selects.join('')+'</div>'};
 }
 function scopeMatch(name,row){
+  row=vmScopeRow(row);
   return Object.entries(subjectScopes.get(name)||{}).every(([k,v])=>!v||String(row?.[k])===v);
 }
 function filterOutline(){
@@ -117,7 +118,7 @@ document.addEventListener('change',event=>{
     const groups=[...quickChoices(t.value).values()],form=t.form;
     form.elements.chapter.innerHTML=optionsFor(groups,g=>g.key,g=>g.label);
     form.elements.leaf.innerHTML=quickLessons(groups[0]);form.querySelector('button').disabled=!groups.length;
-    form.querySelector('[role=status]').textContent=groups.length?'':'Chưa có câu phù hợp.';
+    form.querySelector('[role=status]').textContent=groups.length?'':say('Chưa có câu phù hợp.','No matching questions.');
   }
   if(!t.dataset.scope)return;
   const name=t.dataset.scope,state=subjectScopes.get(name),key=t.dataset.key;
