@@ -6,7 +6,7 @@ alter table public.studio_v7_translations enable row level security;
 grant select on public.studio_v7_translations to anon,authenticated;
 grant insert,update,delete on public.studio_v7_translations to authenticated;
 drop policy if exists v7_read on public.studio_v7_translations;
-create policy v7_read on public.studio_v7_translations for select using (exists(select 1 from public.studio_questions q where q.id=question_id and q.version=source_version and q.status='published') or public.studio_is_admin());
+create policy v7_read on public.studio_v7_translations for select using (exists(select 1 from public.studio_questions q where q.id=question_id and q.version=source_version and q.status='published'));
 drop policy if exists v7_write on public.studio_v7_translations;
 create policy v7_write on public.studio_v7_translations for all to authenticated using(public.studio_is_admin()) with check(public.studio_is_admin());
 create table if not exists private.studio_v7_tasks(id uuid primary key default gen_random_uuid(),student uuid not null references private.studio_students(id) on delete cascade,title text not null,questions jsonb not null,opens timestamptz not null,closes timestamptz not null,minutes integer not null,started timestamptz,submitted timestamptz,answers jsonb,grades jsonb not null default '{}');
