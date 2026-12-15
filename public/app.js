@@ -234,23 +234,23 @@ function home(){
     </div>
     <svg class="solids" viewBox="0 0 460 270" aria-hidden="true" fill="none">
       <defs>
-        <radialGradient id="ball" cx=".3" cy=".23" r=".82"><stop stop-color="#ffe692"/><stop offset=".65" stop-color="#ffb444"/><stop offset="1" stop-color="#eb722f"/></radialGradient>
-        <linearGradient id="cone"><stop stop-color="#e6e1ff"/><stop offset=".48" stop-color="#b0a6ff"/><stop offset="1" stop-color="#6659c6"/></linearGradient>
+        <radialGradient id="ball" cx=".3" cy=".23" r=".82"><stop stop-color="#ffffff"/><stop offset=".65" stop-color="#b8d9ff"/><stop offset="1" stop-color="#5589ce"/></radialGradient>
+        <linearGradient id="cone"><stop stop-color="#dfefff"/><stop offset=".48" stop-color="#86b8ef"/><stop offset="1" stop-color="#3464a3"/></linearGradient>
       </defs>
-      <g stroke="#91daca" stroke-dasharray="4 5" opacity=".7">
+      <g stroke="#91bafa" stroke-dasharray="4 5" opacity=".7">
         <path d="M30 208 406 39M54 62l362 162M221 10v249"/>
         <ellipse cx="232" cy="139" rx="209" ry="83" transform="rotate(-12 232 139)"/>
       </g>
-      <path fill="#84f0cf" d="m221 34 86 44-86 46-86-46z"/>
-      <path fill="#23b79b" d="m135 78 86 46v100l-86-45z"/>
-      <path fill="#098171" d="m307 78-86 46v100l86-45z"/>
-      <path stroke="#ccffed" stroke-opacity=".7" d="m135 78 86 46 86-46m-86 46v100"/>
+      <path fill="#9dcaff" d="m221 34 86 44-86 46-86-46z"/>
+      <path fill="#447fce" d="m135 78 86 46v100l-86-45z"/>
+      <path fill="#2858a1" d="m307 78-86 46v100l86-45z"/>
+      <path stroke="#e4f1ff" stroke-opacity=".7" d="m135 78 86 46 86-46m-86 46v100"/>
       <path fill="url(#cone)" d="M334 65 264 203a70 25 0 0 0 140 0z"/>
-      <path stroke="#584598" stroke-dasharray="5 4" d="M264 203a70 25 0 0 1 140 0m-70-138v138"/>
+      <path stroke="#284f88" stroke-dasharray="5 4" d="M264 203a70 25 0 0 1 140 0m-70-138v138"/>
       <circle cx="128" cy="168" r="68" fill="url(#ball)"/>
-      <ellipse cx="128" cy="168" rx="68" ry="19" stroke="#fff4c6" transform="rotate(25 128 168)"/>
-      <path stroke="#ffeca0" stroke-width="3" d="M75 48v22M64 59h22m322 49v18m-9-9h18"/>
-      <g fill="#e1fff5" font-family="Georgia,serif" font-style="italic" font-size="21"><text x="92" y="93">πr²</text><text x="352" y="53">√x</text></g>
+      <ellipse cx="128" cy="168" rx="68" ry="19" stroke="#ffffff" transform="rotate(25 128 168)"/>
+      <path stroke="#cbe2ff" stroke-width="3" d="M75 48v22M64 59h22m322 49v18m-9-9h18"/>
+      <g fill="#e6f2ff" font-family="Georgia,serif" font-style="italic" font-size="21"><text x="92" y="93">πr²</text><text x="352" y="53">√x</text></g>
     </svg>
   </section>
   <h2 class="route-title">Chọn lộ trình</h2>
