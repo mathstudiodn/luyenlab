@@ -14,6 +14,15 @@ function setStudentSession(value){
 
 async function studentRpc(name,args){
   if(!db)throw new Error('Trang chưa được kết nối Supabase.');
+  if(name==='studio_list_students'){
+    const students=[];
+    for(let offset=0;;offset+=500){
+      const {data,error}=await db.rpc(name,args).order('name').order('id').range(offset,offset+499);
+      if(error)throw error;
+      students.push(...data);
+      if(data.length<500)return students;
+    }
+  }
   const {data,error}=await db.rpc(name,args);
   if(error)throw error;
   return data;
@@ -75,6 +84,7 @@ async function persistStudentResult(result){
 
 function studentAdminPanel(){
   return `<details class="panel"><summary>Quản lý học sinh và cấp PIN</summary>
+    ${rosterImportPanel()}
     <form id="issue-pin"><label>Họ và tên học sinh <input name="fullName" maxlength="120" required></label>
     <button class="primary">Tạo học sinh và cấp PIN</button></form>
     <p id="pin-result" role="status"></p>
@@ -87,9 +97,8 @@ async function listStudents(){
   if(!isAdmin||!target)return;
   target.textContent='Đang tải…';
   try{
-    const rows=await studentRpc('studio_list_students',{});
-    target.innerHTML=rows.length?'<ul class="student-list-grid">'+rows.map(x=>'<li><div class="student-identity"><strong>'+esc(x.name)+'</strong> <small>'+esc(x.id.slice(-8))+'</small></div><div class="actions">'+btn('Xem kết quả','admin-records:'+x.id+':0')+' '+btn('Cấp lại PIN','reset-pin:'+x.id)+' <button type="button" class="danger-outline" data-delete-student="'+esc(x.id)+'" data-student-name="'+esc(x.name)+'">Xóa học sinh</button></div></li>').join('')+'</ul>':'<p>Chưa có học sinh.</p>';
-  }catch{target.textContent='Không tải được danh sách. Kiểm tra đã chạy students.sql.';}
+    await rosterView(target);
+  }catch(err){target.textContent='Không tải được danh sách. '+err.message;}
 }
 async function issuePin(name,id=null){
   const target=document.querySelector('#pin-result');
@@ -97,6 +106,10 @@ async function issuePin(name,id=null){
   try{
     const issue=await studentRpc('studio_issue_student_pin',{p_name:name,p_student:id});
     target.textContent=issue.name+' · PIN '+issue.pin+' · Hãy lưu lại để gửi riêng cho học sinh.';
+    const download=document.createElement('button');
+    download.type='button';download.textContent='Xuất Excel PIN';
+    download.onclick=()=>exportPins([issue]);
+    target.append(' ',download);
     return true;
   }catch{
     target.textContent='Không cấp được PIN. Kiểm tra quyền quản trị và students.sql.';

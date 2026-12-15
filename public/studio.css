@@ -158,3 +158,8 @@ body[data-page=exam] .exam-scroll .panel.question {padding:clamp(12px,2vw,24px);
 body[data-page=exam] #timer {font-variant-numeric:tabular-nums;font-weight:750}
 
 body :is(.study,.ws-sidebar) button:focus-visible {outline:3px solid #bddaff;outline-offset:2px}
+.roster-filters {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px;margin-block:18px}
+.roster-filters label {display:grid;gap:6px;min-width:0}
+.roster-filters :is(input,select) {width:100%;min-width:0}
+.roster-preview {max-height:260px;overflow:auto}
+.student-list-grid li {overflow-wrap:anywhere}
