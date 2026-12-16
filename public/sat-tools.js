@@ -42,7 +42,10 @@ function toggleCalculator(){
 }
 function satReference(){
   if(page!=='exam'||run?.track!=='sat')return;
-  const sheet=document.querySelector('#sat-sheet');if(!sheet.open)sheet.showModal();
+  const sheet=document.querySelector('#sat-sheet');
+  const image=sheet.querySelector('img[data-src]');
+  if(image&&!image.hasAttribute('src'))image.src=image.dataset.src;
+  if(!sheet.open)sheet.showModal();
 }
 document.addEventListener('click',event=>{
   if(event.target.closest('[data-calc-toggle],[data-calc-close]'))toggleCalculator();

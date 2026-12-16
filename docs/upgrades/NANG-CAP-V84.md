@@ -2,7 +2,7 @@
 
 ## Triển khai trên bản 8.3.1
 
-1. Sao lưu cơ sở dữ liệu. Chạy [supabase/v84.sql](supabase/v84.sql) trong Supabase SQL Editor trước khi phát hành giao diện. Cần các bảng và hàm của students, v7, v73 và chính sách đọc bản dịch cho khách trong v7-guest-read.
+1. Sao lưu cơ sở dữ liệu. Chạy [supabase/v84.sql](../../supabase/v84.sql) trong Supabase SQL Editor trước khi phát hành giao diện. Cần các bảng và hàm của students, v7, v73 và chính sách đọc bản dịch cho khách trong v7-guest-read.
 2. Build và triển khai web như phiên bản trước. Không cần nhập lại danh mục tiếng Việt hoặc dịch lại những câu đã duyệt.
 3. Kiểm tra bằng một lớp thử nghiệm trước khi nhập danh sách chính thức.
 
@@ -21,7 +21,7 @@ Which statement is true?
 \end{ex}
 ```
 
-Đường dẫn tiếng Anh nằm trong [danh mục VietMath](public/templates/vietmath.json). Khi chọn riêng VietMath, dòng phân loại vn trong mẫu chung cũng được chấp nhận. Các câu SAT không được chuyển thành VietMath.
+Đường dẫn tiếng Anh nằm trong [danh mục VietMath](../../public/templates/vietmath.json). Khi chọn riêng VietMath, dòng phân loại vn trong mẫu chung cũng được chấp nhận. Các câu SAT không được chuyển thành VietMath.
 
 79 bài thuộc 24 chương từ lớp 10 đến 12 dùng ID danh mục gốc. Lớp 11 giữ nguyên hai chương mang số VII theo tệp nguồn. Khi thêm bài mới ngoài danh mục này, cần bổ sung nhãn tiếng Anh theo ID. Chọn lộ trình VietMath trong ngân hàng để tìm các câu gốc tiếng Anh. Chế độ luyện và tạo đề VietMath dùng cả câu gốc và bản dịch đang khớp phiên bản.
 

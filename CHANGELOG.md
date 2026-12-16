@@ -1,0 +1,19 @@
+# Lịch sử thay đổi
+
+## Chưa phát hành
+
+- Tải trước MathJax khi rảnh trên mạng phù hợp, thông báo khi tải chậm và cho phép thử lại. Tải ảnh tham khảo SAT khi mở bảng công thức.
+- Thu gọn gói MathJax và TikZJax. Thêm metadata Open Graph, biểu tượng, manifest và giao diện ngoại tuyến.
+- Chế độ tối theo thiết bị, vùng chạm lớn hơn, in đề dự kiến không kèm lời giải hoặc đáp án.
+- Quản trị viên có thể mở lại lượt đăng nhập sau khi cài [hàm SQL](supabase/unlock-student.sql).
+
+## VietMath và quản lý học sinh
+
+[Hướng dẫn V8.4](docs/upgrades/NANG-CAP-V84.md) bao gồm 79 bài VietMath, quản lý lớp, PIN và nhập Excel. Giao diện dùng bảng màu navy.
+
+## Phiên bản trước
+
+- [8.3.1](docs/upgrades/NANG-CAP-V831.md) điều chỉnh vùng nhìn thấy trên điện thoại.
+- [8.3](docs/upgrades/NANG-CAP-V83.md) cập nhật chấm điểm và máy tính SAT.
+- [8.2](docs/upgrades/NANG-CAP-V82.md) và [8.1](docs/upgrades/NANG-CAP-V81.md) ghi lại các bước triển khai trước đó.
+- [Các hướng dẫn nâng cấp](docs/upgrades/) và [README cũ](docs/history.md) giữ nội dung lịch sử để đối chiếu.

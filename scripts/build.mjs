@@ -27,7 +27,7 @@ execFileSync('tar',['-xzf','scripts/tikzjax-1.6.0.tgz','-C','dist/vendor/tikzjax
 
 // Maintain classic global scope across the two bundles. Do not mangle shared identifiers.
 const adminFiles=['roster.js','imports.js','tikz.js','bank-notes.js','import-review.js','recognition.js','vendor/jszip.min.js','ocr.js','classification.js'];
-const coreFiles=['vietmath.js','catalog-seed.js','question-bank.js','short-keys.js','students.js','tables.js','media.js','learning.js','portal.js','presentation.js','sat-tools.js','workspaces.js','analytics-v61.js','v7.js','v73.js','v8.js','app.js','mobile-exam.js'];
+const coreFiles=['mathjax-config.js','vietmath.js','catalog-seed.js','question-bank.js','short-keys.js','students.js','tables.js','media.js','learning.js','portal.js','presentation.js','sat-tools.js','workspaces.js','analytics-v61.js','v7.js','v73.js','v8.js','app.js','mobile-exam.js'];
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,16);
 mkdirSync('dist/assets',{recursive:true});
 function asset(name,extension,contents){const filename=name+'.'+hash(contents)+'.'+extension;writeFileSync('dist/assets/'+filename,contents);return '/assets/'+filename;}
@@ -38,20 +38,43 @@ const appParts=partition(sourceApp,['writeCatalog','catalogAdmin','importChapter
 const importParts=partition(sourceImports,['formatQuestionMath']);
 function bundle(name,files){const source=files.map(file=>file==='vietmath.js'?'const vietmathPaths='+readFileSync('public/templates/vietmath.json','utf8')+';'+readFileSync('public/vietmath.js','utf8'):file==='app.js'?appParts.rest:file==='imports.js'?importParts.rest:readFileSync('public/'+file,'utf8')).join('\n;\n')+'\n;'+(name==='admin'?appParts.selected:importParts.selected);return asset(name,'js',transformSync(source,{loader:'js',target:'es2022',minifyWhitespace:true,minifySyntax:true,minifyIdentifiers:false,legalComments:'inline'}).code);}
 const admin=bundle('admin',adminFiles),core=bundle('student',coreFiles);
-const css=asset('tmath','css',transformSync(readFileSync('public/style.css','utf8')+'\n'+readFileSync('public/layout-v81.css','utf8')+'\n'+readFileSync('public/layout-v82.css','utf8')+'\n'+readFileSync('public/layout-v83.css','utf8')+'\n'+readFileSync('public/layout-v831.css','utf8')+'\n'+readFileSync('public/studio.css','utf8'),{loader:'css',minify:true}).code);
+const styles=['theme','style','layout-v81','layout-v82','layout-v83','layout-v831','studio','preferences'];
+const stylesheet=styles.map(name=>readFileSync('public/'+name+'.css','utf8')).join('\n');
+const css=asset('tmath','css',transformSync(stylesheet,{loader:'css',minify:true}).code);
 const icon=asset('tmath','svg',readFileSync('public/tmath.svg')),reference=asset('sat-reference','png',readFileSync('public/sat-reference.png'));
-const mathConfig=asset('mathjax-config','js',readFileSync('public/mathjax-config.js'));
 mkdirSync('dist/vendor/supabase-2.49.1',{recursive:true});
 cpSync('node_modules/@supabase/supabase-js/dist/umd','dist/vendor/supabase-2.49.1',{recursive:true});
 mkdirSync('dist/vendor/mathjax-3.2.2',{recursive:true});
-cpSync('node_modules/mathjax/es5','dist/vendor/mathjax-3.2.2',{recursive:true});
+// Keep lazy TeX packages, alternate renderer and accessibility modules used by the MathJax menu.
+for(const path of ['tex-chtml.js','input/tex','output','a11y','sre','ui']){
+  cpSync('node_modules/mathjax/es5/'+path,'dist/vendor/mathjax-3.2.2/'+path,{recursive:true});
+}
+for(const file of ['run-tex.min.js','tikzjax.js','tikzjax.min.js','fonts.css','fonts.min.css']){
+  rmSync('dist/vendor/tikzjax/'+file);
+}
 for(const [src,dest] of [['node_modules/@supabase/supabase-js/LICENSE','dist/vendor/supabase-2.49.1/LICENSE'],['node_modules/mathjax/LICENSE','dist/vendor/mathjax-3.2.2/LICENSE']])try{cpSync(src,dest);}catch{}
 writeFileSync('dist/config.js','window.STUDIO_CONFIG='+config+';window.TMATH_ADMIN_ASSET='+JSON.stringify(admin)+';\n');
-let html=readFileSync('public/index.html','utf8').replace(/<script\b[^>]*><\/script>/g,'').replace(/href="style.css[^"]*"/,'href="'+css+'"').replaceAll('/tmath.svg?v=tmath8',icon).replace('/sat-reference.png',reference).replace('content="#2563eb"','content="#102849"').replace('<title>TMath</title>','<title>TMath</title><meta name="description" content="TMath – luyện tập, thi thử và học Toán thích ứng.">');
-html=html.replace('<body>','<script src="'+mathConfig+'"></script><script defer src="/config.js"></script><script defer src="/vendor/supabase-2.49.1/supabase.js"></script><script defer src="'+core+'"></script><meta name="mathjax-src" content="/vendor/mathjax-3.2.2/tex-chtml.js"><body>');
-const buildId=hash(core+admin+css+html+config+['calculator.js','calculator.css','index.html'].map(f=>readFileSync('public/calculator/'+f,'utf8')).join(''));
+const site=new URL(process.env.SITE_URL||'https://tmath.id.vn').origin;
+const description='Luyện Toán THPT, VietMath và SAT Math theo từng chủ đề, thi thử và theo dõi tiến bộ cùng TMath.';
+const metadata=[
+  '<meta name="description" content="'+description+'">',
+  '<meta property="og:type" content="website">',
+  '<meta property="og:locale" content="vi_VN">',
+  '<meta property="og:title" content="TMath – Luyện Toán và thi thử">',
+  '<meta property="og:description" content="'+description+'">',
+  '<meta property="og:url" content="'+site+'/">',
+  '<meta property="og:image" content="'+site+'/icon-512.png">',
+  '<link rel="manifest" href="/manifest.webmanifest">',
+  '<link rel="apple-touch-icon" href="/icon-192.png">'
+].join('');
+let html=readFileSync('public/index.html','utf8').replace(/<script\b[^>]*><\/script>/g,'').replace(/href="style.css[^"]*"/,'href="'+css+'"').replaceAll('/tmath.svg?v=tmath8',icon).replace('/sat-reference.png',reference).replace('</title>','</title>'+metadata);
+html=html.replace('<body>','<script defer src="/config.js"></script><script defer src="/vendor/supabase-2.49.1/supabase.js"></script><script defer src="'+core+'"></script><meta name="mathjax-src" content="/vendor/mathjax-3.2.2/tex-chtml.js"><body>');
+const worker=readFileSync('scripts/offline.js','utf8');
+const buildId=hash(worker+core+admin+css+html+config+['calculator.js','calculator.css','index.html'].map(f=>readFileSync('public/calculator/'+f,'utf8')).join(''));
 html=html.replace('V8.3.1 · source','V8.3.1 · '+buildId).replace('<meta name="theme-color"','<meta name="tmath-build" content="8.3.1 '+buildId+'"><meta name="theme-color"');
 writeFileSync('dist/index.html',html);
+const shell=[core,css,icon,'/vendor/supabase-2.49.1/supabase.js','/config.js'];
+writeFileSync('dist/sw.js','const BUILD_ID='+JSON.stringify(buildId)+', SHELL_PATHS='+JSON.stringify(shell)+';\n'+worker);
 writeFileSync('dist/version.json',JSON.stringify({version:'8.3.1',build:buildId,student:core,admin,css},null,2)+'\n');
 // Do not publish unbundled JavaScript and CSS alongside optimized assets.
 for(const file of readdirSync('public'))if(/\.(?:js|css)$/.test(file)&&file!=='config.js')rmSync('dist/'+file);

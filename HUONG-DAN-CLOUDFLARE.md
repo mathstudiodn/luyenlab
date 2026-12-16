@@ -1,26 +1,26 @@
 # TMath V8.3.1 — triển khai hiện tại
 
-**Bản vá riêng cho điện thoại.** Đọc [NANG-CAP-V831.md](NANG-CAP-V831.md). Nếu đã dùng V8.3, không cần chạy SQL hoặc đổi biến Cloudflare. Build `npm ci --include=dev && npm run build`, output `dist`, xác minh `/version.json` là 8.3.1.
+**Bản vá riêng cho điện thoại.** Đọc [NANG-CAP-V831.md](docs/upgrades/NANG-CAP-V831.md). Nếu đã dùng V8.3, không cần chạy SQL hoặc đổi biến Cloudflare. Build `npm ci --include=dev && npm run build`, output `dist`, xác minh `/version.json` là 8.3.1.
 
 ---
 
 # TMath V8.3 — tài liệu lịch sử
 
-**Đọc [NANG-CAP-V83.md](NANG-CAP-V83.md) trước khi cập nhật.** Giữ dự án Supabase cũ; sau sao lưu, chạy migration bổ sung `supabase/v83.sql` nếu đã chạy V7.3 và V8.1. Build `npm ci --include=dev && npm run build`, output `dist`. Kiểm tra `/version.json` trên Preview và tên miền riêng. Không chạy lại seed, không đổi cấu hình AI.
+**Đọc [NANG-CAP-V83.md](docs/upgrades/NANG-CAP-V83.md) trước khi cập nhật.** Giữ dự án Supabase cũ; sau sao lưu, chạy migration bổ sung `supabase/v83.sql` nếu đã chạy V7.3 và V8.1. Build `npm ci --include=dev && npm run build`, output `dist`. Kiểm tra `/version.json` trên Preview và tên miền riêng. Không chạy lại seed, không đổi cấu hình AI.
 
 ---
 
 # TMath V8.2 — tài liệu lịch sử
 
-**Đang dùng V8.1? Đọc [NANG-CAP-V82.md](NANG-CAP-V82.md).** Không cần SQL mới nếu migration V8.1 đã chạy thành công.
+**Đang dùng V8.1? Đọc [NANG-CAP-V82.md](docs/upgrades/NANG-CAP-V82.md).** Không cần SQL mới nếu migration V8.1 đã chạy thành công.
 
-**Đang dùng V8?** Đọc [NANG-CAP-V81.md](NANG-CAP-V81.md). Chạy migration bổ sung `supabase/v81.sql` trên dự án Supabase hiện tại. Cloudflare Pages: build `npm ci --include=dev && npm run build`, output `dist`. Giữ nguyên biến AI. Các phần dưới là tài liệu lịch sử.
+**Đang dùng V8?** Đọc [NANG-CAP-V81.md](docs/upgrades/NANG-CAP-V81.md). Chạy migration bổ sung `supabase/v81.sql` trên dự án Supabase hiện tại. Cloudflare Pages: build `npm ci --include=dev && npm run build`, output `dist`. Giữ nguyên biến AI. Các phần dưới là tài liệu lịch sử.
 
 ---
 
 # TMath V6.0 — Nâng cấp
 
-**Đang dùng V5.3? Đọc [NANG-CAP-V6.md](NANG-CAP-V6.md) trước.** Chạy migration bổ sung `supabase/v6-workspaces.sql` một lần trước khi bật các chức năng mới. Các phần sau là tài liệu lịch sử của các phiên bản cũ.
+**Đang dùng V5.3? Đọc [NANG-CAP-V6.md](docs/upgrades/NANG-CAP-V6.md) trước.** Chạy migration bổ sung `supabase/v6-workspaces.sql` một lần trước khi bật các chức năng mới. Các phần sau là tài liệu lịch sử của các phiên bản cũ.
 
 # TMath — triển khai mới trên Cloudflare Pages
 
@@ -106,4 +106,4 @@ Xem NANG-CAP-V71.md; không chạy SQL mới nếu đã ở V7.
 Xem NANG-CAP-V74.md để cấu hình AI và mẫu nhập phân loại từ nguồn. Không cần migration mới.
 
 ## V8
-Xem [NANG-CAP-V8.md](NANG-CAP-V8.md). Chạy supabase/v8.sql nếu đã ở V7.4.1.
+Xem [NANG-CAP-V8.md](docs/upgrades/NANG-CAP-V8.md). Chạy supabase/v8.sql nếu đã ở V7.4.1.

@@ -1,0 +1,82 @@
+.math-status {
+  position:fixed; z-index:100; top:12px; left:50%; transform:translateX(-50%);
+  width:max-content; max-width:92vw; padding:10px 16px;
+  border-radius:12px; background:#102849; color:white; box-shadow:0 3px 16px #0003;
+}
+.math-status button {margin-left:6px}
+@media (any-pointer:coarse) {
+  .ws-content .format-bar button,body .format-bar button,body button.admin-icon {
+    min-height:44px;min-width:44px;height:auto;
+  }
+  .format-bar {flex-wrap:wrap;max-width:100%}
+  .format-bar>div {flex-wrap:wrap}
+  body[data-page=exam] :is(.toolbar button,.exam-actions button,.exam-navigator summary) {
+    min-height:44px;
+  }
+}
+@media screen and (prefers-color-scheme:dark) {
+  :root {
+    color-scheme:dark;
+    --ink:#edf4ff;--muted:#b7c8df;--line:#405675;--paper:#142743;
+    --canvas:#0a172b;--sky:#1e385c;--blue-soft:#203e65;--blue:#a9ceff;
+    --depth:none;
+  }
+  body :is(header,footer,dialog,.panel,.card,.routes .card,.ws-metrics article,
+    .ws-content .bank-row,.format-bar,.editor-settings,.editor-content,.editor-footer,
+    .ws-content details,.table-wrap,.student-list-grid li,.question-map,.exam-bottom,
+    .toolbar,.exam-scroll .panel.question,.truth-table,.ws-draft-list li,.ws-analysis-grid>section,
+    .ws-analysis-grid>article,.learning-grid>article,.question-content table,.question-content td,
+    .question-content th,.bank-filters,.bank-toolbar,th,td),#ws-person-name {
+    background-color:var(--paper);color:var(--ink);border-color:var(--line);
+  }
+  body[data-page=exam] :is(.toolbar,.exam-bottom,.panel.question),
+  #app :is(.learning-grid,.ws-analysis-grid)>article {background:var(--paper);color:var(--ink)}
+  body :is(h1,h2,h3,.muted,.exam-save,.ws-heading small,.ws-metrics strong,.bank-code,.bank-source,summary,a),
+  .ws-content summary,#history-panel summary {color:var(--ink)}
+  body :is(a,.ws-heading small,.ws-metrics strong) {color:var(--blue)}
+  body :is(button,input,textarea,select,.choice-button,.admin-icon,.format-bar button),.ws-sidebar #ws-switch {
+    background-color:#1c3556;border-color:#577499;color:var(--ink);
+  }
+  body :is(button.primary,.exam-actions button.primary,.option .choice-button[aria-pressed=true],
+    .student-tabs button[aria-current=page],.scope-tabs button[aria-pressed=true],.role-options button),
+  .exam-bottom .exam-actions .primary {background:#285999;color:white}
+  body .routes button.primary,body .route-meta {color:#c3deff}
+  body .routes button.primary {background:var(--blue-soft)}
+  @media (hover:hover) {body .routes button.primary:hover:not(:disabled) {background:#285999;color:white}}
+  .ws-sidebar .admin-nav button[aria-pressed=true] {background:#cde3ff;color:#102849}
+  body .ws-sidebar .admin-nav button[aria-pressed=false] {background:transparent;color:#e6f0ff}
+  body :is(.question-map,.palette) :is(.correct,.done),body .correct {background:#164734;color:#d6ffeb}
+  body :is(.question-map,.palette) .wrong,body .wrong {background:#672638;color:#ffe6ef}
+  body .blank {background:#253957;color:var(--ink)}
+  body[data-page=exam] #sat-tools:not([hidden]) {background:var(--paper)}
+  body .danger-outline,body .admin-icon.icon-remove {color:#ffb9b9}
+  .choice-button[aria-pressed=true] .choice-letter {background:#102849}
+  body :is(.figure,img.figure,.sheet-image) {background:white;color:#132944}
+  body :is(.session-state,#app>p[role=status]) {background:#493418;color:#ffeac7}
+  @media (hover:hover) {
+    body button:not(:disabled):hover,body .format-bar button:hover {background-color:#29496f;color:white}
+    .table-wrap tbody tr:hover {background:#1c3556}
+  }
+}
+@media print {
+  @page {margin:15mm}
+  html,body,body[data-page=exam],body[data-page=exam] #app,body[data-page=exam] .exam-scroll {
+    display:block!important;height:auto!important;max-height:none!important;overflow:visible!important;
+    background:white!important;color:black!important;
+  }
+  body>header,body>footer,button,nav,.ws-sidebar,.toolbar,.exam-bottom,.exam-sections,
+  .math-status,.format-bar,.editor-footer,.ws-heading small,.question-position {display:none!important}
+  #app,.ws-shell,.ws-analysis-grid,.split,.table-wrap {display:block;max-width:none;overflow:visible;padding:0}
+  #app :is(.panel,.card,.score,.muted,.ws-heading,th,td) {
+    color:black!important;background:white!important;box-shadow:none;
+  }
+  #app :is(h1,h2,h3,summary) {break-after:avoid}
+  tr,figure,.option,.question-content,.ws-draft-list li {break-inside:avoid}
+  body:has(#print-paper)>:not(#print-paper) {display:none!important}
+  #print-paper {display:block!important;font:12pt/1.5 Georgia,serif}
+  #print-paper img {max-width:100%;max-height:65mm;object-fit:contain}
+  #print-paper section {break-inside:avoid;margin:1em 0}
+}
+@media screen {
+  #print-paper {position:absolute;left:-10000px;top:0;width:180mm}
+}
