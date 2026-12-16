@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "TMath – Luyện Toán và thi thử",
+  "short_name": "TMath",
+  "lang": "vi",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#102849",
+  "background_color": "#f5f8fc",
+  "icons": [
+    {"src":"/icon-192.png","type":"image/png","sizes":"192x192"},
+    {"src":"/icon-512.png","type":"image/png","sizes":"512x512"}
+  ]
+}

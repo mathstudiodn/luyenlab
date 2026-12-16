@@ -1,14 +1,4 @@
-:root {
-  color-scheme: light;
-  --ink: #122c47;
-  --muted: #45647e;
-  --sky: #eaf7ff;
-  --blue: #086597;
-  --blue-deep: #074f79;
-  --line: #c4ddeb;
-  --paper: #fff;
-  --radius: 18px;
-}
+
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -36,7 +26,7 @@ button {
   color: var(--ink);
   padding: 8px 14px;
 }
-button:hover { border-color: var(--blue); background: var(--sky); }
+@media (hover:hover){button:hover{ border-color: var(--blue); background: var(--sky); }}
 :focus-visible { outline: 3px solid #1481b9; outline-offset: 3px; }
 button:disabled { opacity: .55; cursor: default; }
 .brand { font-weight: 800; border: 0; padding: 0; white-space: nowrap; }
@@ -97,7 +87,7 @@ h3 { margin-bottom: 8px; }
 .card:nth-child(2) { border-top-color: #166fb3; }
 .icon { background: #dff4ff; color: var(--blue-deep); width: 48px; height: 48px; font-size: 25px; margin-bottom: 13px; }
 .primary { background: var(--blue); color: white; border-color: var(--blue); font-weight: 700; }
-.primary:hover { background: var(--blue-deep); color: white; }
+@media (hover:hover){.primary:hover{ background: var(--blue-deep); color: white; }}
 .toolbar {
   position: sticky;
   top: 0;
@@ -224,7 +214,7 @@ mark { background: #ffeba8; }
 .bank-action { display: inline-flex; align-items: center; gap: 6px; }
 .bank-action svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .bank-danger { color: #a0272b; }
-.bank-danger:hover { background: #fff1f1; border-color: #a0272b; }
+@media (hover:hover){.bank-danger:hover{ background: #fff1f1; border-color: #a0272b; }}
 @media (max-width: 650px) {
   .bank-filters { grid-template-columns: minmax(0,1fr); gap: 0; }
   .bank-row { grid-template-columns: auto minmax(0,1fr); }
@@ -277,7 +267,7 @@ mark { background: #ffeba8; }
 .editor-content textarea[name=q]{height:calc(4.5lh + 27px);min-height:7rem}
 .admin-icon{width:32px;height:32px;min-height:32px;min-width:32px;padding:5px;display:inline-grid;place-items:center;border:1px solid transparent;border-radius:7px;background:transparent;color:#195b80}
 .admin-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-.admin-icon:hover,.admin-icon:focus-visible{background:#e2f4ff;border-color:#84bddc}
+.admin-icon:focus-visible{background:#e2f4ff;border-color:#84bddc}@media (hover:hover){.admin-icon:hover{background:#e2f4ff;border-color:#84bddc}}
 .admin-icon.icon-remove{color:#a02b35}
 .field-tools{gap:1px;flex-wrap:nowrap;justify-self:end}
 .answer-row{grid-template-columns:auto minmax(0,1fr) auto}
@@ -321,19 +311,19 @@ mark { background: #ffeba8; }
 .sheet-scroll{overflow:auto}.sheet-image{min-width:660px;aspect-ratio:2048/1060;overflow:hidden}.sheet-image img{width:100%;height:100%;object-fit:cover;object-position:bottom;margin:0}
 
 /* TMath — EdTech Modern Minimalism / exam simulation */
-:root{--ink:#0f172a;--muted:#64748b;--sky:#eff6ff;--blue:#2563eb;--blue-deep:#1d4ed8;--line:#e2e8f0;--radius:14px}
+
 body{background:#f8fafc;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;-webkit-font-smoothing:antialiased;min-height:100vh}
 header{padding:12px max(4vw,18px);background:#fff;min-height:64px;position:relative;z-index:4}
-.brand{display:flex;align-items:center;gap:8px;font-size:23px;letter-spacing:-.045em;color:#0f172a}.brand img{margin:0;width:40px;height:40px}.brand:hover{background:none}
+.brand{display:flex;align-items:center;gap:8px;font-size:23px;letter-spacing:-.045em;color:#0f172a}.brand img{margin:0;width:40px;height:40px}@media (hover:hover){.brand:hover{background:none}}
 .account-nav{align-items:center;gap:12px}#account-name{font-size:14px;font-weight:600;max-width:45vw;overflow-wrap:anywhere}#account-name:empty{display:none}
 main{max-width:1280px;padding:32px 24px 48px}h1{font-size:clamp(25px,3vw,36px);letter-spacing:-.035em}h2{font-size:20px;letter-spacing:-.02em}h3{font-size:16px}
 .hero{background:white;border:1px solid var(--line);border-radius:16px;min-height:230px;grid-template-columns:1fr .65fr;box-shadow:0 1px 3px #0f172a09}.hero-content{padding:32px}.hero-art{background-color:#f8fafc;background-image:radial-gradient(#dbeafe 1px,transparent 1px)}.orbit{background:#eff6ff;border-color:#bfdbfe}.formula{color:#2563eb}.axis{background:#94a3b8}
 .card,.panel{border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 1px 3px #0f172a09}.card:nth-child(2){border-top-color:var(--line)}.icon{background:#eff6ff;color:#2563eb}
-button{border-radius:8px;font-size:14px;font-weight:500;padding:9px 14px;transition:background .12s,border-color .12s}button:hover{background:#f1f5f9;border-color:#94a3b8}.primary{background:#2563eb;border-color:#2563eb;color:white}.primary:hover{background:#1d4ed8;border-color:#1d4ed8}
+button{border-radius:8px;font-size:14px;font-weight:500;padding:9px 14px;transition:background .12s,border-color .12s}@media (hover:hover){button:hover{background:#f1f5f9;border-color:#94a3b8}}.primary{background:#2563eb;border-color:#2563eb;color:white}@media (hover:hover){.primary:hover{background:#1d4ed8;border-color:#1d4ed8}}
 input,select,textarea{border:1px solid #cbd5e1;border-radius:8px}input:focus,select:focus,textarea:focus{border-color:#2563eb}button:focus-visible{outline-color:#2563eb}.admin-nav [aria-pressed=true],header nav [aria-current=page]{background:#0f172a;color:white}.selected{background:#eff6ff;border-color:#2563eb;color:#1d4ed8}
 footer{color:#64748b;background:#fff;padding:16px max(4vw,18px)}dialog{box-shadow:0 16px 48px #0f172a26}dialog::backdrop{background:#0f172a66}.role-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.role-options button{min-height:60px;font-weight:600}#account-dialog{width:min(420px,92vw)}#account-options>button{margin:0 6px 12px 0}.student-login,#app:has(#login)>.panel{max-width:480px;margin-inline:auto}#app:has(#login)>h1,#app:has(#student-login)>h1{text-align:center}
 body[data-page=exam]{background:white}body[data-page=exam] main{max-width:1180px;padding-top:12px}body[data-page=exam] header{border-bottom:2px dashed #cbd5e1}.toolbar{background:#f8fafc;border-bottom:2px dashed #cbd5e1;padding:12px;gap:10px;position:sticky;top:0}.toolbar strong{margin-right:auto}#timer{font-family:ui-monospace,monospace;font-size:20px;font-weight:700;min-width:64px;text-align:center}.question{box-shadow:none;min-height:280px;border:0;padding:24px 10px}.question>.actions:first-child{background:#f1f5f9;border:1px solid #e2e8f0;padding:8px 12px;border-radius:9px;justify-content:space-between}.question #prompt,.question>p:not(:first-child){font-family:"Source Serif 4",Georgia,serif;font-size:18px;line-height:1.75}.option .choice-button{border:1px solid #94a3b8;border-radius:9px;min-height:52px}.option .choice-button.selected{border:2px solid #2563eb}.exam-bottom{border-top:2px dashed #cbd5e1;background:#f8fafc;padding:12px;justify-content:flex-end;position:sticky;bottom:0;z-index:2}.question-map{border-top:1px solid var(--line);padding-top:10px}.question-map .current{outline-color:#2563eb}
-.format-bar{display:flex;gap:0;align-items:center;border:1px solid #e2e8f0;background:#f8fafc;padding:4px;border-radius:9px;width:fit-content;max-width:100%}.format-bar>div{display:flex;gap:2px;padding:0 5px;border-right:1px solid #cbd5e1}.format-bar>div:last-child{border:0}.format-bar button{display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:#475569;font-size:18px;line-height:1}.format-bar button:hover{background:#e2e8f0}.format-bar button[aria-pressed=true]{background:#dbeafe;border-color:#bfdbfe;color:#1d4ed8}.format-bar button[data-format-prompt=normal]{font-size:14px}.fmt-right,.fmt-justify{display:block}.fmt-right{text-align:right}.fmt-justify{text-align:justify}.fmt-right .question-table{margin-left:auto;margin-right:0}.fmt-justify .question-table{margin-inline:auto}
+.format-bar{display:flex;gap:0;align-items:center;border:1px solid #e2e8f0;background:#f8fafc;padding:4px;border-radius:9px;width:fit-content;max-width:100%}.format-bar>div{display:flex;gap:2px;padding:0 5px;border-right:1px solid #cbd5e1}.format-bar>div:last-child{border:0}.format-bar button{display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:#475569;font-size:18px;line-height:1}@media (hover:hover){.format-bar button:hover{background:#e2e8f0}}.format-bar button[aria-pressed=true]{background:#dbeafe;border-color:#bfdbfe;color:#1d4ed8}.format-bar button[data-format-prompt=normal]{font-size:14px}.fmt-right,.fmt-justify{display:block}.fmt-right{text-align:right}.fmt-justify{text-align:justify}.fmt-right .question-table{margin-left:auto;margin-right:0}.fmt-justify .question-table{margin-inline:auto}
 @media(max-width:760px){main{padding:20px 14px 36px}.hero{grid-template-columns:1fr}.hero-art{display:none}.hero-content{padding:22px}.account-nav{gap:6px}#account-name{font-size:12px;max-width:35vw}.brand{font-size:21px}.brand img{width:34px;height:34px}.format-bar button{width:32px;height:34px}.format-bar>div{padding:0 3px}.question{padding:16px 0}.toolbar{position:relative}.exam-bottom{position:relative}.calculator-open #practice-layout{grid-template-columns:minmax(0,1fr);overflow:visible}#sat-calculator:not([hidden]){position:relative;top:0;margin:0 12px 16px}}
 
 /* TMath V2: consistent control heights and static brand */
@@ -347,12 +337,12 @@ body[data-page=exam]{background:white}body[data-page=exam] main{max-width:1180px
 .bank-pagination>button,.bank-pagination select{height:40px;min-height:40px;line-height:1.2;padding:0 12px}
 .bank-pagination>button{display:inline-flex;align-items:center;justify-content:center}
 .bank-pagination>span{line-height:1.2}
-.brand,.brand:hover,.brand:active{background:transparent;border:0;box-shadow:none;transform:none;filter:none;color:#0f172a;transition:none}
-.brand img,.brand:hover img{opacity:1;transform:none;filter:none;transition:none}
+.brand,.brand:active{background:transparent;border:0;box-shadow:none;transform:none;filter:none;color:#0f172a;transition:none}
+.brand img{opacity:1;transform:none;filter:none;transition:none}
 .format-bar{flex-wrap:wrap;row-gap:4px}
 .format-bar button{height:36px;min-height:36px;min-width:36px;flex-shrink:0}
 .format-bar button[data-format-prompt=clearAlign]{margin-left:2px;color:#64748b}
-.format-bar button[data-format-prompt=clearAlign]:hover{color:#0f172a}
+@media (hover:hover){.format-bar button[data-format-prompt=clearAlign]:hover{color:#0f172a}}
 @media(max-width:420px){.format-bar>div{padding:0 2px}.format-bar button{width:32px;min-width:32px;height:36px}.question-map .map-legend span{padding:0 8px}}
 
 /* TMath V3 — stable global identity and Vietnamese typography */
@@ -360,10 +350,10 @@ body[data-page=exam]{background:white}body[data-page=exam] main{max-width:1180px
 body{font-family:var(--font-ui)}
 .question #prompt,.question>p:not(:first-child),.choice-value,.truth-table th[scope=row],.bank-question,.full-preview{font-family:var(--font-question);letter-spacing:normal}
 mjx-container{letter-spacing:normal}
-header .brand,header .brand:hover,header .brand:active,header .brand[aria-current=page]{display:inline-flex;align-items:center;justify-content:flex-start;flex:0 0 auto;width:max-content;max-width:100%;gap:8px;padding:0 12px 0 0;min-height:40px;border:0;border-radius:9px;background:#0f172a;color:#fff;box-shadow:none;transform:none;filter:none;transition:none;overflow:visible;letter-spacing:normal;white-space:nowrap}
+header .brand,header .brand:active,header .brand[aria-current=page]{display:inline-flex;align-items:center;justify-content:flex-start;flex:0 0 auto;width:max-content;max-width:100%;gap:8px;padding:0 12px 0 0;min-height:40px;border:0;border-radius:9px;background:#0f172a;color:#fff;box-shadow:none;transform:none;filter:none;transition:none;overflow:visible;letter-spacing:normal;white-space:nowrap}
 header .brand-name{display:block;flex:none;line-height:1.2;padding-block:5px;letter-spacing:normal}
 header .brand img{display:block;flex:none;margin:0}
-@media(max-width:760px){header .brand,header .brand:hover,header .brand:active,header .brand[aria-current=page]{min-height:34px;padding-right:10px;gap:7px}}
+@media(max-width:760px){header .brand,header .brand:active,header .brand[aria-current=page]{min-height:34px;padding-right:10px;gap:7px}}
 @media(max-width:360px){header{flex-wrap:wrap}}
 
 /* V4 merged question tables */
@@ -372,7 +362,7 @@ header .brand img{display:block;flex:none;margin:0}
 .ai-panel,.ai-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 0;border-bottom:1px solid #e2e8f0}.ai-panel p,.ai-row p{flex-basis:100%;margin:0;color:#475569;font-size:.85rem}.ai-row label,.ai-panel label{min-width:0}.ai-row select,.ai-panel select{max-width:100%}.ai-row label:first-child{flex:1 1 240px}.ai-panel [type=checkbox],.ai-row [type=checkbox]{width:auto}.ai-row[hidden],#tex-save article[hidden]{display:none!important}
 
 /* V6 responsive workspace shell */
-:root{--blue:#315c91;--blue-deep:#172b4d;--ink:#17202e;--line:#dce2ea}
+
 body{background:#f4f6f9}
 body[data-page=admin] main:has(.ws-shell){max-width:1800px;padding:24px clamp(12px,2.5vw,40px)}
 .ws-shell{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}

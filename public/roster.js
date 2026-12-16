@@ -168,6 +168,7 @@ async function rosterView(host,analytics=false){
       const name=esc(s.name),id=esc(s.id);
       const actions=analytics?'<button aria-pressed="false" data-ws-student-id="'+id+'">'+name+'</button>':
         btn('Xem kết quả','admin-records:'+id+':0')+btn('Cấp lại PIN','reset-pin:'+id)+
+        '<button type="button" data-unlock-student="'+id+'" data-name="'+name+'">Mở khóa đăng nhập</button>'+
         '<button class="danger-outline" data-delete-student="'+id+'" data-student-name="'+name+'">Xóa học sinh</button>';
       return '<li><div><label><input type="checkbox" value="'+id+'"> '+name+'</label><div>'+esc(s.classes||'Chưa xếp lớp')+' · '+id.slice(-8)+'</div></div><div class="actions">'+actions+'</div></li>';
     }).join('')||'<li>Không có học sinh phù hợp.</li>';
@@ -204,4 +205,17 @@ document.addEventListener('click',async e=>{
     refreshRoster();await v73Classes();
     document.querySelector('#v73-class-status').textContent='Đã xóa lớp.';
   }catch(err){alert(err.message);button.disabled=false;}
+});
+
+document.addEventListener('click',async event=>{
+  const button=event.target.closest('[data-unlock-student]');
+  if(!button||button.disabled||!isAdmin)return;
+  if(!confirm('Mở lại lượt đăng nhập cho '+button.dataset.name+'? Các học sinh trùng họ tên dùng chung giới hạn này. PIN không thay đổi.'))return;
+  button.disabled=true;
+  try{
+    const unlocked=await studentRpc('studio_unlock_student',{p_student:button.dataset.unlockStudent});
+    alert(unlocked?'Đã mở lại lượt đăng nhập.':'Không có giới hạn cần xóa.');
+  }catch(err){
+    alert(err.code==='PGRST202'?'Cần chạy supabase/unlock-student.sql trước.':err.message);
+  }finally{button.disabled=false;}
 });

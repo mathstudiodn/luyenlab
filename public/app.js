@@ -192,14 +192,68 @@ async function adminStatus(){
 const say=(vi,en)=>sat()||(page==='setup'&&v8English)||(page==='exam'&&run?.language==='en')?en:vi;
 const btn=(label,action,css='')=>'<button class="'+css+'" data-go="'+action+'">'+label+'</button>';
 let v81LastQuestion='';
+function updateOfflineStatus(){
+  const message=document.getElementById('offline-message');
+  if(message)message.hidden=navigator.onLine||document.body.dataset.page!=='home';
+}
+window.addEventListener('online',updateOfflineStatus);
+window.addEventListener('offline',updateOfflineStatus);
+window.addEventListener('load',()=>{
+  if('serviceWorker' in navigator&&document.querySelector('link[rel=manifest]')){
+    navigator.serviceWorker.register('/sw.js').catch(()=>console.warn('Offline mode unavailable'));
+  }
+  const warmMath=()=>{
+    const connection=navigator.connection;
+    const source=document.querySelector('meta[name="mathjax-src"]');
+    if(!source||page!=='home'||document.hidden||!navigator.onLine||connection?.saveData||
+       ['slow-2g','2g','3g'].includes(connection?.effectiveType)||document.getElementById('math-engine'))return;
+    const link=document.createElement('link');
+    link.rel='prefetch';
+    link.as='script';
+    link.href=source.content;
+    document.head.append(link);
+  };
+  setTimeout(()=>{
+    if(window.requestIdleCallback)window.requestIdleCallback(warmMath);
+    else warmMath();
+  },1800);
+},{once:true});
+
 // MathJax typesets the current document automatically on startup.
 function loadMathForPage(){
   const source=document.querySelector('meta[name="mathjax-src"]');
-  if(!source || document.getElementById('math-engine'))return;
+  if(!source||document.getElementById('math-engine'))return;
   const script=document.createElement('script');
+  const notice=document.createElement('div');
+  notice.className='math-status';
+  notice.setAttribute('role','status');
+  notice.textContent='Đang tải công thức…';
+  const host=modal.open?modal:document.body;
+  const timer=setTimeout(()=>host.append(notice),300);
+  function failed(){
+    clearTimeout(timer);
+    script.remove();
+    notice.textContent='Không tải được công thức. ';
+    const retry=document.createElement('button');
+    retry.textContent='Thử lại';
+    retry.onclick=()=>{notice.remove();loadMathForPage();};
+    const close=document.createElement('button');
+    close.textContent='Đóng';
+    close.onclick=()=>notice.remove();
+    notice.append(retry,close);
+    host.append(notice);
+  }
   script.id='math-engine';
   script.src=source.content;
-  script.onerror=()=>{script.remove(); console.warn('Không tải được MathJax');};
+  script.onerror=failed;
+  script.onload=async()=>{
+    try{
+      await window.MathJax?.startup?.promise;
+      if(!window.MathJax?.typesetPromise)throw Error('MathJax unavailable');
+      clearTimeout(timer);
+      notice.remove();
+    }catch{failed();}
+  };
   document.head.append(script);
 }
 function draw(html){
@@ -226,7 +280,7 @@ document.addEventListener('click',e=>{
 
 function popup(html){loadMathForPage();modal.querySelectorAll('[data-preview-action]').forEach(x=>x.remove());document.querySelector('#modalbody').innerHTML=html;if(!modal.open)modal.showModal();window.MathJax?.typesetPromise?.([modal]).catch(()=>{});}
 function home(){
-  draw(`<section class="hero study">
+  draw(`<p id="offline-message" role="status" hidden>Đang ngoại tuyến. Kết nối mạng để đăng nhập, tải bài mới hoặc đồng bộ kết quả.</p><section class="hero study">
     <div class="hero-content">
       <span class="eyebrow">TMath / Phòng tự học</span>
       <h1>${studentSession?'Chào '+esc(studentSession.name)+'!':'Hôm nay bạn<br>luyện gì?'}</h1>
@@ -276,6 +330,7 @@ function home(){
       ${btn('Open SAT Practice','sat','primary')}
     </article>
   </section>${studentSession?studentWorkspace():isAdmin?'<section class="panel"><h2>Không gian giáo viên</h2>'+btn('Mở Workspace','admin','primary')+'</section>':''}`);
+  updateOfflineStatus();
 }
 function setup(){
   const practiceTitle = '<div class="practice-heading"><span class="eyebrow">'+(v8English?'VietMath':sat()?'Digital SAT':'Toán THPT')+'</span><h1>'+say('Thiết lập bài luyện','Practice settings')+'</h1></div>';

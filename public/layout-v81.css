@@ -1,5 +1,5 @@
 /* TMath 8.1: stable practice viewport; preserve existing content styles. */
-:root{--ink:#17202e;--muted:#64748b;--line:#d5deea;--blue:#315c91;--blue-deep:#172b4d;--paper:#fff;--control-size:44px;--exam-bg:#f4f6f9}
+
 body{font-family:Arial,"Noto Sans",system-ui,sans-serif}
 button,select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]){min-height:var(--control-size)}
 button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
