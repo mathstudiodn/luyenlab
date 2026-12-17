@@ -38,7 +38,7 @@ const appParts=partition(sourceApp,['writeCatalog','catalogAdmin','importChapter
 const importParts=partition(sourceImports,['formatQuestionMath']);
 function bundle(name,files){const source=files.map(file=>file==='vietmath.js'?'const vietmathPaths='+readFileSync('public/templates/vietmath.json','utf8')+';'+readFileSync('public/vietmath.js','utf8'):file==='app.js'?appParts.rest:file==='imports.js'?importParts.rest:readFileSync('public/'+file,'utf8')).join('\n;\n')+'\n;'+(name==='admin'?appParts.selected:importParts.selected);return asset(name,'js',transformSync(source,{loader:'js',target:'es2022',minifyWhitespace:true,minifySyntax:true,minifyIdentifiers:false,legalComments:'inline'}).code);}
 const admin=bundle('admin',adminFiles),core=bundle('student',coreFiles);
-const styles=['theme','style','layout-v81','layout-v82','layout-v83','layout-v831','studio','teacher-profile','skill-dashboard','weekly','preferences'];
+const styles=['theme','style','teacher-profile','skill-dashboard','weekly','preferences'];
 const stylesheet=styles.map(name=>readFileSync('public/'+name+'.css','utf8')).join('\n');
 const css=asset('tmath','css',transformSync(stylesheet,{loader:'css',minify:true}).code);
 const icon=asset('tmath','svg',readFileSync('public/tmath.svg')),reference=asset('sat-reference','png',readFileSync('public/sat-reference.png'));
@@ -46,7 +46,7 @@ mkdirSync('dist/vendor/supabase-2.49.1',{recursive:true});
 cpSync('node_modules/@supabase/supabase-js/dist/umd','dist/vendor/supabase-2.49.1',{recursive:true});
 mkdirSync('dist/vendor/mathjax-3.2.2',{recursive:true});
 // Keep lazy TeX packages, alternate renderer and accessibility modules used by the MathJax menu.
-for(const path of ['tex-chtml.js','input/tex','output','a11y','sre','ui']){
+for(const path of ['tex-chtml.js','input/tex/extensions','output/chtml/fonts/woff-v2','output/svg','output/svg.js','a11y','sre']){
   cpSync('node_modules/mathjax/es5/'+path,'dist/vendor/mathjax-3.2.2/'+path,{recursive:true});
 }
 for(const file of ['run-tex.min.js','tikzjax.js','tikzjax.min.js','fonts.css','fonts.min.css']){

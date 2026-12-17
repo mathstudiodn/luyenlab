@@ -1,6 +1,6 @@
 # Kế hoạch tuần và sổ lỗi sai
 
-Sau v84, chạy `supabase/weekly.sql` và `supabase/journal.sql`. Bảng mục tiêu nằm ở schema private. Học sinh lưu riêng từng lộ trình, xóa tài khoản sẽ xóa cả mục tiêu. Mỗi lần lưu đặt lại mốc tính tuần. Giờ học do học sinh chọn từ 5 đến 20 giờ mỗi tuần. Kế hoạch được tính lại từ nhật ký khi mở, ưu tiên kỹ năng chưa qua lần kiểm tra mới nhất hoặc đã phát sinh lỗi sau lần kiểm tra đạt.
+Sau v84 và timed-assignments, chạy `supabase/journal.sql` rồi `supabase/weekly.sql`. Bảng mục tiêu nằm ở schema private. Học sinh lưu riêng từng lộ trình, xóa tài khoản sẽ xóa cả mục tiêu. Mỗi lần lưu đặt lại mốc tính tuần. Giờ học do học sinh chọn từ 5 đến 20 giờ mỗi tuần. Kế hoạch được tính lại từ nhật ký khi mở, ưu tiên kỹ năng chưa qua lần kiểm tra mới nhất hoặc đã phát sinh lỗi sau lần kiểm tra đạt.
 
 ## Cấu hình do giáo viên cung cấp
 

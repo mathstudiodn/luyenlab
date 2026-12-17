@@ -48,6 +48,22 @@ assert.equal(report.errors.length,8);
 assert.equal(report.median_ms,2000);
 assert.equal((await query("select studio_teacher_class(p_class=>'none',p_filter=>'idle',p_limit=>1) v")).rows.length,1);
 assert.equal((await query('select studio_teacher_profile($1) v',[id])).answers.length,8);
+await db.exec(`
+  with roster as (
+    insert into private.studio_students(full_name,name_key,pin_hash)
+      select 'Demo '||n,'demo '||n,'unusable' from generate_series(1,200) n returning id
+  )
+  insert into studio_v73_members(class_id,student_id)
+    select c.id,r.id from studio_v73_classes c cross join roster r where c.name='10A';
+`);
+const seen=new Set();
+for(let offset=0;offset<200;offset+=25){
+  const rows=await query("select studio_teacher_class(p_search=>'demo',p_offset=>$1,p_limit=>25) v",[offset]);
+  assert.equal(rows.total,200);
+  assert.equal(rows.rows.length,25);
+  for(const row of rows.rows)seen.add(row.id);
+}
+assert.equal(seen.size,200);
 await db.exec('set role anon;');
 await assert.rejects(query('select studio_teacher_names() v'));
 await db.exec('reset role;create or replace function studio_is_admin() returns boolean language sql as $$select false$$;set role authenticated;');

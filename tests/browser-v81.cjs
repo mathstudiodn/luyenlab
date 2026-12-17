@@ -66,6 +66,12 @@ for(const [width,height] of [[360,640],[390,844],[844,390],[768,1024],[1366,768]
  assert.equal(await page.locator('#math-engine').count(),0);
  await page.getByRole('button',{name:'Tiếp tục bài đang làm'}).click();await page.locator('.exam-scroll').waitFor({timeout:10000});await page.locator('.exam-bottom').waitFor();await page.locator('.exam-scroll mjx-container').first().waitFor({timeout:8000});
  assert.equal(await page.locator('.question-position').getAttribute('value'),'1');
+ if(width===1366){
+   await page.keyboard.press('Alt+PageDown');
+   await page.waitForFunction(()=>run.index===1);
+   await page.keyboard.press('Alt+PageUp');
+   await page.waitForFunction(()=>run.index===0);
+ }
  if(width===844||width===1366)assert.ok((await page.locator('.exam-scroll').boundingBox()).height>height/2);
  if(width===844||width===1366)console.log('Exam height',width,height,(await page.locator('.exam-scroll').boundingBox()).height);
  const before=await page.locator('.exam-bottom').boundingBox();
