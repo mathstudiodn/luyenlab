@@ -196,6 +196,13 @@ const picker=adminPage.locator('#ws-page');
 assert.ok(await picker.isVisible());
 assert.equal(await picker.locator('optgroup[label="Question Studio"] option').count(),8);
 assert.equal(await adminPage.evaluate(()=>{showAdminView('duplicates');return adminView;}),'overview');
+await adminPage.route('**/rpc/studio_question_quality*',route=>route.fulfill({status:200,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'authorization,apikey,x-client-info,content-type,content-profile,accept-profile','content-type':'application/json'},body:JSON.stringify([{
+ question_id:'00000000-0000-0000-0000-000000000001',version:1,difficulty:'Easy',shown:31,total:30,fully_correct:10,
+ rate:1/3,free_sec:45,timed_sec:20,expected_sec:30,discrimination:-.4,suspect_option:2,flags:['key','negative']
+}])}));
+await picker.selectOption('v8quality');
+await adminPage.locator('[data-v8-quality]').click();
+await adminPage.locator('#v8-quality td').filter({hasText:'nhóm cao chọn C'}).waitFor({timeout:5000});
 await picker.selectOption('bank');
 assert.ok(await adminPage.locator('[data-view="bank"]').isVisible());
 await adminPage.setViewportSize({width:1440,height:900});

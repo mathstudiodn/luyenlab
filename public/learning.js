@@ -139,10 +139,8 @@ async function loadReports(pane){
   if(!pane.isConnected||request!==reportRequest)return;
   const scope=subjectScope('reports',bank),ids=new Set(scope.rows.map(q=>q.id));
   pane.innerHTML=scope.html+'<h2>Báo lỗi cần xử lý</h2>'+(error?'Không tải được báo lỗi.':data.some(x=>ids.has(x.question_id))?data.filter(x=>ids.has(x.question_id)).map(x=>'<article><p>'+esc(reportNames[x.reason])+' · '+esc(bank.find(q=>q.id===x.question_id)?.q)+'</p>'+btn('Mở câu hỏi','edit-question:'+esc(x.question_id))+' <button data-resolve="'+esc(x.question_id)+'" data-student="'+esc(x.student_id)+'" data-reason="'+esc(x.reason)+'">Đánh dấu đã xử lý</button></article>').join(''):'<p>Chưa có báo lỗi đang mở.</p>');
-  const stats=await db.rpc('studio_question_quality');
-  if(!pane.isConnected||request!==reportRequest)return;
-  pane.insertAdjacentHTML('beforeend','<h2>Câu cần rà soát</h2><p>Các câu có ít nhất 5 lượt làm đã lưu từ bản nâng cấp, xếp theo tỷ lệ đạt trọn điểm từ thấp đến cao.</p>'+(stats.error?'Không tải được thống kê.':stats.data.some(x=>ids.has(x.question_id))?stats.data.filter(x=>ids.has(x.question_id)).map(x=>'<article><p>'+esc(bank.find(q=>q.id===x.question_id)?.q)+'</p><p>Đạt trọn điểm '+x.fully_correct+' / '+x.total+' lượt</p>'+btn('Rà soát câu','edit-question:'+esc(x.question_id))+'</article>').join(''):'<p>Chưa đủ lượt làm để thống kê.</p>'));
-
+  pane.insertAdjacentHTML('beforeend','<h2>Cảnh báo tự động cần rà soát</h2><p>Chỉ xét phiên bản hiện tại có ít nhất 30 lượt trả lời. Mở câu hỏi để kiểm tra.</p><div data-quality-queue role="status"></div>');
+  await loadQuestionQuality(pane.querySelector('[data-quality-queue]'),[...ids]);
 }
 function importPreview(source,leaf,difficulty,word=false){
   const clean=word?null:source.replace(/^[ \t]*%[ \t]*(TMATH:.*)$/gm,'$1').replace(/(?:\\.|%[^\r\n]*)/g,v=>v.startsWith('%')?'':v);
