@@ -6,6 +6,9 @@ function examReference(kind,format,count,parts=1){
   if(vnLimits[format])return vnLimits[format]/60+' phút theo cấu trúc THPT';
   return count*2+' phút (ước tính 2 phút/câu)';
 }
+function deletePaperButton(id,kind){
+  return `<button type="button" data-delete-paper="${esc(id)}" data-kind="${kind}">Xóa đề</button>`;
+}
 function libraryRow(r){
   const draft=r.kind==='draft',count=r.count_per_part*r.parts;
   const results=(r.results||[]).map(s=>{
@@ -15,7 +18,7 @@ function libraryRow(r){
   return `<article class="paper-row"><div><small>${draft?'Đề mẫu · Lưu '+examTime(r.created_at):'Đã giao · '+examTime(r.created_at)}</small>
     <h3>${esc(r.title)}</h3><p>${count} câu · ${r.minutes?'Thời lượng '+(r.parts>1?r.parts+' × ':'')+r.minutes+' phút':'Chưa đặt thời lượng'} · Tham khảo ${examReference(r.plan_kind||r.kind,r.format_key,count,r.parts)}</p>
     <p>Mở ${examTime(r.opens)} · Đóng ${examTime(r.closes)}</p></div>
-    <div class="actions"><button data-paper="${esc(r.id)}" data-kind="${draft?'draft':'batch'}">Sửa</button><button data-delete-paper="${esc(r.id)}" data-kind="${draft?'draft':'batch'}">Xóa đề</button></div>
+    <div class="paper-controls"><button data-paper="${esc(r.id)}" data-kind="${draft?'draft':'batch'}">Sửa</button>${deletePaperButton(r.id,draft?'draft':'batch')}</div>
     ${results?'<details open><summary>Kết quả từng học sinh</summary><div class="paper-scroll"><table><thead><tr>'+['Học sinh','Điểm','Giao','Mở','Đóng','Thời lượng','Bắt đầu','Nộp','Thời gian từ mở bài làm đến nộp'].map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+results+'</tbody></table></div></details>':''}</article>`;
 }
 async function loadPapers(){
@@ -55,6 +58,7 @@ async function renderDraft(host,plan=null,saved=null){
     <div class="recipients">${recipientBox('student','Học sinh')}${recipientBox('classes','Lớp')}</div>
     <p class="muted">Mỗi học sinh chỉ nhận một lượt. ${batch?'Danh sách hiện tại hiển thị từng học sinh. Chọn lớp để thêm cả lớp. Lịch mới chỉ áp dụng cho học sinh chưa bắt đầu.':'Có thể chọn cá nhân và lớp cùng lúc.'}</p>
     <div class="actions">${batch?'':'<button type="button" data-ws-save-exam>Lưu đề</button>'}<button type="submit" class="primary" disabled>${batch?'Lưu thay đổi':'Giao bài'}</button>
+    ${saved?deletePaperButton(wsSavedId,batch?'batch':'draft'):''}
     ${saved?'<button type="button" data-admin-tab="savedexams">Quay lại</button>':''}</div></form>
     <p id="ws-assign-status" role="status"></p><button type="button" data-print-draft>In đề không kèm đáp án</button><div id="ws-draft-list">${draftListHtml()}</div>`;
   const f=host.querySelector('#ws-assign'),e=f.elements;
@@ -63,7 +67,7 @@ async function renderDraft(host,plan=null,saved=null){
     if(settings.plan?.custom){e.custom.checked=true;e.custom.onchange();}
   }
   e.opens.value=examLocal(settings.opens||Date.now());e.closes.value=examLocal(settings.closes||Date.now()+86400000);
-  e.title.value=saved?.title||'';e.minutes.value=settings.minutes||e.minutes.value;
+  e.title.defaultValue=saved?.title||'';e.title.value=e.title.defaultValue;e.minutes.value=settings.minutes||e.minutes.value;
   e.language.value=wsDraftLanguage;e.language.options[1].disabled=wsDraftTrack==='sat';
   e.tf_rule.value=settings.tf_rule||'ladder';e.shuffle.checked=!!settings.shuffle;
   if(batch){
@@ -93,13 +97,14 @@ document.addEventListener('click',async event=>{
   try{
     if(b.hasAttribute('data-ws-load-exams'))return await loadPapers();
     if(b.dataset.deletePaper){
-      const title=b.closest('article').querySelector('h3').textContent;
+      const title=b.form?b.form.elements.title.defaultValue||b.form.elements.title.value:b.closest('article').querySelector('h3').textContent;
       if(!confirm('Xóa '+(b.dataset.kind==='batch'?'bài giao của tất cả học sinh':'đề đã lưu')+' “'+title+'”? Không thể hoàn tác.'))return;
       await wsRpc('studio_delete_paper',{p_kind:b.dataset.kind,p_id:b.dataset.deletePaper});
-      if(wsSavedId===b.dataset.deletePaper){
+      if(b.form||wsSavedId===b.dataset.deletePaper){
         wsSavedId=null;wsDraft=[];
         document.querySelector('#ws-exam-result')?.replaceChildren();
       }
+      if(b.form){showAdminView('savedexams');return;}
       return await loadPapers();
     }
     if(b.form){
@@ -107,6 +112,7 @@ document.addEventListener('click',async event=>{
       const data=paperData(b.form);
       if(b.form.timedPlan)data.plan=timedPayload(b.form.timedPlan,{p_minutes:data.minutes},!!b.form.elements.custom.checked).p_plan;
       wsSavedId=await libraryRpc('save',wsSavedId,data);
+      if(!b.form.querySelector('[data-delete-paper]'))b.insertAdjacentHTML('afterend',deletePaperButton(wsSavedId,'draft'));
       notice.textContent='Đã lưu đề và lịch dự kiến.';
       if(!b.form.timedPlan)document.querySelector('#ws-draft-list').innerHTML=draftListHtml();return;
     }

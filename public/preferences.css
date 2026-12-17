@@ -141,3 +141,9 @@
 .home-task strong{display:inline-block;font-size:.82rem;color:var(--tone);background:var(--wash);padding:4px 10px;border-radius:16px}
 .home-task h3{margin:8px 0 4px}
 .home-task p{margin:0;font-size:.94rem}
+#ws-saved-exams .paper-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#app :is(#ws-saved-exams,#ws-assign) button[data-delete-paper]{display:inline-flex;align-items:center;justify-content:center;background:#ad2929;color:white;border:1px solid #952222;white-space:nowrap}
+@media(max-width:680px){
+ #ws-saved-exams .paper-row{grid-template-columns:minmax(0,1fr)}
+ #ws-saved-exams .paper-controls button{flex:1}
+}
