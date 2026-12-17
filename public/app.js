@@ -439,7 +439,7 @@ if(v8English)return '<label>Last completed Grade 12 chapter<select id="graduatio
 function graduationScopeText(scope){if(v8English)return scope?'Grades 10 and 11 and Grade 12 through '+esc(vmChapter(scope.item.chapters.at(-1))):'Choose a chapter.';return scope?'Phạm vi: toàn bộ lớp 10, 11 và '+esc(scope.item.name)+' từ '+esc(scope.item.chapters[0].name)+' đến '+esc(scope.item.chapter)+'. Không lấy câu ngoài phạm vi.':'Chọn chương cuối đã học để giới hạn phạm vi đề.';}
 let v81SaveError=false;
 function v81DraftStatus(){return v81SaveError?'Không lưu được trên thiết bị':!navigator.onLine?'Đã lưu trên thiết bị · offline':'Đã lưu trên thiết bị';}
-function persist(){if(page==='exam'&&run)journalTrack(run);try{save('studio-run',run);v81SaveError=false;}catch{v81SaveError=true;}const status=document.querySelector('#exam-save-status');if(status)status.textContent=v81DraftStatus();} 
+function persist(){if(page==='exam'&&run)journalTrack(run);try{save('studio-run',run);v81SaveError=false;}catch{v81SaveError=true;}const status=document.querySelector('#exam-save-status');if(status)status.textContent=v81DraftStatus();}
 window.addEventListener('online',()=>{if(run){persist();void v81Register(run);}});window.addEventListener('offline',()=>{if(run)persist();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&run)persist();});
 window.addEventListener('pagehide',()=>{if(run)persist();});
@@ -1016,6 +1016,20 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
  const nav=app.querySelector('.exam-navigator[open]');
+ if(page==='exam'&&run&&e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.repeat&&
+    !document.querySelector('dialog[open]')&&!e.target.closest('input,textarea,select,[contenteditable]')&&
+    ['PageUp','PageDown'].includes(e.key)){
+   const next=run.index+(e.key==='PageDown'?1:-1);
+   const control=app.querySelector('.exam-actions [data-go="jump:'+next+'"]');
+   if(control){
+     e.preventDefault();
+     control.click();
+     requestAnimationFrame(()=>{
+       const prompt=app.querySelector('#prompt');
+       if(prompt){prompt.tabIndex=-1;prompt.focus();}
+     });
+   }
+ }
  if(nav&&e.key==='Escape'){e.preventDefault();nav.open=false;nav.querySelector('summary').focus();}
 });
 window.addEventListener('popstate',enterPath);

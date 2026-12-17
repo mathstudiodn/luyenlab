@@ -226,7 +226,7 @@ begin
  return jsonb_build_object(
  'student',(select jsonb_build_object('name',to_jsonb(t)->'full_name','birth_year',to_jsonb(t)->'birth_year') from private.studio_students t where id=s),
  'goals',goals,'results',(select jsonb_agg(r) from private.studio_student_results r where student_id=s),
- 'assignments',(select jsonb_agg(to_jsonb(t)-'questions') from private.studio_v7_tasks t where student=s),
+ 'assignments',(select jsonb_agg(to_jsonb(t)-'questions'-'hard_questions'-'sections'-'adaptive_cut') from private.studio_v7_tasks t where student=s),
  'answers',(select jsonb_agg(a) from private.studio_student_answers a where student_id=s),
  'attempts',(select jsonb_agg(a) from private.studio_learning_attempts a where student_id=s),
  'sections',(select jsonb_agg(a) from private.studio_learning_sections a where student_id=s),
