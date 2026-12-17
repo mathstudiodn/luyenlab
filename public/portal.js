@@ -38,7 +38,7 @@ function historyPanel(){
     if(k==='grade'&&recordFilters.track!=='vn'){recordFilters.grade='';return '';}
     const values=[...new Set(flat.filter(q=>matches(q,i)).map(q=>value(q,k)).filter(Boolean))].sort();
     if(!values.includes(recordFilters[k]))recordFilters[k]='';
-    return '<label>'+['Lộ trình','Lớp','Chương / Domain','Bài / Skill'][i]+'<select data-record-filter="'+k+'"><option value="">Tất cả</option>'+values.map(v=>'<option value="'+esc(v)+'" '+(recordFilters[k]===v?'selected':'')+'>'+esc(k==='track'?(v==='sat'?'SAT':'Toán'):k==='skill'?names.get(v)||v:v)+'</option>').join('')+'</select></label>';
+    return '<label>'+['Lộ trình','Lớp','Chương / chủ đề','Bài / kỹ năng'][i]+'<select data-record-filter="'+k+'"><option value="">Tất cả</option>'+values.map(v=>'<option value="'+esc(v)+'" '+(recordFilters[k]===v?'selected':'')+'>'+esc(k==='track'?(v==='sat'?'SAT':'Toán'):k==='skill'?names.get(v)||v:v)+'</option>').join('')+'</select></label>';
   }).join('');
   const rows=history.flatMap((r,i)=>r.questions.some(q=>matches({...q,track:r.track},4))?[{r,i}]:[]);
   return '<h2>Kết quả đã lưu</h2><div class="bank-filters">'+filters+'</div><p>'+rows.length+' lượt làm phù hợp</p>'+rows.map(({r,i})=>'<p>'+btn((r.track==='sat'?'SAT Math':'Toán')+' · '+(r.mode==='quick'?'Luyện nhanh':'Thi thử')+' · '+new Date(r.date).toLocaleString('vi-VN')+' · '+accuracyText(r),'result:'+i)+'</p>').join('')+(rows.length?progressTable(rows.map(x=>x.r)):'');
@@ -75,20 +75,20 @@ function questionState(r,i,review){
 function questionMap(r,review=false){
   const moduleOnly=!review&&r.track==='sat'&&r.mode!=='quick';
   const lo=moduleOnly?(r.module-1)*22:0,hi=moduleOnly?lo+22:r.questions.length;
-  const label=k=>stateLabels[k][r.track==='sat'?1:0];
+  const label=k=>stateLabels[k][0];
   const buttons=r.questions.slice(lo,hi).map((q,j)=>{
     const i=lo+j,state=questionState(r,i,review),current=!review&&i===r.index;
     return '<button data-go="'+(review?'inspect:':'jump:')+i+'" class="number '+state+(current?' current':'')+(r.flags?.[i]?' marked':'')+'" '+(current?'aria-current="step"':'')+' aria-label="'+(j+1)+' · '+label(state)+'" title="'+label(state)+'">'+(j+1)+'</button>';
   }).join('');
   const legend=(review?['correct','partial','wrong','empty','pending']:['empty','started','done']).map(s=>'<span class="'+s+'">'+label(s)+'</span>').join('');
-  const legendHtml='<p class="map-legend">'+(!review?'<span class="current">'+(r.track==='sat'?'Current':'Đang xem')+'</span>':'')+legend+(!review?'<span class="map-marked">'+(r.track==='sat'?'Marked for review':'Đánh dấu xem lại')+'</span>':'')+'</p>';
-  const heading=moduleOnly?'Module '+r.module+' · Questions':r.track==='sat'?'Questions':'Danh sách câu hỏi';
-  return '<nav class="question-map" aria-label="'+(r.track==='sat'?'Question navigation':'Điều hướng câu hỏi')+'">'+(!review?'<header class="map-heading"><strong>'+heading+'</strong><button type="button" data-map-close aria-label="'+(r.track==='sat'?'Close question navigation':'Đóng danh sách câu hỏi')+'">×</button></header>'+legendHtml:'')+'<div class="map-numbers">'+buttons+'</div>'+(review?legendHtml:'')+'</nav>';
+  const legendHtml='<p class="map-legend">'+(!review?'<span class="current">'+(r.track==='sat'?'Đang xem':'Đang xem')+'</span>':'')+legend+(!review?'<span class="map-marked">'+(r.track==='sat'?'Đánh dấu xem lại':'Đánh dấu xem lại')+'</span>':'')+'</p>';
+  const heading=moduleOnly?'Phần '+r.module+' · Danh sách câu hỏi':r.track==='sat'?'Danh sách câu hỏi':'Danh sách câu hỏi';
+  return '<nav class="question-map" aria-label="'+(r.track==='sat'?'Điều hướng câu hỏi':'Điều hướng câu hỏi')+'">'+(!review?'<header class="map-heading"><strong>'+heading+'</strong><button type="button" data-map-close aria-label="'+(r.track==='sat'?'Đóng danh sách câu hỏi':'Đóng danh sách câu hỏi')+'">×</button></header>'+legendHtml:'')+'<div class="map-numbers">'+buttons+'</div>'+(review?legendHtml:'')+'</nav>';
 }
 function inspectAnswer(r,i){
   const q=r?.questions[i];if(!q)return;
   const answer=r.answers[i],display=a=>Array.isArray(a)?a.map((v,j)=>'abcd'[j]+') '+(v===true?'Đúng':v===false?'Sai':'—')).join(' / '):a??'—';
-  const state=stateLabels[questionState(r,i,true)][r.track==='sat'?1:0];
+  const state=stateLabels[questionState(r,i,true)][0];
   popup('<h2>'+say('Câu ','Question ')+(i+1)+' / '+r.questions.length+'</h2><p>'+esc(state)+'</p><p>'+richText(q.q)+'</p>'+(/^data:image\/(?:png|jpeg|webp);base64,/.test(q.image||'')?'<img class="figure" src="'+esc(q.image)+'" alt="Hình câu hỏi">':'')+'<ol>'+[...(q.choices||[]),...(q.statements||[])].map(v=>'<li>'+richText(v)+'</li>').join('')+'</ol><p>'+say('Đã chọn','Your answer')+' · '+richText(display(answer))+'</p><p>'+say('Đáp án','Answer')+' · '+richText(display(q.answer))+'</p><p>'+richText(q.why)+'</p>');
 }
 let adminRecords=[],adminReview=null,adminRequest=0;

@@ -35,7 +35,7 @@ function imageButton(name,label){
 }
 function previewMetadata(q){
   const leaf=catalogLeaves().find(l=>l.id===q.catalog_id);
-  const fields=[['Trạng thái',q.status?statusNames[q.status]:'Chưa lưu'],['Loại câu hỏi',bankTypes[q.type]],['Chương / Domain',leaf?.topic||q.topic],['Bài / Skill',leaf?.name],['Mức độ',q.difficulty]];
+  const fields=[['Trạng thái',q.status?statusNames[q.status]:'Chưa lưu'],['Loại câu hỏi',bankTypes[q.type]],['Chương / chủ đề',leaf?.topic||q.topic],['Bài / kỹ năng',leaf?.name],['Mức độ',q.difficulty]];
   return '<dl class="preview-meta">'+fields.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+esc(value||'Chưa xác định')+'</dd></div>').join('')+'</dl>';
 }
 function imageMarker({name,width,height,alt}){

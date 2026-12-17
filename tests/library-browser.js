@@ -1,0 +1,40 @@
+const assert=require('node:assert/strict');
+module.exports=async function checkLibrary(page){
+  await page.evaluate(async()=>{
+    window.realStudentRpc=studentRpc;
+    studentRpc=async(name,args)=>{
+      if(name==='studio_exam_library'){
+        const start='2026-01-01T09:00:00Z',end='2026-01-01T09:30:00Z';
+        if(args.p_action==='list')return [{id:'demo',title:'Đề số 1',kind:'practice',parts:1,count_per_part:1,minutes:45,results:[{name:'An',started:start,submitted:end,points:.5,scored:1,minutes:45}]}];
+        if(args.p_action==='batch')return {title:'Đề số 1',track:'vn',questions:wsDraft,settings:{student:['a1'],minutes:45}};
+        if(args.p_action==='edit'){window.editResult=args;return 1;}
+      }
+      return realStudentRpc(name,args);
+    };
+    showAdminView('examstudio');wsDraftTrack='vn';wsDraftLanguage='vi';wsSavedId=null;
+    wsDraft=[{id:'question',q:'Tính 1 + 1',type:'mc',choices:['1','2'],topic:'Đại số',difficulty:'Easy'}];
+    await renderDraft(document.querySelector('#ws-exam-result'));
+  });
+  const form=page.locator('#ws-assign');
+  for(const box of await form.locator('.recipient').all()){
+    const input=box.locator('.pick-list input').first();
+    await input.click();assert.ok(await input.isChecked());await input.click();assert.ok(!await input.isChecked());
+    await input.click();await box.locator('[data-clear]').click();assert.ok(!await input.isChecked());
+  }
+  assert.equal(await form.locator('[data-v8-group]').count(),0);
+  assert.ok((await form.locator('[name=shuffle]').boundingBox()).width<=20);
+  await page.evaluate(()=>showAdminView('savedexams'));
+  const saved=page.locator('#ws-saved-exams');
+  await saved.locator('[data-paper]').waitFor();
+  assert.match(await saved.innerText(),/30 phút 0 giây/);
+  assert.match(await saved.innerText(),/0.5 \/ 1/);
+  await saved.locator('[data-paper]').click();
+  await form.locator('.pick-list input').first().waitFor();
+  assert.ok(await form.locator('.pick-list input').first().isChecked());
+  await form.locator('[name=minutes]').fill('60');
+  page.once('dialog',d=>d.accept());
+  await form.locator('button.primary').click();
+  await page.waitForFunction(()=>window.editResult?.p_data.minutes===60);
+  await page.evaluate(()=>{studentRpc=window.realStudentRpc;delete window.realStudentRpc;});
+  console.log('PASS recipients, compact checkboxes, results, edit and save');
+};

@@ -2,16 +2,16 @@ function privacyPage(){
   page='privacy';
   draw(btn(say('Trang chủ','Home'),'home')+`<section class="panel">
     <h1>${say('Quyền riêng tư và dữ liệu','Privacy and data')}</h1>
-    <p>${say('Tên, lớp và năm sinh (nếu có) giúp giáo viên phân biệt học sinh. Hệ thống lưu bài làm, điểm, lịch ôn và thời gian hoạt động để gợi ý luyện tập. Quản trị viên trường có thể xem báo cáo.','Teachers use names, classes and optional birth years to identify students. The school administrator can see learning reports, including attempts, scores, review schedules and active time.')}</p>
+    <p>${say('Tên, lớp và năm sinh (nếu có) giúp giáo viên phân biệt học sinh. Hệ thống lưu bài làm, điểm, lịch ôn và thời gian hoạt động để gợi ý luyện tập. Thầy xem báo cáo để chọn bài phù hợp cho em.','Teachers use names, classes and optional birth years to identify students. The school administrator can see learning reports, including attempts, scores, review schedules and active time.')}</p>
     <p>${say('Thời gian do trình duyệt báo, chỉ dùng để tự học. Không dùng để xếp hạng hay xác định gian lận. Bài làm lưu tạm trên thiết bị khi mất mạng. Đăng xuất sau khi dùng máy chung.','Browser timing is for self-study only. It is unsuitable for ranking or detecting cheating. Offline attempts may remain on your device. Sign out on shared computers.')}</p>
-    <p>${say('Liên hệ giáo viên để biết thời hạn lưu của trường hoặc yêu cầu sửa thông tin. Yêu cầu xóa cần quản trị viên xử lý. Tệp xuất chứa dữ liệu cá nhân, hãy lưu ở nơi riêng tư.','Contact your teacher for retention details and corrections. An administrator must process deletion requests. Keep your personal export private.')}</p>
+    <p>${say('Em có thể liên hệ thầy để hỏi về thời gian lưu hoặc sửa thông tin. Thầy sẽ kiểm tra yêu cầu xóa trước khi xử lý. Tệp xuất chứa dữ liệu cá nhân, hãy lưu ở nơi riêng tư.','Contact your teacher for retention details and corrections. An administrator must process deletion requests. Keep your personal export private.')}</p>
     ${studentSession?'<div class="actions">'+btn(say('Tải dữ liệu JSON','Export JSON'),'privacy-export')+btn(say('Yêu cầu xóa tài khoản','Request deletion'),'privacy-delete')+'</div>':btn(say('Đăng nhập học sinh','Student sign in'),'student')}
     <p id="privacy-status" role="status"></p></section>`);
 }
 async function privacyAction(remove){
   const status=document.querySelector('#privacy-status'),session=studentSession;
   if(!status||!session)return;
-  if(remove&&!confirm(say('Gửi yêu cầu xóa cho quản trị viên?','Send a deletion request to the administrator?')))return;
+  if(remove&&!confirm(say('Gửi yêu cầu xóa cho thầy?','Send a deletion request to the administrator?')))return;
   try{
     const data=await studentRpc(remove?'studio_request_deletion':'studio_export_student_data',{p_token:session.token});
     if(!status.isConnected||studentSession!==session)return;

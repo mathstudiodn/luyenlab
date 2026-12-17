@@ -86,7 +86,7 @@ async function showSkills(){
   try{
     const [answers,sessions]=await Promise.all([skillHistory(null,session),journalSessions(),loadCatalog()]);
     if(!host.isConnected||studentSession!==session)return;
-    host.innerHTML='<label>'+say('Lộ trình','Course')+'<select><option value="vn">THPT</option><option value="vietmath">VietMath · English</option><option value="sat">SAT Math</option></select></label>'+skillStudyHours(sessions)+'<div class="sk-view"></div>';
+    host.innerHTML='<label>'+say('Lộ trình','Course')+'<select><option value="vn">THPT</option><option value="vietmath">VietMath · Tiếng Anh</option><option value="sat">SAT Math</option></select></label>'+skillStudyHours(sessions)+'<div class="sk-view"></div>';
     const select=host.querySelector('select'),view=host.querySelector('.sk-view');
     select.value=skillRoute(answers[0]||{})||'vn';
     select.onchange=()=>{

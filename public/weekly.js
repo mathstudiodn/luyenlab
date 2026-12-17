@@ -127,7 +127,7 @@ function weeklyStart(){
     '<li><b>Đánh giá đầu vào</b><p>Thử miễn phí tối đa 12 câu.</p>'+weeklyChooser('', 'weekly-trial')+'</li>'+
     '<li><b>Chọn mục tiêu</b><p>Ưu tiên kỹ năng còn sai.</p>'+btn('3 việc của tuần','weekly')+'</li>'+
     '<li><b>Học và luyện</b><p>Học bài, luyện 10 câu rồi thử 8 câu mới.</p>'+btn('Ôn câu sai','weekly-errors')+
-    '<span id="weekly-due" role="status"></span></li></ol><div class="actions">'+btn('Quyền riêng tư','privacy')+btn('Dành cho giáo viên · FAQ','weekly-info')+'</div></section>';
+    '<span id="weekly-due" role="status"></span></li></ol><div class="actions">'+btn('Quyền riêng tư','privacy')+btn('Thông tin lớp học · Hỏi đáp','weekly-info')+'</div></section>';
 }
 async function weeklyCounts(){
   if(!db)return;
@@ -264,8 +264,8 @@ async function weeklyGo(action){
   const route=Object.hasOwn(weeklyTracks,requested)?requested:'vn';
   if(key==='weekly-info'){
     page='weekly-info';
-    draw(btn('Trang chủ','home')+'<section class="panel"><h1>Dành cho giáo viên</h1><p>Tạo lớp, nhập câu hỏi rồi giao bài trong không gian giáo viên. Xem kỹ năng còn yếu để chọn nội dung ôn cho cả lớp. Các chỉ số phục vụ tự học, không dùng để quyết định điểm thi quan trọng.</p>'+btn('Không gian giáo viên','admin')+
-      '<h2>Câu hỏi thường gặp</h2><details><summary>Có cần tài khoản để thử?</summary>Không. Chọn một bộ đầu vào ở trang chủ. Bài khách không có trong lịch sử.</details><details><summary>Vì sao chưa thấy điểm SAT?</summary>Chỉ quy đổi khi có bảng từ giáo viên và bài làm phù hợp. Điểm ước tính không phải kết quả chính thức.</details><details><summary>Ai xem dữ liệu học tập?</summary>Học sinh xem dữ liệu của mình. Giáo viên có quyền xem báo cáo để hỗ trợ học tập.</details>'+btn('Quyền riêng tư','privacy')+'</section>');
+    draw(btn('Trang chủ','home')+'<section class="panel"><h1>Lớp Toán của thầy</h1><p>Thầy tạo TMath để các em luyện Toán, làm bài thầy giao và xem lại những câu còn vướng. Nếu chưa hiểu lời giải, em hãy ghi lại câu hỏi để cùng thầy trao đổi trong buổi học tới.</p>'+
+      '<h2>Câu hỏi thường gặp</h2><details><summary>Có cần tài khoản để thử?</summary>Không. Chọn một bộ đầu vào ở trang chủ. Bài khách không có trong lịch sử.</details><details><summary>Vì sao chưa thấy điểm SAT?</summary>Chỉ quy đổi khi có bảng từ giáo viên và bài làm phù hợp. Điểm ước tính không phải kết quả chính thức.</details><details><summary>Ai xem dữ liệu học tập?</summary>Em xem được bài làm của mình. Thầy xem báo cáo để chọn nội dung em cần ôn.</details>'+btn('Quyền riêng tư','privacy')+'</section>');
     return;
   }
   if(key==='weekly-trial'){

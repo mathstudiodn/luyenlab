@@ -7,7 +7,7 @@
   function fail(){
     if(finished)return;
     finished=true;clearTimeout(timer);
-    status.hidden=false;status.textContent='Desmos could not start. Retry from the TMath calculator panel.';
+    status.hidden=false;status.textContent='Không thể mở Desmos. Hãy thử lại trong bảng máy tính.';
     report('error');
   }
   const script=document.createElement('script');
@@ -17,7 +17,7 @@
     if(finished)return;
     try{
       if(!window.Desmos?.GraphingCalculator)throw Error('Missing Desmos API');
-      const calculator=window.Desmos.GraphingCalculator(document.querySelector('#calculator'));
+      const calculator=window.Desmos.GraphingCalculator(document.querySelector('#calculator'),{language:'vi'});
       // Observe actual panel size changes, including hide/show and device rotation.
       new ResizeObserver(()=>calculator.resize()).observe(document.querySelector('#calculator'));
       finished=true;clearTimeout(timer);status.hidden=true;report('ready');

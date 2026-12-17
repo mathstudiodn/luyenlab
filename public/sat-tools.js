@@ -4,7 +4,7 @@ let calculatorFrame=null,calculatorAttempt=null,calculatorTimer=null;
 function calcElements(){const pane=document.querySelector('#sat-calculator');return {pane,host:pane.querySelector('.desmos-host'),status:pane.querySelector('[role=status]'),retry:pane.querySelector('[data-calc-retry]'),fallback:pane.querySelector('[data-calc-fallback]')};}
 function calcStatus(state){
   const {status,retry,fallback}=calcElements();
-  status.textContent=state==='ready'?'':state==='loading'?'Loading calculator…':'Could not load Desmos. Retry, or open the official calculator.';
+  status.textContent=state==='ready'?'':state==='loading'?'Đang tải máy tính…':'Không tải được Desmos. Em hãy thử lại hoặc mở máy tính Desmos.';
   retry.hidden=state!=='error';fallback.hidden=state!=='error';
   if(state!=='loading')clearTimeout(calculatorTimer);
 }
@@ -14,7 +14,7 @@ function discardCalculator(){
 function mountCalculator(){
   discardCalculator();calcStatus('loading');
   const {host}=calcElements(),frame=document.createElement('iframe');
-  frame.title='Desmos graphing calculator';frame.setAttribute('sandbox','allow-scripts');
+  frame.title='Máy tính đồ thị Desmos';frame.setAttribute('sandbox','allow-scripts');
   frame.referrerPolicy='strict-origin-when-cross-origin';frame.src='/calculator/';frame.className='calculator-frame';
   calculatorFrame=frame;host.replaceChildren(frame);
   calculatorTimer=setTimeout(()=>{if(calculatorFrame===frame)calcStatus('error');},22000);

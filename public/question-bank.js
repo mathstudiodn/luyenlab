@@ -45,9 +45,9 @@ function scopeMetadataIssue(q,leaves,index=scopeIndex(leaves)){
   if(q.track==='sat'&&(!['mc','short'].includes(q.type)||q.grade!=null&&q.grade!==''&&Number(q.grade)!==0))return 'Loại câu hoặc lớp không phù hợp SAT';
   if(q.catalog_id){
     const leaf=index.ids.get(q.catalog_id);
-    if(!leaf)return 'Bài / Skill không còn trong danh mục';
-    if(leaf.track!==q.track||Number(leaf.grade??0)!==Number(q.grade??0)||leaf.topic!==q.topic)return 'Lộ trình, lớp hoặc chương không khớp bài / Skill';
-  }else if(!index.topics.has(JSON.stringify([q.track,Number(q.grade??0),q.topic])))return 'Chương / Domain không có trong danh mục';
+    if(!leaf)return 'Bài / kỹ năng không còn trong danh mục';
+    if(leaf.track!==q.track||Number(leaf.grade??0)!==Number(q.grade??0)||leaf.topic!==q.topic)return 'Lộ trình, lớp hoặc chương không khớp bài / kỹ năng';
+  }else if(!index.topics.has(JSON.stringify([q.track,Number(q.grade??0),q.topic])))return 'Chương / chủ đề không có trong danh mục';
   return '';
 }
 function scopeEligibleBank(rows,leaves=catalogLeaves()){

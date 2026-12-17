@@ -72,7 +72,7 @@ function subjectScope(name,items){
   subjectScopes.set(name,state);
   let rows=items.map(vmScopeRow);
   const selects=[];
-  for(const [key,label] of [['track','Lộ trình'],['grade','Lớp'],['topic','Chương / Domain'],['catalog_id','Tên bài / Skill']]){
+  for(const [key,label] of [['track','Lộ trình'],['grade','Lớp'],['topic','Chương / chủ đề'],['catalog_id','Tên bài / kỹ năng']]){
     if(key==='grade'&&!['vn','vietmath'].includes(state.track)){state.grade='';continue;}
     const names=new Map(catalogLeaves().map(l=>[l.id,state.track==='vietmath'?vmLeaf(l).name:l.name]));
     const values=key==='track'?(['bank','reports','adminRecords','coverage'].includes(name)?['vn','vietmath','sat']:['vn','sat']):key==='grade'?['10','11','12']:[...new Set(rows.map(r=>String(r[key]??'')).filter(Boolean))];
