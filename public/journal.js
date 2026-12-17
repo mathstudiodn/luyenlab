@@ -75,22 +75,6 @@ function journalSubmitted(r){
   const rows=r.measurements||journalPayload(r);
   if(rows.length&&r.questions?.some(q=>q.id&&q.type!=='essay')!==false)journalPending(id,{p_attempt_id:id,p_answers:rows});
 }
-function journalTask(form,s,saved){
-  Object.assign(s,{studentId:studentSession.id,index:0,journal:saved?.journal,answers:v73Answers(form,s),
-    end:Date.parse(s.deadline),limit_sec:s.limit_sec??s.minutes*60});
-  if(s.journal)s.journal.resumes++;
-  const focus=e=>{
-    const n=e.target.name?.match(/^[ad](\d+)/);
-    if(n&&form.isConnected){s.index=Number(n[1]);journalTrack(s);}
-  };
-  form.addEventListener('focusin',focus);
-  form.addEventListener('input',focus);
-  journalTrack(s);
-}
-function journalTaskDraft(f,s){
-  s.answers=v73Answers(f,s);journalTrack(s);
-  return {journal:s.journal,measurements:journalPayload(s)};
-}
 function journalLesson(skill,route,question=null){
   if(journalStudy){
     journalTick();journalCursor=null;
@@ -114,18 +98,14 @@ document.addEventListener('toggle',e=>{
 function journalPause(){
   journalLesson(null);journalTick();
   if(page==='exam'&&run)persist();
-  const form=document.querySelector('#v7-submit');
-  if(form&&v7Session)v73StoreDraft(form,v7Session);
   journalCursor=null;
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)journalPause();
   else if(page==='exam'&&run)journalTrack(run);
-  else if(document.querySelector('#v7-submit')&&v7Session)journalTrack(v7Session);
 });
 window.addEventListener('pagehide',journalPause);
 window.addEventListener('offline',()=>{
   journalPause();
   if(page==='exam'&&run)journalTrack(run);
-  else if(document.querySelector('#v7-submit')&&v7Session)journalTrack(v7Session);
 });
