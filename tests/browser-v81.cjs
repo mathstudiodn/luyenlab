@@ -300,4 +300,5 @@ console.log('PASS VietMath standalone import, scope isolation, roster filters an
 await adminPage.goto(url+'/gioi-thieu');
 await adminPage.getByText('Thử ngay không cần tài khoản').waitFor();
 await adminContext.close();
+await require('./skill-browser.js')(browser,url);
 await browser.close();server.close();})().catch(e=>{console.error(e);server.close();process.exit(1)});
