@@ -2,6 +2,7 @@
 
 ## Chưa phát hành
 
+- Kiểm toán luồng đáp án, tài liệu schema và kiểm thử giới hạn 110 KiB gzip cho JavaScript học sinh.
 - Tải trước MathJax khi rảnh trên mạng phù hợp, thông báo khi tải chậm và cho phép thử lại. Tải ảnh tham khảo SAT khi mở bảng công thức.
 - Thu gọn gói MathJax và TikZJax. Thêm metadata Open Graph, biểu tượng, manifest và giao diện ngoại tuyến.
 - Chế độ tối theo thiết bị, vùng chạm lớn hơn, in đề dự kiến không kèm lời giải hoặc đáp án.
