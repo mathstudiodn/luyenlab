@@ -123,3 +123,21 @@
   body :is(.panel,.ws-content,.ws-sidebar,.student-tabs,.actions,.account-nav,footer,dialog) button:not(.option,.number,.choice-eliminator,.brand),
   body .ws-content label:has(>input[type=checkbox]){min-height:44px;min-width:44px}
 }
+
+#app #ws-assign .pick-list label:not([hidden]){
+ display:flex;flex-flow:row nowrap;align-items:center;justify-content:flex-start;
+ gap:10px;text-align:left;min-height:36px;overflow-wrap:anywhere
+}
+#app #ws-assign .pick-list label[hidden]{display:none}
+#app #ws-assign .pick-list input[type=checkbox]{flex:0 0 17px;margin:0}
+@media(any-pointer:coarse){#app #ws-assign .pick-list label:not([hidden]){min-height:44px}}
+#app [data-delete-paper]{color:#96201d;background:#fff3f1;border-color:#efb9b4}
+#home-tasks{margin:24px 0}
+.home-task{--tone:#254977;--wash:#eaf0fb;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border:1px solid var(--line);border-left:5px solid var(--tone);border-radius:14px;padding:16px 20px;margin:12px 0;overflow-wrap:anywhere}
+.home-task.soon{--tone:#a33212;--wash:#ffede0}
+.home-task.new{--tone:#1554b2;--wash:#e5f0ff}
+.home-task.done{--tone:#096444;--wash:#dcf8e9}
+.home-task.closed{--tone:#475569;--wash:#edf0f5}
+.home-task strong{display:inline-block;font-size:.82rem;color:var(--tone);background:var(--wash);padding:4px 10px;border-radius:16px}
+.home-task h3{margin:8px 0 4px}
+.home-task p{margin:0;font-size:.94rem}

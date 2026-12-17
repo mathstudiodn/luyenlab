@@ -2,6 +2,7 @@
 
 ## Chưa phát hành
 
+- Khôi phục câu hỏi trong bài giao, bổ sung xóa đề có kiểm tra lượt làm, căn trái danh sách và đưa bài tập lên trang chủ học sinh. Chạy `supabase/homework.sql` sau `exam-library.sql`.
 - Việt hóa giao diện lớp Toán, thu gọn nút và tách hồ sơ khỏi danh sách học sinh.
 - Chọn và bỏ chọn từng học sinh hoặc lớp. Đề đã lưu hiển thị kết quả, lịch và cho phép sửa bài giao chưa bắt đầu. Cần chạy `supabase/exam-library.sql`. Lượt giao trước cập nhật không có mốc thời gian giao.
 - Bổ sung lệnh SQL gộp 01–05 cho Supabase, kiểm tra điều kiện cài đặt và kiểm thử hoàn tác.

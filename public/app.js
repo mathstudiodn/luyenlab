@@ -313,7 +313,7 @@ function popup(html){loadMathForPage();modal.querySelectorAll('[data-preview-act
 function home(){
   draw(`<p id="offline-message" role="status" hidden>Đang ngoại tuyến. Kết nối mạng để đăng nhập, tải bài mới hoặc đồng bộ kết quả.</p><section class="hero study">
     <div class="hero-content">
-      <span class="eyebrow">TMath · Lớp Toán của thầy</span>
+      <span class="eyebrow">TMath - Lớp Toán của thầy Tiến</span>
       <h1>${studentSession?'Chào '+esc(studentSession.name)+'!':'Hôm nay em<br>luyện gì?'}</h1>
       <p>${studentSession?'Em có thể làm bài thầy giao, luyện thêm hoặc xem lại kết quả.':'Em có thể luyện ngay hoặc đăng nhập để làm bài thầy giao và theo dõi tiến bộ.'}</p>
       ${canResume(run) ? btn('Tiếp tục bài đang làm','resume','primary') : ''}
@@ -340,6 +340,7 @@ function home(){
       <g fill="#e6f2ff" font-family="Georgia,serif" font-style="italic" font-size="21"><text x="92" y="93">πr²</text><text x="352" y="53">√x</text></g>
     </svg>
   </section>
+  ${studentSession?'<section id="home-tasks" aria-label="Bài được giao"></section>':''}
   <h2 class="route-title">Chọn lộ trình</h2>
   <section class="tracks routes" aria-label="Lộ trình ôn tập">
     <article class="card">
@@ -366,6 +367,7 @@ function home(){
   </section>${weeklyStart()}${studentSession?studentWorkspace():isAdmin?'<section class="panel"><h2>Không gian giáo viên</h2>'+btn('Quản lý lớp và đề','admin','primary')+'</section>':''}`);
   updateOfflineStatus();
   void weeklyCounts();
+  if(studentSession)void homeTasks(studentSession);
 }
 function setup(){
   const practiceTitle = '<div class="practice-heading"><span class="eyebrow">'+(v8English?'VietMath':sat()?'Digital SAT':'Toán THPT')+'</span><h1>'+say('Thiết lập bài luyện','Practice settings')+'</h1></div>';

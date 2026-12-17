@@ -264,7 +264,7 @@ async function weeklyGo(action){
   const route=Object.hasOwn(weeklyTracks,requested)?requested:'vn';
   if(key==='weekly-info'){
     page='weekly-info';
-    draw(btn('Trang chủ','home')+'<section class="panel"><h1>Lớp Toán của thầy</h1><p>Thầy tạo TMath để các em luyện Toán, làm bài thầy giao và xem lại những câu còn vướng. Nếu chưa hiểu lời giải, em hãy ghi lại câu hỏi để cùng thầy trao đổi trong buổi học tới.</p>'+
+    draw(btn('Trang chủ','home')+'<section class="panel"><h1>TMath - Lớp Toán của thầy Tiến</h1><p>Thầy tạo TMath để các em luyện Toán, làm bài thầy giao và xem lại những câu còn vướng. Nếu chưa hiểu lời giải, em hãy ghi lại câu hỏi để cùng thầy trao đổi trong buổi học tới.</p>'+
       '<h2>Câu hỏi thường gặp</h2><details><summary>Có cần tài khoản để thử?</summary>Không. Chọn một bộ đầu vào ở trang chủ. Bài khách không có trong lịch sử.</details><details><summary>Vì sao chưa thấy điểm SAT?</summary>Chỉ quy đổi khi có bảng từ giáo viên và bài làm phù hợp. Điểm ước tính không phải kết quả chính thức.</details><details><summary>Ai xem dữ liệu học tập?</summary>Em xem được bài làm của mình. Thầy xem báo cáo để chọn nội dung em cần ôn.</details>'+btn('Quyền riêng tư','privacy')+'</section>');
     return;
   }
