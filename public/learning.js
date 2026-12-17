@@ -122,7 +122,8 @@ function coveragePanel(){
 }
 const adminTabs={bank:'Ngân hàng',editor:'Soạn câu hỏi',tex:'Nhập TeX / Word',coverage:'Độ phủ',reports:'Báo lỗi & chất lượng',catalog:'Danh mục',students:'Học sinh',settings:'Cài đặt AI'};
 function showAdminView(key){
-  if(!isAdmin||!Object.hasOwn(wsTabs,key))return;
+  if(!isAdmin)return;
+  if(!Object.hasOwn(wsTabs,key))key='overview';
   adminView=key;syncWorkspace(key);
   app.querySelectorAll('[data-view]').forEach(el=>el.hidden=el.dataset.view!==key);
   app.querySelectorAll('[data-admin-tab]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.adminTab===key)));

@@ -1,7 +1,7 @@
-const kinds=['classify','translate','pdf','ocr','review'];
+const kinds=['classify','pdf','ocr','review'];
 export const aiKinds=kinds;
-const defaults={classify:'gemini-3.5-flash-lite',translate:'gemini-3.5-flash-lite',pdf:'gemini-3.8-flash',ocr:'gemini-3.8-flash',review:'gemini-3.8-flash'};
-const backups={classify:'gemini-3.1-flash-lite',translate:'gemini-3.1-flash-lite',pdf:'gemini-4-hydrogen',ocr:'gemini-4-hydrogen',review:'gemini-4-hydrogen'};
+const defaults={classify:'gemini-3.5-flash-lite',pdf:'gemini-3.8-flash',ocr:'gemini-3.8-flash',review:'gemini-3.8-flash'};
+const backups={classify:'gemini-3.1-flash-lite',pdf:'gemini-4-hydrogen',ocr:'gemini-4-hydrogen',review:'gemini-4-hydrogen'};
 export function geminiModels(env,kind){
  if(!kinds.includes(kind))throw Error('Unknown AI function');
  const key='GEMINI_'+kind.toUpperCase();
