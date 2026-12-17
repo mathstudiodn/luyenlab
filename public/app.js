@@ -951,6 +951,7 @@ if(run?.mode==='quick'&&page==='exam'){
   if(key==='quick-check'){checkQuick();return;}
   if(key==='quick-next'&&run.checked[run.index]){if(run.questions.every((_,i)=>run.checked[i]))submit();else{const next=run.questions.findIndex((_,i)=>i>run.index&&!run.checked[i]);run.index=next>=0?next:run.questions.findIndex((_,i)=>!run.checked[i]);persist();exam();}return;}
 }
+if(key==='skills')return showSkills();
 if(key==='intro'){
   page='intro';
   draw(btn('Trang chủ','home')+`<section class="panel">
