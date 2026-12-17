@@ -24,9 +24,11 @@ statuses=[429,429];call=await geminiCall(env,'pdf',{});assert.equal(call.respons
 hits=[];statuses=[400,200];call=await geminiCall(env,'pdf',{});assert.equal(call.response.status,400);assert.equal(hits.length,1);
 const worker=(await import('data:text/javascript;base64,'+Buffer.from(readFileSync('dist/_worker.js','utf8')).toString('base64'))).default;
 const req=(path,body,headers={})=>worker.fetch(new Request('https://test'+path,{method:body===undefined?'GET':'POST',headers:{authorization:'Bearer token','content-type':'application/json',...headers},...(body===undefined?{}:{body:typeof body==='string'?body:JSON.stringify(body)})}),env);
+hits=[];
+assert.equal((await req('/api/content-ai',{mode:'translate',question:{q:'test'}})).status,400);
+assert.equal(hits.length,0);
 const cases=[
  ['classify','/api/classify-questions',{questions:[{q:'test'}],revision:1}],
- ['translate','/api/content-ai',{mode:'translate',question:{q:'test'}}],
  ['pdf','/api/content-ai',{mode:'pdf',pdf:'JVBERg=='}],
  ['ocr','/api/anh-sang-tex','test',{'content-type':'image/png'}],
  ['review','/api/review-question',{id:'12345678-1234-1234-1234-123456789abc'}]
@@ -39,4 +41,4 @@ assert.equal((await req('/api/ai-status',{kind:'pdf',model:'gemini-unknown'})).s
 admin=false;hits=[];assert.equal((await req('/api/ai-status')).status,403);assert.equal(hits.length,0);
 hits=[];statuses=[503,200];call=await geminiCall({...env,GEMINI_PDF_MODEL:'gemini-transient',GEMINI_PDF_FALLBACK_MODEL:'gemini-transient-backup'},'pdf',{});assert.equal(call.model,'gemini-transient-backup');assert.equal(call.attempts[0].status,503);
 hits=[];statuses=[404,200];call=await geminiCall({...env,GEMINI_PDF_MODEL:'gemini-missing',GEMINI_PDF_FALLBACK_MODEL:'gemini-valid'},'pdf',{});assert.equal(call.model,'gemini-valid');
-console.log('PASS: five routes, primary/fallback, exhausted quota, no fallback for 400, independent probes, PDF/image payloads, admin access, direct worker');
+console.log('PASS: four routes, primary/fallback, exhausted quota, no fallback for 400, independent probes, PDF/image payloads, admin access, direct worker');

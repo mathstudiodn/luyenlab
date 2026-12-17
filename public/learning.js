@@ -39,10 +39,10 @@ function quickPanel(){
   const groups=[...quickChoices().values()];
   return '<section class="panel quick-panel"><h2>'+say('Luyện nhanh','Quick practice')+'</h2><form id="quick-form">'+(sat()?'':'<label>'+say('Lớp','Grade')+' <select name="grade"><option value="">'+say('Tất cả','All')+'</option><option>10</option><option>11</option><option>12</option></select></label>')+'<label>'+(v8English?'Chapter':say('Chương','Domain'))+'<select name="chapter" required>'+optionsFor(groups,g=>g.key,g=>g.label)+'</select></label><label>'+(v8English?'Lesson':say('Bài học','Skill'))+'<select name="leaf">'+quickLessons(groups[0])+'</select></label><label>'+say('Số câu tối đa','Maximum questions')+'<select name="count"><option>5</option><option>10</option></select></label><button class="primary" '+(groups.length?'':'disabled')+'>'+say('Luyện ngay','Start quick practice')+'</button><p role="status">'+(groups.length?'':say('Chưa có câu đang dùng.','No published questions yet.'))+'</p></form></section>';
 }
-function beginQuick(questions){
+function beginQuick(questions,skillCheck=null){
   if(!questions.length||run&&!confirm(say('Thay bài đang làm bằng lượt luyện này?','Replace the current attempt?')))return;
-  run={mode:'quick',track,language:questions.every(q=>q.language==='en')?'en':'vi',attemptId:crypto.randomUUID(),studentId:studentSession?.id??null,questions,index:0,answers:{},checked:{},eliminated:{},flags:{},notes:{},highlights:{}};
-  persist();void v81Register(run);exam();
+  run={mode:'quick',track,skillCheck,language:questions.every(q=>q.language==='en')?'en':'vi',attemptId:crypto.randomUUID(),studentId:studentSession?.id??null,questions,index:0,answers:{},checked:{},eliminated:{},flags:{},notes:{},highlights:{}};
+  persist();void v81Register(run);exam();return true;
 }
 function quickQuestion(){
   const i=run.index,q=run.questions[i],a=run.answers[i],checked=run.checked[i];
@@ -87,7 +87,14 @@ function resultPractice(r){
     skills.map(g=>'<tr><td>'+esc(g.label)+'</td><td>'+g.correct+' / '+g.total+'</td><td>'+Math.round(100*g.earned/g.total)+'%</td></tr>').join('')+
     '</tbody></table><p class="muted">'+say('Tính cả điểm từng phần. Câu bỏ trống tính 0 điểm.','Includes partial credit. Skipped questions count as zero.')+'</p>';
   const weak=skills.find(g=>g.correct<g.total&&catalogLeaves().some(l=>l.id===g.id));
-  return '<section class="panel"><h2>'+say('Luyện tiếp','Practice next')+'</h2>'+table+'<div class="actions">'+(missed.length?btn(say('Làm lại câu chưa trọn điểm','Retry missed questions')+' ('+missed.length+')','quick-retry'):'')+(weak?btn(say('Luyện điểm yếu','Practice weakest skill')+' · '+esc(weak.label),'quick-skill:'+esc(weak.id)):'')+'</div><p id="review-notice" role="status"></p></section>';
+  let outcome='';
+  if(r.skillCheck){
+    const n=r.questions.length,correct=n-missed.length;
+    const verdict=!r.skillCheck.eligible?say('Lượt luyện có câu cũ, không xét hoàn thành','Practice only, includes repeats'):
+      passedSkillCheck(r.skillCheck,correct,n)?say('Đã hoàn thành','Completed'):say('Cần luyện thêm','Keep practicing');
+    outcome='<p><strong>'+verdict+'</strong> · '+correct+'/'+n+' · '+say('Mục tiêu','Target')+' '+SKILL.PASS+'/'+SKILL.TEST+'</p>';
+  }
+  return '<section class="panel">'+outcome+'<h2>'+say('Luyện tiếp','Practice next')+'</h2>'+table+'<div class="actions">'+(missed.length?btn(say('Làm lại câu chưa trọn điểm','Retry missed questions')+' ('+missed.length+')','quick-retry'):'')+(weak?btn(say('Luyện điểm yếu','Practice weakest skill')+' · '+esc(weak.label),'quick-skill:'+esc(weak.id)):'')+'</div><p id="review-notice" role="status"></p></section>';
 }
 async function startSkill(id,count,status,chapter=null){
   const context=page,route=track,english=v8English;
@@ -104,7 +111,12 @@ async function startSkill(id,count,status,chapter=null){
   }catch{if(status.isConnected)status.textContent=say('Không tải được câu hỏi. Hãy thử lại.','Could not load questions. Please retry.');}
   finally{busy=false;}
 }
-function shortage(chosen,allSelected){
+function shortage(chosen,allSelected,training=null){
+  if(training){
+    const {check,questions,fresh,target}=training;
+    if(check&&fresh<target)return say('Chỉ có '+fresh+'/'+target+' câu mới. Luyện '+questions.length+' câu, bổ sung câu ít gặp nhất và không xét hoàn thành?', 'Only '+fresh+'/'+target+' fresh questions. Practice '+questions.length+' with least-seen repeats, without completion credit?');
+    return questions.length<target?say('Chỉ có '+questions.length+'/'+target+' câu. Tiếp tục?', 'Only '+questions.length+'/'+target+' questions. Continue?'):'';
+  }
   const leaves=catalogLeaves(),items=scopeEligibleBank(bank).filter(q=>!q.vietmath&&(q.status??'published')==='published'),chapters=new Set(leaves.filter(x=>chosen.includes(x.id)).map(x=>x.topic));
   const scopes=sat()?(domain==='all'?domains:[domain]):['THPT'];
   return scopes.flatMap((scope,i)=>{
@@ -122,13 +134,15 @@ function coveragePanel(){
 }
 const adminTabs={bank:'Ngân hàng',editor:'Soạn câu hỏi',tex:'Nhập TeX / Word',coverage:'Độ phủ',reports:'Báo lỗi & chất lượng',catalog:'Danh mục',students:'Học sinh',settings:'Cài đặt AI'};
 function showAdminView(key){
-  if(!isAdmin||!Object.hasOwn(wsTabs,key))return;
+  if(!isAdmin)return;
+  if(!Object.hasOwn(wsTabs,key))key='overview';
   adminView=key;syncWorkspace(key);
   app.querySelectorAll('[data-view]').forEach(el=>el.hidden=el.dataset.view!==key);
   app.querySelectorAll('[data-admin-tab]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.adminTab===key)));
   const pane=app.querySelector('[data-view="'+key+'"]');if(!pane)return;
   const detail=pane.querySelector(':scope > details');if(detail)detail.open=true;
   if(key==='reports')void loadReports(pane);
+  if(key==='analytics')void openTeacherClass(pane.querySelector('#ws-analytics'));
 }
 let reportRequest=0;
 async function loadReports(pane){
@@ -138,10 +152,8 @@ async function loadReports(pane){
   if(!pane.isConnected||request!==reportRequest)return;
   const scope=subjectScope('reports',bank),ids=new Set(scope.rows.map(q=>q.id));
   pane.innerHTML=scope.html+'<h2>Báo lỗi cần xử lý</h2>'+(error?'Không tải được báo lỗi.':data.some(x=>ids.has(x.question_id))?data.filter(x=>ids.has(x.question_id)).map(x=>'<article><p>'+esc(reportNames[x.reason])+' · '+esc(bank.find(q=>q.id===x.question_id)?.q)+'</p>'+btn('Mở câu hỏi','edit-question:'+esc(x.question_id))+' <button data-resolve="'+esc(x.question_id)+'" data-student="'+esc(x.student_id)+'" data-reason="'+esc(x.reason)+'">Đánh dấu đã xử lý</button></article>').join(''):'<p>Chưa có báo lỗi đang mở.</p>');
-  const stats=await db.rpc('studio_question_quality');
-  if(!pane.isConnected||request!==reportRequest)return;
-  pane.insertAdjacentHTML('beforeend','<h2>Câu cần rà soát</h2><p>Các câu có ít nhất 5 lượt làm đã lưu từ bản nâng cấp, xếp theo tỷ lệ đạt trọn điểm từ thấp đến cao.</p>'+(stats.error?'Không tải được thống kê.':stats.data.some(x=>ids.has(x.question_id))?stats.data.filter(x=>ids.has(x.question_id)).map(x=>'<article><p>'+esc(bank.find(q=>q.id===x.question_id)?.q)+'</p><p>Đạt trọn điểm '+x.fully_correct+' / '+x.total+' lượt</p>'+btn('Rà soát câu','edit-question:'+esc(x.question_id))+'</article>').join(''):'<p>Chưa đủ lượt làm để thống kê.</p>'));
-
+  pane.insertAdjacentHTML('beforeend','<h2>Cảnh báo tự động cần rà soát</h2><p>Chỉ xét phiên bản hiện tại có ít nhất 30 lượt trả lời. Mở câu hỏi để kiểm tra.</p><div data-quality-queue role="status"></div>');
+  await loadQuestionQuality(pane.querySelector('[data-quality-queue]'),[...ids]);
 }
 function importPreview(source,leaf,difficulty,word=false){
   const clean=word?null:source.replace(/^[ \t]*%[ \t]*(TMATH:.*)$/gm,'$1').replace(/(?:\\.|%[^\r\n]*)/g,v=>v.startsWith('%')?'':v);

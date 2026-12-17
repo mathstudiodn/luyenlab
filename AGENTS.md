@@ -12,4 +12,3 @@
 10. **Không bịa dữ liệu**: bảng quy đổi điểm SAT và trọng số kỹ năng của đề phải đọc từ file cấu hình do giáo viên cung cấp. Thiếu thì báo “chưa có cấu hình”.
 11. **Kiểm thử**: mỗi PR có unit test cho logic thuần và ít nhất một kịch bản Playwright. Chạy `npm run build`, `npm test`, `npm run test:browser` trước khi mở PR.
 12. Không sao chép chữ, giao diện hay nội dung từ HOCSAT hoặc trang khác.
-

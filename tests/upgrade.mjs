@@ -1,0 +1,31 @@
+import {readFileSync} from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
+import assert from 'node:assert/strict';
+import {source,upgrades,upgradeSQL} from '../scripts/upgrade-sql.mjs';
+const db=new PGlite({extensions:{pgcrypto}});
+try{
+ const script=upgradeSQL();
+ assert.equal(readFileSync('docs/TMath-01-05.sql','utf8'),script);
+ await assert.rejects(db.exec(script),/preflight/);
+ await db.exec(`create role anon; create role authenticated; create schema private;create schema extensions;
+ create function studio_is_admin() returns boolean language sql as $$select true$$;
+ create table studio_catalog(tree jsonb);
+ create table studio_questions(id uuid primary key,version int,status text,track text,grade int,topic text,catalog_id uuid,difficulty text,type text,q text,answer jsonb,choices jsonb,statements jsonb,why text,image text,vietmath boolean);
+ create table studio_v7_translations(question_id uuid,source_version int,content jsonb);`);
+ await db.exec(source('students'));
+ const old=source('v7');
+ await db.exec(old.slice(old.indexOf('create table if not exists private.studio_v7_tasks'),old.indexOf('create or replace function public.studio_v7_list')));
+ await db.exec(source('v73'));
+ await db.exec(source('v81'));
+ await assert.rejects(db.exec(script.replace("stage := 'weekly';","stage := 'weekly'; RAISE EXCEPTION 'rollback test';")),/rollback test/);
+ assert.equal((await db.query("select to_regclass('private.studio_student_answers') as t")).rows[0].t,null);
+ await db.exec(script);
+ for(const name of upgrades)await db.exec(source(name));
+ await db.exec(script);
+ await db.exec(script);
+ await db.query("select * from studio_course_counts()");
+ await db.query("select studio_teacher_class()");
+ assert.deepEqual(Object.values((await db.query(readFileSync("docs/TMath-check.sql","utf8"))).rows[0]),[true,true,true,true,true]);
+ console.log('PASS five SQL scripts, single command, preflight, rollback and re-application');
+}finally{await db.close();}

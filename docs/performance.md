@@ -43,3 +43,11 @@ Mở **Tạo đề luyện tập**, tạo đề rồi chọn **In đề không k
 ## Khung làm bài
 
 Trong Chromium với bản mới, vùng cuộn của bài thi chiếm 249/390 px ở 844×390 khi mô phỏng cảm ứng (274 px nếu dùng chuột), và 589/768 px ở 1366×768. Đo khi bản đồ câu hỏi đóng. Khi mở, bản đồ phủ tạm thời trên nội dung. Kiểm thử cũng mô phỏng thay đổi chiều cao khung nhìn và kiểm tra các nút điều hướng. Chưa đo trên điện thoại thật.
+
+### Gác cổng CI
+
+Workflow TMath chạy ngân sách JavaScript học sinh 110 KiB gzip và đo Largest Contentful Paint trang chủ cục bộ trên Chromium ở 6 kích thước (tối đa 2500 ms từng lượt). Không đăng nhập, tắt service worker và chặn dịch vụ ngoài. Tệp PNG của lượt chạy dùng để so sánh trực quan. Đây là phép thử trong phòng, không thay thế đo trên mạng di động thật.
+
+### Nhật ký kỹ thuật
+
+Đặt ERROR_LOGGING=true khi build và khi chạy Pages Functions nếu trường cho phép ghi lỗi. Mặc định tắt. Tối đa ba bản ghi mỗi lần tải trang, 30 bản ghi/phút mỗi isolate, hỗ trợ binding ERROR_LIMITER để giới hạn tại Cloudflare. Không lưu nội dung lỗi, URL tự do, tên, câu trả lời, địa chỉ IP hay token trong mã ứng dụng. Cấu hình nhật ký hạ tầng và thời hạn lưu riêng với nhà cung cấp. Không bật tự động chèn beacon Cloudflare Web Analytics trong cấu hình này vì chính sách CSP giới hạn script nội bộ.

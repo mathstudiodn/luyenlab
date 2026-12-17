@@ -45,16 +45,38 @@ async function rosterExcel(file){
     return cells;
   });
 }
+function rosterBirth(value){
+  const year=String(value??'').trim();
+  if(!year)return null;
+  if(!/^\d{4}$/.test(year)||Number(year)<1900||Number(year)>new Date().getFullYear())throw Error('Năm sinh không hợp lệ.');
+  return Number(year);
+}
+function rosterLabel(s){return s.name+(s.birth_year?' ('+s.birth_year+')':'');}
+async function rosterNames(){
+  try{return await studentRpc('studio_teacher_names',{});}
+  catch(e){
+    if(e.code!=='PGRST202')throw e;
+    return studentRpc('studio_list_students',{});
+  }
+}
+async function rosterCreate(name,year){
+  const row={name,birth_year:rosterBirth(year)};
+  const duplicate=(await rosterNames()).some(x=>rosterKey(rosterLabel(x))===rosterKey(rosterLabel(row)));
+  if(duplicate&&!confirm('Đã có '+rosterLabel(row)+'. Tạo tài khoản riêng?'))return null;
+  return (await studentRpc('studio_import_roster',{p_rows:[row]}))[0];
+}
 function rosterRows(matrix){
   const rows=matrix.filter(r=>r.some(c=>String(c||'').trim()));
   const keys=(rows.shift()||[]).map(rosterKey);
   const name=keys.findIndex(k=>['ho va ten','ho ten','ten hoc sinh','name','full name','ten'].includes(k));
   const room=keys.findIndex(k=>['lop','ten lop','class','class name'].includes(k));
+  const birth=keys.findIndex(k=>['nam sinh','birth year','birth_year'].includes(k));
   if(name<0)throw Error('Thiếu tiêu đề Họ và tên.');
   if(!rows.length||rows.length>500)throw Error('Mỗi tệp cần từ 1 đến 500 học sinh.');
   return rows.map((r,i)=>{
     const clean=x=>String(x||'').trim().normalize('NFC').replace(/\s+/g,' ');
     const item={name:clean(r[name]),class:clean(r[room])};
+    if(birth>=0)try{item.birth_year=rosterBirth(r[birth]);}catch{throw Error('Kiểm tra năm sinh ở dòng dữ liệu '+(i+1));}
     if(item.name.length<2||item.name.length>120||item.class.length>120)throw Error('Kiểm tra tên hoặc lớp ở dòng dữ liệu '+(i+1));
     return item;
   });
@@ -79,7 +101,7 @@ async function exportPins(rows){
 }
 function rosterImportPanel(){
   return `<details class="panel"><summary>Nhập danh sách và xuất PIN</summary>
-    <p>Excel (.xlsx, sheet1) hoặc CSV UTF-8. Cột Họ và tên bắt buộc, cột Lớp tùy chọn. Lớp mới sẽ được tạo. Mỗi dòng tạo tài khoản mới, kể cả khi trùng tên.</p>
+    <p>Excel (.xlsx, sheet1) hoặc CSV UTF-8. Cột Họ và tên bắt buộc, cột Lớp và Năm sinh tùy chọn. Lớp mới sẽ được tạo. Mỗi dòng tạo tài khoản mới, kể cả khi trùng tên.</p>
     <button type="button" data-roster-sample>Tải CSV mẫu</button>
     <input type="file" accept=".csv,.xlsx,.tsv" aria-label="Danh sách học sinh" id="roster-upload">
     <div id="roster-preview" aria-live="polite"></div></details>`;
@@ -93,10 +115,10 @@ document.addEventListener('change',async e=>{
   try{
     if(file.size>3000000)throw Error('Tệp vượt 3 MB.');
     const rows=rosterRows(/\.xlsx$/i.test(file.name)?await rosterExcel(file):rosterCSV(await file.text()));
-    const seen=new Set((await studentRpc('studio_list_students',{})).map(s=>rosterKey(s.name)));
+    const seen=new Set((await rosterNames()).map(s=>rosterKey(rosterLabel(s))));
     const preview=rows.map(r=>{
-      const key=rosterKey(r.name),dup=seen.has(key);seen.add(key);
-      return '<li>'+esc(r.name)+' · '+esc(r.class||'Chưa xếp lớp')+(dup?' · <strong>Trùng tên</strong>':'')+'</li>';
+      const key=rosterKey(rosterLabel(r)),dup=seen.has(key);seen.add(key);
+      return '<li>'+esc(rosterLabel(r))+' · '+esc(r.class||'Chưa xếp lớp')+(dup?' · <strong>Trùng tên và năm sinh (nếu có)</strong>':'')+'</li>';
     });
     host.innerHTML='<ol class="roster-preview">'+preview.join('')+'</ol><button class="primary">Tạo '+rows.length+' tài khoản và xuất PIN</button><p role="status"></p>';
     const submit=host.querySelector('button');
@@ -128,14 +150,14 @@ function rosterFilter(rows,query,room,sort){
   const [field,dir]=sort.split(':');
   const terms=rosterKey(query).split(' ');
   return rows.filter(s=>(!room||(room==='none'?!s.rooms.length:s.rooms.includes(room)))&&
-    terms.every(t=>rosterKey([s.name,s.classes,s.id].join(' ')).includes(t)))
+    terms.every(t=>rosterKey([s.name,s.birth_year,s.classes,s.id].join(' ')).includes(t)))
     .sort((a,b)=>(dir==='desc'?-1:1)*(compare(a[field],b[field])||compare(a.name,b.name)||compare(a.id,b.id)));
 }
 async function rosterView(host,analytics=false){
   const marker=document.createElement('div');
   host.replaceChildren(marker);
   marker.textContent='Đang tải danh sách…';
-  const [students,classes,members]=await Promise.all([studentRpc('studio_list_students',{}),v73Query('studio_v73_classes'),v73Query('studio_v73_members')]);
+  const [students,classes,members]=await Promise.all([rosterNames(),v73Query('studio_v73_classes'),v73Query('studio_v73_members')]);
   if(!marker.isConnected||!isAdmin)return;
   const byClass=new Map(classes.map(c=>[c.id,c.name])),links=new Map();
   for(const m of members){
@@ -165,9 +187,9 @@ async function rosterView(host,analytics=false){
   function render(){
     visible=rosterFilter(all,search.value,room.value,order.value);
     list.innerHTML=visible.map(s=>{
-      const name=esc(s.name),id=esc(s.id);
+      const name=esc(rosterLabel(s)),id=esc(s.id);
       const actions=analytics?'<button aria-pressed="false" data-ws-student-id="'+id+'">'+name+'</button>':
-        btn('Xem kết quả','admin-records:'+id+':0')+btn('Cấp lại PIN','reset-pin:'+id)+
+        '<button data-year-id="'+id+'" data-year="'+(s.birth_year||'')+'">Sửa năm sinh</button>'+btn('Xem kết quả','admin-records:'+id+':0')+btn('Cấp lại PIN','reset-pin:'+id)+
         '<button type="button" data-unlock-student="'+id+'" data-name="'+name+'">Mở khóa đăng nhập</button>'+
         '<button class="danger-outline" data-delete-student="'+id+'" data-student-name="'+name+'">Xóa học sinh</button>';
       return '<li><div><label><input type="checkbox" value="'+id+'"> '+name+'</label><div>'+esc(s.classes||'Chưa xếp lớp')+' · '+id.slice(-8)+'</div></div><div class="actions">'+actions+'</div></li>';
@@ -195,7 +217,20 @@ async function rosterView(host,analytics=false){
 }
 document.addEventListener('click',async e=>{
   if(!isAdmin)return;
-  if(e.target.closest('[data-roster-sample]'))v8Download('TMath-hoc-sinh.csv',[['Họ và tên','Lớp'],['Nguyễn Văn An','10A1']]);
+  const edit=e.target.closest('[data-year-id]');
+  if(edit){
+    const raw=prompt('Năm sinh (để trống nếu muốn xóa)',edit.dataset.year);
+    if(raw===null)return;
+    try{
+      const year=rosterBirth(raw),people=await rosterNames(),student=people.find(s=>s.id===edit.dataset.yearId);
+      if(!student)return;
+      if(people.some(s=>s.id!==student.id&&rosterKey(s.name)===rosterKey(student.name)&&(s.birth_year||null)===year)&&!confirm('Đã có học sinh trùng tên và năm sinh. Tiếp tục?'))return;
+      await studentRpc('studio_teacher_birth',{p_student:student.id,p_year:year});
+      refreshRoster();
+    }catch(err){alert(err.message);}
+    return;
+  }
+  if(e.target.closest('[data-roster-sample]'))v8Download('TMath-hoc-sinh.csv',[['Họ và tên','Lớp','Năm sinh'],['Nguyễn Văn An','10A1','2010']]);
   const button=e.target.closest('[data-remove-room]');
   if(!button||!confirm('Xóa lớp '+button.dataset.title+'? Học sinh và kết quả được giữ lại.'))return;
   button.disabled=true;

@@ -64,7 +64,7 @@ mobile.page('results');assert.equal(mobile.classes.size,0);assert.equal(mobile.p
 const legacy=setup({page:'exam',viewport:false,height:280});
 assert.ok(legacy.classes.has('tmath-mobile-exam-short'));assert.equal(legacy.properties.size,0);
 legacy.window.innerHeight=650;legacy.event('resize');assert.equal(legacy.classes.has('tmath-mobile-exam-short'),false);
-const css=fs.readFileSync('public/layout-v831.css','utf8');
+const css=fs.readFileSync('public/style.css','utf8').split('/* Mobile viewport */')[1].split('/* Studio */')[0];
 assert.match(css,/min-height:\s*0/);assert.match(css,/height:\s*min\(100dvh,/);
 assert.match(css,/safe-area-inset-top/);assert.match(css,/safe-area-inset-bottom/);
 assert.doesNotMatch(css,/position:\s*fixed/);

@@ -1,0 +1,7 @@
+{
+  "repair": 0.6666666666666666,
+  "lessonMinutes": 30,
+  "practiceMinutes": 60,
+  "vn10": {"source": "vnWeights", "formats": ["45", "90", "190"]},
+  "sat": null
+}
