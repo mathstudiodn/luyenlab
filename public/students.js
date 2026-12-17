@@ -87,6 +87,7 @@ function studentAdminPanel(){
   return `<details class="panel"><summary>Quản lý học sinh và cấp PIN</summary>
     ${rosterImportPanel()}
     <form id="issue-pin"><label>Họ và tên học sinh <input name="fullName" maxlength="120" required></label>
+    <label>Năm sinh (tùy chọn)<input name="birthYear" type="number" min="1900" max="${new Date().getFullYear()}"></label>
     <button class="primary">Tạo học sinh và cấp PIN</button></form>
     <p id="pin-result" role="status"></p>
     ${btn('Tải danh sách học sinh','student-list')}
@@ -101,11 +102,12 @@ async function listStudents(){
     await rosterView(target);
   }catch(err){target.textContent='Không tải được danh sách. '+err.message;}
 }
-async function issuePin(name,id=null){
+async function issuePin(name,id=null,year=null){
   const target=document.querySelector('#pin-result');
   if(!isAdmin||!target)return false;
   try{
-    const issue=await studentRpc('studio_issue_student_pin',{p_name:name,p_student:id});
+    const issue=id?await studentRpc('studio_issue_student_pin',{p_name:name,p_student:id}):await rosterCreate(name,year);
+    if(!issue)return false;
     target.textContent=issue.name+' · PIN '+issue.pin+' · Hãy lưu lại để gửi riêng cho học sinh.';
     const download=document.createElement('button');
     download.type='button';download.textContent='Xuất Excel PIN';
@@ -128,7 +130,7 @@ async function studentForms(event){
   button.disabled=true;
   try{
     if(form.id==='issue-pin'){
-      if(await issuePin(input.get('fullName'))){form.reset();await listStudents();}
+      if(await issuePin(input.get('fullName'),null,input.get('birthYear'))){form.reset();await listStudents();}
       return;
     }
     const status=form.querySelector('#student-status');

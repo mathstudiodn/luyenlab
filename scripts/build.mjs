@@ -26,7 +26,7 @@ execFileSync('tar',['-xzf','scripts/tikzjax-1.6.0.tgz','-C','dist/vendor/tikzjax
 execFileSync('tar',['-xzf','scripts/tikzjax-1.6.0.tgz','-C','dist/vendor/tikzjax','--strip-components=1','package/LICENSE','package/README.md']);
 
 // Maintain classic global scope across the two bundles. Do not mangle shared identifiers.
-const adminFiles=['roster.js','exam-assignment.js','question-quality.js','imports.js','tikz.js','bank-notes.js','import-review.js','recognition.js','vendor/jszip.min.js','ocr.js','classification.js'];
+const adminFiles=['roster.js','teacher-profile.js','exam-assignment.js','question-quality.js','imports.js','tikz.js','bank-notes.js','import-review.js','recognition.js','vendor/jszip.min.js','ocr.js','classification.js'];
 const coreFiles=['mathjax-config.js','vietmath.js','catalog-seed.js','question-bank.js','short-keys.js','students.js','tables.js','media.js','learning.js','portal.js','presentation.js','sat-tools.js','workspaces.js','analytics-v61.js','v7.js','v73.js','v8.js','exam-formats.js','journal.js','skill-engine.js','skill-dashboard.js','weekly.js','privacy.js','app.js','mobile-exam.js'];
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,16);
 mkdirSync('dist/assets',{recursive:true});
@@ -38,7 +38,7 @@ const appParts=partition(sourceApp,['writeCatalog','catalogAdmin','importChapter
 const importParts=partition(sourceImports,['formatQuestionMath']);
 function bundle(name,files){const source=files.map(file=>file==='vietmath.js'?'const vietmathPaths='+readFileSync('public/templates/vietmath.json','utf8')+';'+readFileSync('public/vietmath.js','utf8'):file==='app.js'?appParts.rest:file==='imports.js'?importParts.rest:readFileSync('public/'+file,'utf8')).join('\n;\n')+'\n;'+(name==='admin'?appParts.selected:importParts.selected);return asset(name,'js',transformSync(source,{loader:'js',target:'es2022',minifyWhitespace:true,minifySyntax:true,minifyIdentifiers:false,legalComments:'inline'}).code);}
 const admin=bundle('admin',adminFiles),core=bundle('student',coreFiles);
-const styles=['theme','style','layout-v81','layout-v82','layout-v83','layout-v831','studio','skill-dashboard','weekly','preferences'];
+const styles=['theme','style','layout-v81','layout-v82','layout-v83','layout-v831','studio','teacher-profile','skill-dashboard','weekly','preferences'];
 const stylesheet=styles.map(name=>readFileSync('public/'+name+'.css','utf8')).join('\n');
 const css=asset('tmath','css',transformSync(stylesheet,{loader:'css',minify:true}).code);
 const icon=asset('tmath','svg',readFileSync('public/tmath.svg')),reference=asset('sat-reference','png',readFileSync('public/sat-reference.png'));
