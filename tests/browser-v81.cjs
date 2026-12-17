@@ -140,6 +140,30 @@ const printed=await adminPage.evaluate(async()=>{
   return result;
 });
 assert.ok(printed.includes('Solve')&&!printed.includes('SECRET'));
+const groups=await adminPage.evaluate(()=>{
+  const q={track:'vn',topic:'A',type:'tf'};
+  const record={track:'vn',questions:[q,q,{...q,type:'essay'}],answers:[[true]],verification:'server_snapshot',scores:[.5,0,0]};
+  return [skillGroups([record],true),skillGroups([record])].map(([g])=>[g.earned,g.total,g.correct]);
+});
+assert.deepEqual(groups,[[.5,2,0],[.5,1,0]]);
+const images=await adminPage.evaluate(async()=>{
+  const canvas=document.createElement('canvas');
+  canvas.width=3200;canvas.height=1800;
+  const options=pictureOptions(new File([], 'scan.png'));
+  const input=document.querySelector('dialog[open] input[name=png]');
+  input.checked=true;
+  input.form.querySelector('button[value=insert]').click();
+  if(!(await options)?.lossless)throw Error('PNG selection failed');
+  const photo=await prepareImage(await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg')));
+  const svg=extra=>new File(['<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50">'+extra+'</svg>'],'a.svg',{type:'image/svg+xml'});
+  const safe=await prepareImage(svg('<circle r="10"/>'));
+  const risky=await prepareImage(svg('<script>alert(1)</script>'));
+  const name=crypto.randomUUID()+'.webp',alt='Đồ thị "x" <test>';
+  const div=document.createElement('div');
+  div.innerHTML=renderMediaText(imageMarker({...photo,name,alt})+'[[hinh:'+name+']]');
+  return [photo.ext,photo.width,photo.height,safe.ext,risky.ext,risky.width,div.children.length,div.firstChild.alt===alt,div.firstChild.width];
+});
+assert.deepEqual(images,['webp',1600,900,'svg','png',300,2,true,1600]);
 const picker=adminPage.locator('#ws-page');
 assert.ok(await picker.isVisible());
 await picker.selectOption('bank');
@@ -217,5 +241,7 @@ const preview=await adminPage.evaluate(id=>{
 assert.deepEqual(preview,[0,1,true,true]);
 assert.deepEqual(adminErrors,[]);
 console.log('PASS VietMath standalone import, scope isolation, roster filters and XLSX PIN round trip');
+await adminPage.goto(url+'/gioi-thieu');
+await adminPage.getByText('Thử ngay không cần tài khoản').waitFor();
 await adminContext.close();
 await browser.close();server.close();})().catch(e=>{console.error(e);server.close();process.exit(1)});

@@ -9,9 +9,9 @@ async function v8ImportImage(zip,path,cache){
  if(cache.has(path))return cache.get(path);
  const entry=zip.file(path);if(!entry||! /\.(png|jpe?g|webp|svg)$/i.test(path))return '⟦Thiếu hình vẽ⟧';
  try{const bytes=await entry.async('uint8array');if(bytes.length>4000000)throw Error('image too large');
- const {blob,ext}=await prepareImage(new File([bytes],path));const name=crypto.randomUUID()+'.'+ext;
+ const item=await prepareImage(new File([bytes],path)),{blob,ext}=item;const name=crypto.randomUUID()+'.'+ext;
  pendingMedia.set(name,{blob,url:URL.createObjectURL(blob),stored:false});v8ImportMedia.add(name);
- const marker='[[hinh:'+name+']]';cache.set(path,marker);return marker;
+ const marker=imageMarker({...item,name});cache.set(path,marker);return marker;
  }catch{return '⟦Thiếu hình vẽ⟧';}
 }
 function v8ZipPath(base,target){if(!target||/^[a-z]+:|^\/|\\/i.test(target))return '';const parts=base.split('/').filter(Boolean);for(const p of target.split('/')){if(p==='..'){if(!parts.length)return '';parts.pop();}else if(p&&p!=='.')parts.push(p);}return parts.join('/');}

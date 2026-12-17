@@ -3,7 +3,7 @@ function importReviewReasons(source) {
   const reasons=[];
   if(source.includes("⟦Bảng Word cần sửa⟧"))reasons.push("Bảng Word cần sửa");
   if(/⟦Thiếu hình vẽ⟧|\[Thiếu hình vẽ\]|\\includegraphics\b/.test(source))reasons.push("Thiếu hình hoặc tệp ảnh");
-  if (/\\includegraphics\b|\\begin\{(?:tikzpicture|picture|pspicture)\}|(?:\[Thiếu hình vẽ\]|⟦Thiếu hình vẽ⟧)|(?:hình (?:vẽ )?(?:bên|sau|dưới đây)|figure (?:above|below)|diagram (?:above|below))/iu.test(source) && !/\[\[hinh:[\da-f-]+\.(?:png|jpg|webp)\]\]/i.test(source))
+  if (/\\includegraphics\b|\\begin\{(?:tikzpicture|picture|pspicture)\}|(?:\[Thiếu hình vẽ\]|⟦Thiếu hình vẽ⟧)|(?:hình (?:vẽ )?(?:bên|sau|dưới đây)|figure (?:above|below)|diagram (?:above|below))/iu.test(source) && !/\[\[hinh:[\da-f-]+\.(?:png|jpg|webp|svg)(?:~\d+x\d+~[A-Za-z0-9+/=]*)?\]\]/i.test(source))
     reasons.push('Thiếu hình vẽ');
   const stack=[];
   let broken=source.includes('⟦Công thức Word cần sửa');
