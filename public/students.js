@@ -63,9 +63,10 @@ async function persistStudentResult(result){
     await v81Register(result);
     const official=await studentRpc('studio_v81_save_result',{p_token:session.token,p_attempt:result.attemptId,p_result:{
       
-      language:result.language??'vi',vnFormat:result.vnFormat??null,graduationChapter:result.graduationChapter??null,mode:result.mode??'exam',assignmentId:result.assignmentId??null,track:result.track,questions:result.questions,answers:result.answers
+      skillCheck:result.skillCheck?.eligible?{eligible:true}:null,language:result.language??'vi',vnFormat:result.vnFormat??null,graduationChapter:result.graduationChapter??null,mode:result.mode??'exam',assignmentId:result.assignmentId??null,track:result.track,questions:result.questions,answers:result.answers
     }});
     if(!official?.questions||!official?.answers)throw Error('Máy chủ chưa xác nhận kết quả.');
+    journalSubmitted(result);
     Object.assign(result,official);
     v81Registration.delete(result.attemptId);
     result.saved=true;try{localStorage.removeItem('tmath-v73-result-'+result.studentId+'-'+result.attemptId);}catch{}
