@@ -16,7 +16,7 @@ module.exports=async function weeklyBrowser(browser,url){
       const row={skill_id:leaf.id,track:'vn',question_id:'a',correct:false,answered_at:'2026-04-01'};
       const rpc=studentRpc;
       studentRpc=async(name,args)=>name==='studio_weekly_goal'?(args.p_goal?{...args.p_goal,updated_at:new Date().toISOString()}:null)
-        :name==='studio_v6_assignments'?[]:name==='studio_v7_list'?[1,2,3].map(i=>({id:String(i),count:12,title:'Bài '+i,minutes:30,issued_at:new Date().toISOString(),opens:new Date().toISOString(),closes:new Date(Date.now()+i*78000000).toISOString(),submitted:i===3?'done':null}))
+        :name==='studio_v6_assignments'?[]:name==='studio_v7_list'?[1,2,3,4].map(i=>({id:String(i),count:12,title:'Bài '+i,minutes:30,issued_at:new Date().toISOString(),opens:new Date().toISOString(),closes:new Date(Date.now()+(i===4?-8*86400000:i*78000000)).toISOString(),submitted:i===3?'done':null}))
         :name==='studio_course_counts'?[{route:'vn',lessons:4,questions:20}]
         :name==='studio_my_answers'?[row]:name==='studio_due_reviews'?[{...row,box:1}]:name==='studio_my_sessions'?[]:rpc(name,args);
       loadCatalog=async()=>{};
@@ -27,7 +27,15 @@ module.exports=async function weeklyBrowser(browser,url){
     assert.match(await p.locator('.home-task.done').innerText(),/Đã làm/);
     await p.getByText('4 bài · 20 câu').waitFor();
     await p.getByText('Đến hạn hôm nay: 1').waitFor();
-    await p.getByRole('button',{name:'3 việc của tuần'}).click();
+    assert.equal(await p.locator('.hero [data-go="student"]').count(),0);
+    assert.equal(await p.locator('.ws-student nav button').count(),4);
+    assert.equal(await p.locator('.home-task').count(),3);
+    await p.locator('.hero [data-go="student-guide"]').click();
+    await p.locator('dialog[open] h2').waitFor();
+    await p.keyboard.press('Escape');
+    await p.locator('[data-v7-student="timed"]').click();
+    await p.locator('#ws-student-output').getByText('Bài 4',{exact:true}).waitFor();
+    await p.locator('.ws-student [data-go="weekly"]').click();
     const form=p.locator('.weekly-goal');
     await form.locator('[name="target"]').fill('9');
     await form.locator('[name="weeks"]').fill('6');

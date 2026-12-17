@@ -317,7 +317,7 @@ function home(){
       <h1>${studentSession?'Chào '+esc(studentSession.name)+'!':'Hôm nay em<br>luyện gì?'}</h1>
       <p>${studentSession?'Em có thể làm bài thầy giao, luyện thêm hoặc xem lại kết quả.':'Em có thể luyện ngay hoặc đăng nhập để làm bài thầy giao và theo dõi tiến bộ.'}</p>
       ${canResume(run) ? btn('Tiếp tục bài đang làm','resume','primary') : ''}
-      ${studentSession?studentTabs('student'):btn('Tìm hiểu về TMath','intro')}
+      ${studentSession?'<div class="actions">'+btn('Hướng dẫn sử dụng web','student-guide')+btn('Đăng xuất','student-logout')+'</div>':btn('Tìm hiểu về TMath','intro')}
     </div>
     <svg class="solids" viewBox="0 0 460 270" aria-hidden="true" fill="none">
       <defs>
@@ -364,7 +364,7 @@ function home(){
       <small data-weekly-count="sat"></small>
       ${btn('Luyện SAT','sat','primary')}
     </article>
-  </section>${weeklyStart()}${studentSession?studentWorkspace():isAdmin?'<section class="panel"><h2>Không gian giáo viên</h2>'+btn('Quản lý lớp và đề','admin','primary')+'</section>':''}`);
+  </section>${studentSession?'':weeklyStart()}${studentSession?studentWorkspace():isAdmin?'<section class="panel"><h2>Không gian giáo viên</h2>'+btn('Quản lý lớp và đề','admin','primary')+'</section>':''}`);
   updateOfflineStatus();
   void weeklyCounts();
   if(studentSession)void homeTasks(studentSession);
@@ -988,6 +988,12 @@ if(run?.mode==='quick'&&page==='exam'){
   if(key==='quick-check'){checkQuick();return;}
   if(key==='quick-next'&&run.checked[run.index]){if(run.questions.every((_,i)=>run.checked[i]))submit();else{const next=run.questions.findIndex((_,i)=>i>run.index&&!run.checked[i]);run.index=next>=0?next:run.questions.findIndex((_,i)=>!run.checked[i]);persist();exam();}return;}
 }
+if(action==='student-guide')return popup(`<h2>Hướng dẫn sử dụng web</h2>
+  <ol><li><b>Làm bài thầy giao</b><p>Ngay dưới lời chào, kiểm tra số câu, thời lượng và hạn nộp. Chọn Làm bài khi đã sẵn sàng. Đồng hồ vẫn chạy khi em rời trang.</p></li>
+  <li><b>Tìm lại bài cũ</b><p>Trong Không gian học tập, mở Bài tập có thời gian để xem cả những bài hết hạn hơn 7 ngày.</p></li>
+  <li><b>Tự luyện</b><p>Chọn THPT, VietMath hoặc SAT, rồi chọn chủ đề muốn ôn. Nếu còn bài dở, chọn Tiếp tục bài đang làm ở đầu trang.</p></li>
+  <li><b>Xem lại bài</b><p>Trong Không gian học tập, mở Kết quả, Phân tích kỹ năng, Kế hoạch tuần hoặc Sổ lỗi sai để chọn nội dung ôn tiếp.</p></li></ol>
+  <p>Nhớ đăng xuất nếu em dùng máy chung.</p>`);
 if(key==='privacy')return privacyPage();
 if(key==='privacy-delete'||key==='privacy-export')return privacyAction(key==='privacy-delete');
 if(key==='skills')return showSkills();

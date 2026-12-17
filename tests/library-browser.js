@@ -31,9 +31,11 @@ module.exports=async function checkLibrary(page){
   await saved.locator('[data-paper]').waitFor();
   assert.match(await saved.innerText(),/30 phút 0 giây/);
   assert.match(await saved.innerText(),/0.5 \/ 1/);
+  assert.ok(await saved.locator('[data-delete-paper]').isVisible());
   await saved.locator('[data-paper]').click();
   await form.locator('.pick-list input').first().waitFor();
   assert.ok(await form.locator('.pick-list input').first().isChecked());
+  assert.ok(await form.locator('[data-delete-paper]').isVisible());
   assert.match(await page.locator('#ws-draft-list').innerText(),/Tính 1/);
   await form.locator('[name=minutes]').fill('60');
   page.once('dialog',d=>d.accept());

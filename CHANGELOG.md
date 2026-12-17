@@ -2,6 +2,7 @@
 
 ## Chưa phát hành
 
+- Đưa điều hướng vào Không gian học tập, lọc bài quá hạn 7 ngày và thêm hướng dẫn. Sau `homework.sql`, chạy `supabase/assignment-controls.sql` để giữ kết quả khi xóa đề, bảo vệ lượt đang làm và chặn trùng tên bài giao.
 - Khôi phục câu hỏi trong bài giao, bổ sung xóa đề có kiểm tra lượt làm, căn trái danh sách và đưa bài tập lên trang chủ học sinh. Chạy `supabase/homework.sql` sau `exam-library.sql`.
 - Việt hóa giao diện lớp Toán, thu gọn nút và tách hồ sơ khỏi danh sách học sinh.
 - Chọn và bỏ chọn từng học sinh hoặc lớp. Đề đã lưu hiển thị kết quả, lịch và cho phép sửa bài giao chưa bắt đầu. Cần chạy `supabase/exam-library.sql`. Lượt giao trước cập nhật không có mốc thời gian giao.
