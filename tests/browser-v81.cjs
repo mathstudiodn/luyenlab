@@ -166,6 +166,8 @@ const images=await adminPage.evaluate(async()=>{
 assert.deepEqual(images,['webp',1600,900,'svg','png',300,2,true,1600]);
 const picker=adminPage.locator('#ws-page');
 assert.ok(await picker.isVisible());
+assert.equal(await picker.locator('optgroup[label="Question Studio"] option').count(),8);
+assert.equal(await adminPage.evaluate(()=>{showAdminView('duplicates');return adminView;}),'overview');
 await picker.selectOption('bank');
 assert.ok(await adminPage.locator('[data-view="bank"]').isVisible());
 await adminPage.setViewportSize({width:1440,height:900});
