@@ -301,4 +301,5 @@ await adminPage.goto(url+'/gioi-thieu');
 await adminPage.getByText('Thử ngay không cần tài khoản').waitFor();
 await adminContext.close();
 await require('./skill-browser.js')(browser,url);
+await require('./experience-browser.js')(browser,url);
 await browser.close();server.close();})().catch(e=>{console.error(e);server.close();process.exit(1)});
