@@ -73,7 +73,7 @@ function questionState(r,i,review){
   return answerComplete(q,a,r.track)?'done':'started';
 }
 function questionMap(r,review=false){
-  const moduleOnly=!review&&r.track==='sat'&&r.mode!=='quick';
+  const moduleOnly=!review&&r.mode!=='assignment'&&r.track==='sat'&&r.mode!=='quick';
   const lo=moduleOnly?(r.module-1)*22:0,hi=moduleOnly?lo+22:r.questions.length;
   const label=k=>stateLabels[k][0];
   const buttons=r.questions.slice(lo,hi).map((q,j)=>{
