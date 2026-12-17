@@ -126,3 +126,31 @@ document.addEventListener('click',event=>{
   const button=event.target.closest('[data-print-draft]');
   if(button)void printPracticePaper(button);
 });
+
+function homeworkCard(r){
+ const now=Date.parse(r.server_time)||Date.now(),open=Date.parse(r.opens),close=Date.parse(r.closes);
+ const end=r.started?Math.min(close,Date.parse(r.started)+r.minutes*60000):close;
+ const age=now-Date.parse(r.issued_at),fresh=age>=0&&age<86400000;
+ const [tone,label]=r.submitted||r.done?['done','Đã làm']:end<=now?['closed','Đã hết hạn']:
+   end-now<=86400000?['soon','Sắp hết hạn']:r.started?['active','Đang làm']:fresh?['new','Mới giao']:open>now?['closed','Chưa mở']:['active','Chưa làm'];
+ const time=t=>new Date(t).toLocaleString('vi-VN',{dateStyle:'short',timeStyle:'short'});
+ const action=r.legacy?'<button data-ws-assignment="'+esc(r.id)+'">Luyện tập</button>':
+   r.submitted||end<=now?'':open>now?'<small>Mở lúc '+time(open)+'</small>':
+   '<button class="primary" data-v7-start="'+esc(r.id)+'" data-confirm-minutes="'+(r.started?0:Number(r.total_minutes||r.minutes))+'">'+(r.started?'Tiếp tục':'Làm bài')+'</button>';
+ return '<article class="home-task '+tone+'"><div><strong>'+label+'</strong><h3>'+esc(r.title)+(r.kind==='sat_timed'?' · Phần '+Number(r.section_no):'')+'</h3><p>'+Number(r.count)+' câu · '+(r.legacy?'Không giới hạn thời gian · Không có hạn nộp':Number(r.minutes)+' phút · Hạn nộp '+time(end))+'</p></div>'+action+'</article>';
+}
+async function homeTasks(session){
+ const host=document.querySelector('#home-tasks');
+ if(!host)return;
+ host.textContent='Đang tải bài thầy giao…';
+ const results=await Promise.allSettled(['studio_v7_list','studio_v6_assignments'].map(name=>wsRpc(name,{p_token:session.token})));
+ if(!host.isConnected||session!==studentSession)return;
+ const rows=results.flatMap((res,i)=>Array.isArray(res.value)?res.value.map(r=>({...r,legacy:i===1})):[]);
+ rows.sort((a,b)=>Number(!!(a.submitted||a.done))-Number(!!(b.submitted||b.done))||(Date.parse(a.closes)||Infinity)-(Date.parse(b.closes)||Infinity));
+ const error=results.some(r=>r.status==='rejected');
+ host.innerHTML='<h2>Bài thầy giao</h2>'+rows.map(homeworkCard).join('')+(error?'<p>Chưa tải đủ bài tập. <button data-retry-home>Thử lại</button></p>':rows.length?'':'<p>Em chưa có bài được giao.</p>');
+ host.onclick=e=>{
+   if(e.target.closest('[data-retry-home]'))void homeTasks(session);
+   if(e.target.closest('[data-v7-start],[data-ws-assignment]'))document.querySelector('#ws-student-output')?.scrollIntoView({block:'center'});
+ };
+}

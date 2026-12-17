@@ -15,7 +15,7 @@ function libraryRow(r){
   return `<article class="paper-row"><div><small>${draft?'Đề mẫu · Lưu '+examTime(r.created_at):'Đã giao · '+examTime(r.created_at)}</small>
     <h3>${esc(r.title)}</h3><p>${count} câu · ${r.minutes?'Thời lượng '+(r.parts>1?r.parts+' × ':'')+r.minutes+' phút':'Chưa đặt thời lượng'} · Tham khảo ${examReference(r.plan_kind||r.kind,r.format_key,count,r.parts)}</p>
     <p>Mở ${examTime(r.opens)} · Đóng ${examTime(r.closes)}</p></div>
-    <button data-paper="${esc(r.id)}" data-kind="${draft?'draft':'batch'}">Sửa</button>
+    <div class="actions"><button data-paper="${esc(r.id)}" data-kind="${draft?'draft':'batch'}">Sửa</button><button data-delete-paper="${esc(r.id)}" data-kind="${draft?'draft':'batch'}">Xóa đề</button></div>
     ${results?'<details open><summary>Kết quả từng học sinh</summary><div class="paper-scroll"><table><thead><tr>'+['Học sinh','Điểm','Giao','Mở','Đóng','Thời lượng','Bắt đầu','Nộp','Thời gian từ mở bài làm đến nộp'].map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+results+'</tbody></table></div></details>':''}</article>`;
 }
 async function loadPapers(){
@@ -86,12 +86,22 @@ function paperData(f){
     shuffle:d.has('shuffle'),tf_rule:d.get('tf_rule'),ids:wsDraft.map(q=>q.id)};
 }
 document.addEventListener('click',async event=>{
-  const b=event.target.closest('[data-ws-load-exams],[data-ws-save-exam],[data-paper]');
+  const b=event.target.closest('[data-ws-load-exams],[data-ws-save-exam],[data-paper],[data-delete-paper]');
   if(!b||!isAdmin)return;
   b.disabled=true;
   const notice=document.querySelector(b.form?'#ws-assign-status':'#ws-saved-exams');
   try{
     if(b.hasAttribute('data-ws-load-exams'))return await loadPapers();
+    if(b.dataset.deletePaper){
+      const title=b.closest('article').querySelector('h3').textContent;
+      if(!confirm('Xóa '+(b.dataset.kind==='batch'?'bài giao của tất cả học sinh':'đề đã lưu')+' “'+title+'”? Không thể hoàn tác.'))return;
+      await wsRpc('studio_delete_paper',{p_kind:b.dataset.kind,p_id:b.dataset.deletePaper});
+      if(wsSavedId===b.dataset.deletePaper){
+        wsSavedId=null;wsDraft=[];
+        document.querySelector('#ws-exam-result')?.replaceChildren();
+      }
+      return await loadPapers();
+    }
     if(b.form){
       if(!b.form.reportValidity())return;
       const data=paperData(b.form);
@@ -102,6 +112,7 @@ document.addEventListener('click',async event=>{
     }
     const saved=await libraryRpc(b.dataset.kind,b.dataset.paper);
     if(!saved||adminView!=='savedexams')return;
+    if(!saved.questions?.length||saved.questions.some(q=>!q?.id||typeof q.q!=='string'))throw Error('Không đọc được đầy đủ câu hỏi. Đề gốc vẫn được giữ nguyên.');
     if(b.dataset.kind==='batch')saved.batch=b.dataset.paper;
     wsSavedId=b.dataset.paper;wsDraft=saved.questions;wsDraftTrack=saved.track;wsDraftLanguage=saved.settings.language||'vi';
     if(!saved.batch&&wsDraftLanguage==='en'){await v8LoadTranslations();wsDraft=wsDraft.map(q=>({...q,...v8Translations.get(q.id)?.content}));}
@@ -119,5 +130,11 @@ document.addEventListener('click',async event=>{
     showAdminView('examstudio');
     const host=document.querySelector('#ws-exam-result');
     await renderDraft(host,plan,saved);host.scrollIntoView({block:'start'});
-  }catch(err){notice.textContent=err.message;}finally{b.disabled=false;}
+  }catch(err){
+    if(b.form)notice.textContent=err.message;
+    else{
+      notice.querySelector('[role=alert]')?.remove();
+      const msg=document.createElement('p');msg.role='alert';msg.textContent=err.message;b.closest('article')?.prepend(msg);
+    }
+  }finally{b.disabled=false;}
 });

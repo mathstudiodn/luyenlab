@@ -47,7 +47,7 @@ begin
    else
     branch:=null;is_hard:=jsonb_typeof(p_plan->'hard')='object';
     if is_hard then
-     select jsonb_agg(to_jsonb(q)||jsonb_build_object('experimental',(p_plan->'hard'->'trials') ? (q.id::text)) order by i)
+     select jsonb_agg((to_jsonb(q.*)-'source'-'review_flags')||jsonb_build_object('experimental',(p_plan->'hard'->'trials') ? (q.id::text)) order by i)
       into branch from jsonb_array_elements_text(p_plan->'hard'->'ids') with ordinality a(v,i)
       join public.studio_questions q on q.id=v::uuid and q.status='published' and q.track='sat'
       where not ((parts->0->'ids') ? v);

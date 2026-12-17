@@ -3,7 +3,9 @@ module.exports=async function checkLibrary(page){
   await page.evaluate(async()=>{
     window.realStudentRpc=studentRpc;
     studentRpc=async(name,args)=>{
+      if(name==='studio_delete_paper'){window.removed=args.p_id;return true;}
       if(name==='studio_exam_library'){
+        if(window.removed)return [];
         const start='2026-01-01T09:00:00Z',end='2026-01-01T09:30:00Z';
         if(args.p_action==='list')return [{id:'demo',title:'Đề số 1',kind:'practice',parts:1,count_per_part:1,minutes:45,results:[{name:'An',started:start,submitted:end,points:.5,scored:1,minutes:45}]}];
         if(args.p_action==='batch')return {title:'Đề số 1',track:'vn',questions:wsDraft,settings:{student:['a1'],minutes:45}};
@@ -18,6 +20,7 @@ module.exports=async function checkLibrary(page){
   const form=page.locator('#ws-assign');
   for(const box of await form.locator('.recipient').all()){
     const input=box.locator('.pick-list input').first();
+    assert.ok((await input.boundingBox()).x-(await box.boundingBox()).x<40);
     await input.click();assert.ok(await input.isChecked());await input.click();assert.ok(!await input.isChecked());
     await input.click();await box.locator('[data-clear]').click();assert.ok(!await input.isChecked());
   }
@@ -31,10 +34,15 @@ module.exports=async function checkLibrary(page){
   await saved.locator('[data-paper]').click();
   await form.locator('.pick-list input').first().waitFor();
   assert.ok(await form.locator('.pick-list input').first().isChecked());
+  assert.match(await page.locator('#ws-draft-list').innerText(),/Tính 1/);
   await form.locator('[name=minutes]').fill('60');
   page.once('dialog',d=>d.accept());
   await form.locator('button.primary').click();
   await page.waitForFunction(()=>window.editResult?.p_data.minutes===60);
+  await page.evaluate(()=>showAdminView('savedexams'));
+  page.once('dialog',d=>d.accept());
+  await saved.locator('[data-delete-paper]').click();
+  await page.waitForFunction(()=>window.removed==='demo');
   await page.evaluate(()=>{studentRpc=window.realStudentRpc;delete window.realStudentRpc;});
   console.log('PASS recipients, compact checkboxes, results, edit and save');
 };

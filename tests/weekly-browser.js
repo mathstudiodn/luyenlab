@@ -16,11 +16,15 @@ module.exports=async function weeklyBrowser(browser,url){
       const row={skill_id:leaf.id,track:'vn',question_id:'a',correct:false,answered_at:'2026-04-01'};
       const rpc=studentRpc;
       studentRpc=async(name,args)=>name==='studio_weekly_goal'?(args.p_goal?{...args.p_goal,updated_at:new Date().toISOString()}:null)
+        :name==='studio_v6_assignments'?[]:name==='studio_v7_list'?[1,2,3].map(i=>({id:String(i),count:12,title:'Bài '+i,minutes:30,issued_at:new Date().toISOString(),opens:new Date().toISOString(),closes:new Date(Date.now()+i*78000000).toISOString(),submitted:i===3?'done':null}))
         :name==='studio_course_counts'?[{route:'vn',lessons:4,questions:20}]
         :name==='studio_my_answers'?[row]:name==='studio_due_reviews'?[{...row,box:1}]:name==='studio_my_sessions'?[]:rpc(name,args);
       loadCatalog=async()=>{};
       await go('home');
     });
+    await p.locator('.hero + #home-tasks .soon').waitFor();
+    assert.match(await p.locator('.home-task.new').innerText(),/12 câu · 30 phút · Hạn nộp/);
+    assert.match(await p.locator('.home-task.done').innerText(),/Đã làm/);
     await p.getByText('4 bài · 20 câu').waitFor();
     await p.getByText('Đến hạn hôm nay: 1').waitFor();
     await p.getByRole('button',{name:'3 việc của tuần'}).click();
