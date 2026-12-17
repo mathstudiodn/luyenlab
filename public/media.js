@@ -1,5 +1,5 @@
 const mediaBucket='studio-question-media';
-const mediaPattern=/\[\[hinh:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpg|png|svg|webp))\]\]/g;
+const mediaPattern=/\[\[hinh:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpg|png|svg|webp))(?:~([1-9]\d{0,4})x([1-9]\d{0,4})~([A-Za-z0-9+/=]{0,800}))?\]\]/g;
 const pendingMedia=new Map();
 function resetMedia(){
   for(const entry of pendingMedia.values())URL.revokeObjectURL(entry.url);
@@ -9,9 +9,12 @@ function richText(value){
   return formattedText(value);
 }
 function renderMediaText(value){
-  return esc(String(value??'').normalize('NFC')).replace(mediaPattern,(_,name)=>{
+  return esc(String(value??'').normalize('NFC')).replace(mediaPattern,(_,name,w,h,label)=>{
+    let alt='Hình minh họa toán học';
+    if(label)try{alt=new TextDecoder().decode(Uint8Array.from(atob(label),c=>c.charCodeAt(0)));}catch{}
+    const size=w?' width="'+w+'" height="'+h+'"':'';
     const url=pendingMedia.get(name)?.url||db?.storage.from(mediaBucket).getPublicUrl(name).data.publicUrl;
-    return url?'<img class="inline-math-image" src="'+esc(url)+'" alt="Hình minh họa toán học">':'[Hình minh họa]';
+    return url?'<img class="inline-math-image" src="'+esc(url)+'" loading="lazy" decoding="async"'+size+' alt="'+esc(alt)+'">':'[Hình minh họa]';
   });
 }
 const adminGlyphs={
@@ -35,31 +38,96 @@ function previewMetadata(q){
   const fields=[['Trạng thái',q.status?statusNames[q.status]:'Chưa lưu'],['Loại câu hỏi',bankTypes[q.type]],['Chương / Domain',leaf?.topic||q.topic],['Bài / Skill',leaf?.name],['Mức độ',q.difficulty]];
   return '<dl class="preview-meta">'+fields.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+esc(value||'Chưa xác định')+'</dd></div>').join('')+'</dl>';
 }
-async function prepareImage(file){
-  const type=file.type||({'jpeg':'image/jpeg','jpg':'image/jpeg','png':'image/png','webp':'image/webp','svg':'image/svg+xml'})[file.name.split('.').pop().toLowerCase()];
-  const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/svg+xml':'png'}[type];
-  if(!ext)throw new Error('Chọn ảnh JPEG, PNG, SVG hoặc WebP.');
-  const blob=file.type?file:file.slice(0,file.size,type);
-  const url=URL.createObjectURL(blob),image=new Image();
+function imageMarker({name,width,height,alt}){
+  const label=alt?btoa(String.fromCharCode(...new TextEncoder().encode(alt))):'';
+  return '[[hinh:'+name+'~'+width+'x'+height+'~'+label+']]';
+}
+// Keep simple vector diagrams. Render more complex files only in isolated image mode.
+function simpleVector(xml){
+  if(/<!DOCTYPE|<\?xml-stylesheet/i.test(xml))return null;
+  const root=new DOMParser().parseFromString(xml,'image/svg+xml').documentElement;
+  if(root.localName!=='svg')return null;
+  const tags=new Set('svg g path rect circle ellipse polygon polyline line text tspan title desc'.split(' '));
+  const attrs=new Set('xmlns viewBox width height x y x1 x2 y1 y2 cx cy r rx ry d points transform fill stroke stroke-width stroke-linecap stroke-linejoin stroke-dasharray opacity fill-opacity stroke-opacity font-size font-family font-weight text-anchor'.split(' '));
+  const clean=document.implementation.createDocument(root.namespaceURI,'svg');
+  function copy(src,dst){
+    if(src.namespaceURI!=='http://www.w3.org/2000/svg'||!tags.has(src.tagName))return false;
+    for(const {name,value} of src.attributes){
+      if(!attrs.has(name)||/[\\/()]|url/i.test(value)&&!['xmlns','transform'].includes(name))return false;
+      if(name!=='xmlns')dst.setAttribute(name,value);
+    }
+    for(const child of src.childNodes){
+      if(child.nodeType===3)dst.append(child.data);
+      if(child.nodeType===1){
+        const node=clean.createElementNS(root.namespaceURI,child.tagName);
+        if(!copy(child,node))return false;
+        dst.append(node);
+      }
+    }
+    return true;
+  }
+  return copy(root,clean.documentElement)?new Blob([new XMLSerializer().serializeToString(clean)],{type:'image/svg+xml'}):null;
+}
+async function prepareImage(file,{preserveTikzSvg,lossless=false}={}){
+  const type=file.type||({jpeg:'image/jpeg',jpg:'image/jpeg',png:'image/png',webp:'image/webp',svg:'image/svg+xml'})[file.name.split('.').pop().toLowerCase()];
+  if(!['image/svg+xml','image/jpeg','image/png','image/webp'].includes(type))throw Error('Chọn ảnh JPEG, PNG, SVG hoặc WebP.');
+  if(file.size>15*1024*1024)throw Error('Ảnh đầu vào tối đa 15 MB.');
+  const limit=2*1024*1024,svg=type==='image/svg+xml';
+  const source=file.type?file:file.slice(0,file.size,type);
+  const vector=svg&&source.size<=limit&&(preserveTikzSvg===true?source:preserveTikzSvg===undefined?simpleVector(await source.text()):null);
+  const url=URL.createObjectURL(vector||source),image=new Image();
   try{
-    image.src=url;await image.decode();
-    if(type!=='image/svg+xml')return {blob,ext};
+    image.src=url;
+    await image.decode().catch(()=>{throw Error('Không đọc được hình '+file.name);});
+    const w=image.naturalWidth,h=image.naturalHeight;
+    if(!w||!h||w*h>64000000||Math.max(w,h)>99999)throw Error('Kích thước hình không hợp lệ hoặc quá lớn.');
+    if(vector)return {blob:vector,ext:'svg',width:w,height:h};
     const canvas=document.createElement('canvas');
-    const scale=Math.min(2,4096/Math.max(image.naturalWidth,image.naturalHeight));
-    canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
-    canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
-    const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
-    if(!png)throw new Error();
-    return {blob:png,ext};
-  }catch{throw new Error('Không đọc được hình '+file.name+'. Kiểm tra nội dung tệp ảnh.');}
-  finally{URL.revokeObjectURL(url);}
+    let scale=Math.min(svg?3:1,(svg?4096:1600)/Math.max(w,h));
+    const png=svg||lossless||type==='image/png'&&source.size<=500000;
+    for(let i=0;i<6;i++){
+      const width=canvas.width=Math.max(1,Math.round(w*scale));
+      const height=canvas.height=Math.max(1,Math.round(h*scale));
+      const ctx=canvas.getContext('2d');
+      ctx.imageSmoothingQuality='high';
+      ctx.drawImage(image,0,0,width,height);
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,png?'image/png':'image/webp',.85));
+      if(!blob)break;
+      if(blob.size<=limit&&(png||blob.size<=500000||i===5||Math.max(width,height)<=1024))
+        return {blob,ext:blob.type==='image/webp'?'webp':'png',width,height};
+      scale*=.85;
+    }
+    throw Error('Không thể nén hình xuống 2 MB. Hãy cắt bớt ảnh.');
+  }finally{URL.revokeObjectURL(url);}
 }
 function promptImageCount(text,legacy){return [...text.matchAll(mediaPattern)].length+Number(Boolean(legacy));}
 function retainedImage(form){return form.elements.removeLegacy?.checked?'':editingQuestion?.image||'';}
+function pictureOptions(file){
+  return new Promise(resolve=>{
+    const dialog=document.createElement('dialog');
+    dialog.innerHTML=`<form method="dialog">
+      <h2>Chèn hình</h2><p></p>
+      <label>Mô tả cho trình đọc màn hình (tùy chọn)
+        <input name="description" maxlength="140" autofocus>
+      </label>
+      <label><input type="checkbox" name="png"> Giữ nét chữ nhỏ bằng PNG</label>
+      <div class="actions"><button value="insert" class="primary">Chèn hình</button><button value="cancel">Hủy</button></div>
+    </form>`;
+    dialog.querySelector('p').textContent=file.name;
+    const fields=dialog.querySelector('form').elements;
+    fields.png.parentElement.hidden=file.type==='image/svg+xml';
+    dialog.onclose=()=>{
+      resolve(dialog.returnValue==='insert'?{alt:fields.description.value.trim(),lossless:fields.png.checked}:null);
+      dialog.remove();
+    };
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+}
 function mediaDestination(button,name){
   const form=button.form,field=form.elements[name],notice=form.querySelector('#form-feedback');
   const start=field.selectionStart,end=field.selectionEnd,before=field.value,original=editingQuestion;
-  return async (files,{preserveTikzSvg=false}={})=>{
+  return async (files,{preserveTikzSvg,manual=false}={})=>{
     const save=form.querySelector('[type=submit]');
     if(save.disabled)throw new Error('Hãy chờ thao tác lưu hoàn tất.');
     save.disabled=true;
@@ -68,12 +136,13 @@ function mediaDestination(button,name){
       if(name==='q' && promptImageCount(rest,retainedImage(form))+files.length>3)throw new Error('Đề bài chứa tối đa 3 hình.');
       const entries=[];
       for(const file of files){
-        const {blob,ext}=preserveTikzSvg && file.type==='image/svg+xml'
-          ? {blob:file,ext:'svg'} : await prepareImage(file);
-        entries.push({name:crypto.randomUUID()+'.'+ext,blob});
+        const options=manual?await pictureOptions(file):{};
+        if(!options)return;
+        const item=await prepareImage(file,{preserveTikzSvg,lossless:options.lossless});
+        entries.push({...item,alt:options.alt,name:crypto.randomUUID()+'.'+item.ext});
       }
       if(!form.isConnected||field.value!==before||original!==editingQuestion)throw new Error('Nội dung đã thay đổi. Đặt lại con trỏ rồi chèn hình.');
-      const marker=entries.map(x=>'[[hinh:'+x.name+']]').join('');
+      const marker=entries.map(imageMarker).join('');
       if(field.maxLength>=0 && rest.length+marker.length>field.maxLength)throw new Error('Nội dung vượt độ dài của trường.');
       for(const {name,blob} of entries)pendingMedia.set(name,{blob,url:URL.createObjectURL(blob),stored:false});
       field.setRangeText(marker,start,end,'end');field.focus();
@@ -87,7 +156,7 @@ function choosePictures(button){
   input.type='file';input.multiple=true;input.accept='image/jpeg,image/png,image/svg+xml,image/webp,.svg,.webp';
   input.onchange=async()=>{
     if(!input.files.length)return;
-    try{await insert(input.files);}catch(e){button.form.querySelector('#form-feedback').textContent=e.message;}
+    try{await insert(input.files,{manual:true});}catch(e){button.form.querySelector('#form-feedback').textContent=e.message;}
   };
   input.click();
 }
@@ -96,7 +165,7 @@ async function storeMedia(record){
   const uploads=[...names].map(name=>[name,pendingMedia.get(name)]);
   for(const [name,entry] of uploads){
     if(!entry||entry.stored)continue;
-    const {error}=await db.storage.from(mediaBucket).upload(name,entry.blob,{contentType:entry.blob.type,upsert:false});
+    const {error}=await db.storage.from(mediaBucket).upload(name,entry.blob,{contentType:entry.blob.type,upsert:false,cacheControl:'31536000'});
     if(error&&error.statusCode!=='409'&&error.statusCode!==409)throw new Error('Chưa tải được hình lên Supabase. Kiểm tra kết nối, dung lượng và migration question-media.sql.');
     entry.stored=true;
   }

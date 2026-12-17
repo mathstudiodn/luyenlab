@@ -286,7 +286,7 @@ function home(){
       <h1>${studentSession?'Chào '+esc(studentSession.name)+'!':'Hôm nay bạn<br>luyện gì?'}</h1>
       <p>${studentSession?'Chọn bài luyện, thi thử hoặc xem lại kết quả của bạn.':'Chọn một lộ trình để luyện ngay. Đăng nhập để thi thử và theo dõi tiến bộ.'}</p>
       ${canResume(run) ? btn('Tiếp tục bài đang làm','resume','primary') : ''}
-      ${studentSession?studentTabs('student'):''}
+      ${studentSession?studentTabs('student'):btn('Tìm hiểu về TMath','intro')}
     </div>
     <svg class="solids" viewBox="0 0 460 270" aria-hidden="true" fill="none">
       <defs>
@@ -549,7 +549,7 @@ function vnScore(r){
     return total+(group.length?weight*group.reduce((sum,{q,i})=>sum+resultPoints(r,i),0)/group.length:0);
   },0);
 }
-function results(index){page='results';const r=index===-1?lastResult:studentSession?history[index]:null;if(!r){go('student');return;}reviewResult=r;track=r.track;const score=r.questions.reduce((s,q,i)=>s+resultPoints(r,i),0);const groups=new Map();r.questions.forEach((q,i)=>{if(q.type==='essay')return;for(const k of [q.topic,...(sat()&&r.mode!=='quick'?['Module '+(i<22?1:2)]:[])]){const v=groups.get(k)||[0,0];v[0]+=resultPoints(r,i)===1;v[1]+=Number(answered(q,r.answers[i]));groups.set(k,v);}});
+function results(index){page='results';const r=index===-1?lastResult:studentSession?history[index]:null;if(!r){go('student');return;}reviewResult=r;track=r.track;v8English=track==='vn'&&(r.language==='en'||r.questions.some(q=>q.language==='en'));const score=r.questions.reduce((s,q,i)=>s+resultPoints(r,i),0);const groups=new Map();r.questions.forEach((q,i)=>{if(q.type==='essay')return;for(const k of [q.topic,...(sat()&&r.mode!=='quick'?['Module '+(i<22?1:2)]:[])]){const v=groups.get(k)||[0,0];v[0]+=resultPoints(r,i)===1;v[1]+=Number(answered(q,r.answers[i]));groups.set(k,v);}});
 draw((studentSession?studentTabs('records'):btn('Trang chủ / Home','home'))+(index===-1?'<p id="result-save-status" role="status">'+(r.saved?'Đã lưu vào Bài đã làm.':r.studentId?(r.saveFailed?'Chưa lưu được kết quả. '+btn('Thử lưu lại','retry-result'):''):say('Bài luyện khách không lưu vào lịch sử.','Guest practice is not saved.'))+'</p>':'')+'<div class="split"><section class="panel result-summary"><h2>'+say('Kết quả','Score Breakdown')+'</h2><div class="score">'+(sat()||r.mode==='quick'?Number(score.toFixed(2))+' / '+r.questions.length:vnScore(r).toFixed(2)+(r.vnFormat===94?' / 7 · tự luận chờ chấm':' / 10'))+'</div><p class="muted">'+esc(verificationText(r))+'</p><p>'+say('Tỷ lệ câu đạt trọn điểm','Overall accuracy')+' · '+Math.round(r.questions.filter((q,i)=>q.type!=='essay'&&resultPoints(r,i)===1).length/r.questions.length*100)+'%</p></section><section class="panel"><table><thead><tr><th>'+say('Nội dung','Group')+'</th><th>'+say('Đúng','Correct')+'</th><th>%</th></tr></thead><tbody>'+[...groups].map(([k,[a,b]])=>'<tr><td>'+esc(k)+'</td><td>'+a+' / '+b+'</td><td>'+(b?Math.round(a/b*100)+'%':'—')+'</td></tr>').join('')+'</tbody></table></section></div>'+questionMap(r,true)+resultPractice(r)+'<section class="panel" style="margin-top:18px"><h2>'+say('Xem lại từng câu','Review Questions')+'</h2><div class="actions">'+[['all',say('Tất cả','All')],['correct',say('Đúng','Correct')],['wrong',say('Sai hoặc đúng một phần','Incorrect or partial')],['blank',say('Bỏ trống','Unanswered')]].map(([k,v])=>btn(v,'filter:'+index+':'+k,tab===k?'selected':'')).join('')+'</div>'+r.questions.map((q,i)=>{const a=r.answers[i],p=resultPoints(r,i),status=q.type==='essay'?'pending':!answered(q,a)?'blank':p===1?'correct':'wrong';if(tab!=='all'&&tab!==status)return '';const format=v=>Array.isArray(v)?v.map((x,j)=>'abcd'[j]+') '+(x===true?say('Đúng','True'):x===false?say('Sai','False'):'–')).join(' · '):richText(v??'–');return '<details class="'+status+'"><summary>'+say('Câu ','Question ')+(i+1)+' · '+esc(q.topic)+'</summary><p>'+richText(q.q)+'</p>'+(q.figure?'<div class="figure">'+q.figure+'</div>':'')+(q.image?'<img class="figure" src="'+esc(q.image)+'" alt="Question diagram">':'')+'<p>'+say('Đã chọn','Your answer')+' · '+format(a)+'<br>'+say('Đáp án','Correct answer')+' · '+format(q.answer)+'</p><p>'+richText(q.why)+'</p>'+(studentSession&&q.id?btn(say('Báo lỗi','Report question'),'report:'+i):'')+'</details>';}).join('')+'</section>');}
 let editingQuestion=null;
 let deletingQuestions=false;
@@ -949,6 +949,19 @@ if(key==='quick-skill'){await startSkill(arg,5,document.querySelector('#review-n
 if(run?.mode==='quick'&&page==='exam'){
   if(key==='quick-check'){checkQuick();return;}
   if(key==='quick-next'&&run.checked[run.index]){if(run.questions.every((_,i)=>run.checked[i]))submit();else{const next=run.questions.findIndex((_,i)=>i>run.index&&!run.checked[i]);run.index=next>=0?next:run.questions.findIndex((_,i)=>!run.checked[i]);persist();exam();}return;}
+}
+if(key==='intro'){
+  page='intro';
+  draw(btn('Trang chủ','home')+`<section class="panel">
+    <span class="eyebrow">TMath · Luyện Toán miễn phí</span>
+    <h1>Chọn kỹ năng bạn muốn cải thiện</h1>
+    <p>Chọn một chương hoặc kỹ năng để luyện nhanh. Sau khi nộp bài, xem lời giải từng câu và chọn “Luyện điểm yếu” để luyện thêm kỹ năng có điểm thấp nhất.</p>
+    <h2>Thử ngay không cần tài khoản</h2>
+    <div class="actions">${btn('THPT · Tiếng Việt','vn','primary')}${btn('VietMath · English','vietmath')}${btn('SAT Math','sat')}</div>
+    <p class="muted">Bài làm của khách không lưu vào lịch sử. Đăng nhập bằng tài khoản học sinh để thi thử và theo dõi tiến bộ.</p>
+    ${btn('Đăng nhập học sinh','student')}
+  </section>`);
+  return;
 }
 if(key==='home'){page='home';track='vn';v8English=false;home();return;}if(key==='vn'||key==='sat'||key==='vietmath'){page='setup';v8English=key==='vietmath';track=v8English?'vn':key;const route=track;draw('<p role="status">'+(sat()?'Loading practice…':'Đang tải bài luyện…')+'</p>'+btn('Trang chủ','home'));try{await Promise.all([loadCatalog(),loadBank({summary:true,route})]);if(v8English)await v8LoadTranslations(true);}catch(error){if(page==='setup'&&track===route)draw('<p>'+esc(error.message)+'</p>'+btn('Thử lại',key)+btn('Trang chủ','home'));return;}if(page==='setup'&&track===route)setup();return;}if(key==='catalog-delete'){await deleteCatalog(arg);return;}if(['student','studentwork','practice'].includes(key)){if(isAdmin){alert('Vui lòng đăng xuất Admin trước khi đăng nhập học sinh.');return;}await openStudent(Number(arg)||0);return;}
 if(key==='student-logout'){

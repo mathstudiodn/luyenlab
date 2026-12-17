@@ -58,23 +58,36 @@ function checkQuick(){
   }
   run.checked[run.index]=true;persist();exam();
 }
-function skillGroups(records){
+function skillGroups(records,includeBlanks=false){
   const map=new Map(),leaves=new Map(catalogLeaves().map(l=>[l.id,l]));
   for(const r of records)r.questions.forEach((q,i)=>{
     if(q.type==='essay')return;
     const id=q.catalog_id||r.track+' / '+q.topic;
-    const g=map.get(id)||{id,label:leaves.get(id)?.name||q.topic,correct:0,total:0};
-    if(!answered(q,r.answers[i]))return;g.total++;if(resultPoints(r,i)===1)g.correct++;map.set(id,g);
+    const leaf=leaves.get(id);
+    const label=leaf&&q.track==='vn'&&q.language==='en'?vmLeaf(leaf).name:leaf?.name||q.topic;
+    const g=map.get(id)||{id,label,correct:0,total:0,earned:0};
+    const done=answered(q,r.answers[i]);
+    if(!done&&!includeBlanks)return;
+    const score=done?resultPoints(r,i):0;
+    g.total++;
+    g.earned+=score;
+    if(score===1)g.correct++;
+    map.set(id,g);
   });
-  return [...map.values()].sort((a,b)=>a.correct/a.total-b.correct/b.total||b.total-a.total);
+  const metric=includeBlanks?"earned":"correct";
+  return [...map.values()].sort((a,b)=>a[metric]/a.total-b[metric]/b.total||b.total-a.total);
 }
 function progressTable(records){
   return '<table><thead><tr><th>'+say('Bài / skill','Skill')+'</th><th>'+say('Câu đạt trọn điểm','Fully correct')+'</th></tr></thead><tbody>'+skillGroups(records).map(g=>'<tr><td>'+esc(g.label)+'</td><td>'+g.correct+' / '+g.total+'</td></tr>').join('')+'</tbody></table>';
 }
 function resultPractice(r){
   const missed=r.questions.filter((q,i)=>q.type!=='essay'&&resultPoints(r,i)<1);
-  const weak=skillGroups([r]).find(g=>g.correct<g.total&&catalogLeaves().some(l=>l.id===g.id));
-  return '<section class="panel"><h2>'+say('Luyện tiếp','Practice next')+'</h2>'+progressTable([r])+'<div class="actions">'+(missed.length?btn(say('Làm lại câu chưa trọn điểm','Retry missed questions')+' ('+missed.length+')','quick-retry'):'')+(weak?btn(say('Luyện thêm','Practice')+' · '+esc(weak.label),'quick-skill:'+esc(weak.id)):'')+'</div><p id="review-notice" role="status"></p></section>';
+  const skills=skillGroups([r],true);
+  const table='<table><thead><tr><th>'+say('Kỹ năng','Skill')+'</th><th>'+say('Trọn điểm','Fully correct')+'</th><th>'+say('Điểm đạt','Credit')+'</th></tr></thead><tbody>'+
+    skills.map(g=>'<tr><td>'+esc(g.label)+'</td><td>'+g.correct+' / '+g.total+'</td><td>'+Math.round(100*g.earned/g.total)+'%</td></tr>').join('')+
+    '</tbody></table><p class="muted">'+say('Tính cả điểm từng phần. Câu bỏ trống tính 0 điểm.','Includes partial credit. Skipped questions count as zero.')+'</p>';
+  const weak=skills.find(g=>g.correct<g.total&&catalogLeaves().some(l=>l.id===g.id));
+  return '<section class="panel"><h2>'+say('Luyện tiếp','Practice next')+'</h2>'+table+'<div class="actions">'+(missed.length?btn(say('Làm lại câu chưa trọn điểm','Retry missed questions')+' ('+missed.length+')','quick-retry'):'')+(weak?btn(say('Luyện điểm yếu','Practice weakest skill')+' · '+esc(weak.label),'quick-skill:'+esc(weak.id)):'')+'</div><p id="review-notice" role="status"></p></section>';
 }
 async function startSkill(id,count,status,chapter=null){
   const context=page,route=track,english=v8English;
