@@ -17,6 +17,9 @@ Phục vụ thư mục `dist` ở gốc website. Trên Cloudflare Pages dùng l�
 
 ## Nâng cấp
 
+- [Triển khai vòng học TMath](docs/rollout.md) gồm thứ tự chạy SQL, quyền, chính sách lưu và điểm SAT.
+- [Luồng dữ liệu](docs/schema.md) và [cấu hình mục tiêu tuần](docs/weekly.md).
+
 - [Hướng dẫn VietMath, nhập danh sách và xuất PIN](docs/upgrades/NANG-CAP-V84.md) mô tả bước cập nhật Supabase cho các tính năng quản lý lớp.
 - Để quản trị viên có thể mở khóa đăng nhập, chạy [unlock-student.sql](supabase/unlock-student.sql) sau khi đã cài hệ thống học sinh. Giới hạn hiện hành là 5 lần trong cửa sổ 15 phút tính từ lần đầu. Các học sinh trùng tên sau chuẩn hóa dùng chung bộ đếm. Mở khóa giữ nguyên PIN và phiên đăng nhập.
 - [Mẫu nhập liệu](public/templates/) dùng cho ứng dụng. [Tài liệu và mẫu theo phiên bản](docs/templates/) dùng để đối chiếu.

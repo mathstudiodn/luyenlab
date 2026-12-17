@@ -1,4 +1,5 @@
 :root {
+  --font-ui:Arial,"Segoe UI","Noto Sans",system-ui,sans-serif;--font-question:"Times New Roman","Noto Serif",Georgia,"Liberation Serif",serif;
   color-scheme:light; --paper:#fff; --radius:14px; --sky:#eff6ff; --control-size:44px;
   --ink:#132944; --muted:#485e7a; --line:#d6e0ed; --blue:#193d70;
   --blue-deep:#102849; --blue-soft:#e5effd; --canvas:#f5f8fc; --exam-bg:var(--canvas);

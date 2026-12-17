@@ -1,0 +1,38 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const engine=vm.createContext({});
+vm.runInContext(fs.readFileSync('public/skill-engine.js','utf8'),engine);
+const {skillBand,skillState,skillsByLeaf,skillOverview,skillTimes,estimateSkillScore,chooseSkillSet,passedSkillCheck,lastSkillCheck}=engine;
+for(const [n,c,label] of [[0,0,'insufficient'],[7,7,'insufficient'],[8,4,'weak'],[10,6,'review'],[10,8,'solid']]){
+  const g=skillState(Array.from({length:n},(_,i)=>({correct:i<c})));
+  assert.equal(g.state,label);
+  assert.equal(g.n,n);
+  assert.equal(g.correct,c);
+  assert.ok(g.ci[0]>=0&&g.ci[1]<=1);
+}
+for(const [p,state] of [[.59,'weak'],[.60,'review'],[.79,'review'],[.80,'solid']])assert.equal(skillBand(p,40),state);
+assert.ok(Math.abs(skillState(Array(8).fill(true)).ci[0]-.67558)<.001);
+const rows=Array.from({length:41},(_,i)=>({skill_id:'x',answered_at:new Date(i*1000).toISOString(),correct:i>0,mode:'free',active_ms:i*100}));
+assert.equal(skillState(rows).correct,40);
+assert.equal(skillsByLeaf([...rows,{}]).get(null).n,1);
+const summary=skillOverview([...rows,{skill_id:'y',correct:false}],[{id:'x',topic:'A'},{id:'y',topic:'A'}]);
+assert.equal(summary.groups.get('A').correct,40);assert.equal(summary.n,41);assert.equal(summary.solid,1);
+const times=skillTimes([...rows,{idle_capped:true,active_ms:10000,mode:'free'},{active_ms:8888,mode:'timed'}]);
+assert.equal(times.median,2050);assert.equal(times.q25,1075);assert.equal(times.q75,3025);
+assert.equal(times.trimmed,2050);assert.equal(times.quadrants.slowCorrect,20);
+assert.equal(skillTimes(rows,'timed').median,null);
+const scores=estimateSkillScore([[1,8,8],[1,10,10],[2,7,2],[2,9,3],[3,10,5]].map(([id,answered,score],i)=>({id,answered,score,total:10,date:i})));
+assert.equal(scores.n,2);assert.equal(scores.score,11/1.75);
+const pool=Array.from({length:12},(_,i)=>({id:i+1,difficulty:i%3}));
+const tried=[1,2,2,3,4,5].map((question_id,i)=>({question_id,correct:i===0,answered_at:new Date(i*1000).toISOString()}));
+const practice=chooseSkillSet(pool.concat(pool),tried,false,()=>.5);
+assert.equal(practice.questions.length,10);assert.equal(new Set(practice.questions).size,10);
+assert.deepEqual(Array.from(practice.questions.slice(-3),q=>q.id),[2,3,4]);
+const fallback=chooseSkillSet(pool,tried,true);
+assert.equal(fallback.eligible,false);assert.equal(fallback.fresh,7);assert.notEqual(fallback.questions[7].id,2);
+const test=chooseSkillSet(pool,[],true);
+assert.equal(test.eligible,true);
+for(const d of [0,1,2])assert.ok(test.questions.filter(q=>q.difficulty===d).length>=2);
+assert.equal(passedSkillCheck(test,6,8),true);assert.equal(passedSkillCheck(test,5,8),false);
+assert.equal(passedSkillCheck(fallback,8,8),false);
+assert.equal(lastSkillCheck(test.questions.map((q,i)=>({question_id:q.id,skill_check:true,correct:i<6,attempt_id:'a'}))).passed,true);
+console.log('PASS mastery thresholds, windows, Wilson intervals, rollup, timing, exam weighting, practice priority and fresh check');

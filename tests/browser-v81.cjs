@@ -27,6 +27,34 @@ await offline.locator('#offline-message').waitFor();
 assert.equal(await offline.locator('.routes button').count(),3);
 await offlineContext.close();
 console.log('PASS offline shell, dark mode, idle math hint, lazy SAT sheet');
+const journalContext=await browser.newContext({serviceWorkers:'block'});
+const journalPage=await journalContext.newPage();
+let journalPayloadSent=null;
+await journalPage.route(/^https:/,route=>{
+  if(route.request().url().endsWith('/studio_record_answers')&&route.request().method()==='POST')journalPayloadSent=route.request().postDataJSON();
+  return route.fulfill({status:200,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','content-type':'application/json'},body:'true'});
+});
+await journalPage.goto(url);
+await journalContext.setOffline(true);
+const journalTest=await journalPage.evaluate(()=>{
+  studentSession={id:crypto.randomUUID(),token:'test'};
+  const q={id:crypto.randomUUID(),type:'mc'};
+  const r={studentId:studentSession.id,attemptId:crypto.randomUUID(),questions:[q],answers:{},index:0,mode:'quick'};
+  journalTrack(r);
+  journalTick(performance.now()+310000);
+  r.answers[0]='A';journalTrack(r);
+  r.answers[0]='B';journalTrack(r);
+  journalSubmitted(r);
+  return Object.keys(localStorage).filter(k=>k.startsWith('tmath-journal-')).length;
+});
+assert.equal(journalTest,1);
+await journalContext.setOffline(false);
+await journalPage.evaluate(async()=>{await journalFlush();});
+assert.equal(journalPayloadSent.p_answers[0].changes,1);
+assert.equal(journalPayloadSent.p_answers[0].idle_capped,true);
+assert.equal(journalPayloadSent.p_answers[0].sections[0].limit_sec,null);
+await journalContext.close();
+console.log('PASS offline journal, idle cap and measurement retry');
 const q=(i,long=false)=>({id:'00000000-0000-4000-8000-00000000000'+i,version:1,type:i===1?'tf':i===2?'short':'mc',track:'vn',grade:12,topic:'Ứng dụng đạo hàm',q:long?('Một câu hỏi rất dài để kiểm tra cuộn. '.repeat(180)):'Tính \\(2+2\\).',answer:i===1?[true,false,true,false]:'4',choices:i===1?[]:['2','3','4','5'],statements:i===1?['Mệnh đề 1','Mệnh đề 2','Mệnh đề 3','Mệnh đề 4']:[],why:'Lời giải'});
 for(const [width,height] of [[360,640],[390,844],[844,390],[768,1024],[1366,768],[1920,1080],[2560,1440]]){
  const context=await browser.newContext({viewport:{width,height}});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('https://*.supabase.co/**',async route=>{const u=route.request().url();const body=u.includes('/rpc/studio_exam_session')?JSON.stringify('00000000-0000-4000-8000-000000000099'):JSON.stringify([]);await route.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'application/json','access-control-allow-headers':'*'},body});});
@@ -38,6 +66,12 @@ for(const [width,height] of [[360,640],[390,844],[844,390],[768,1024],[1366,768]
  assert.equal(await page.locator('#math-engine').count(),0);
  await page.getByRole('button',{name:'Tiếp tục bài đang làm'}).click();await page.locator('.exam-scroll').waitFor({timeout:10000});await page.locator('.exam-bottom').waitFor();await page.locator('.exam-scroll mjx-container').first().waitFor({timeout:8000});
  assert.equal(await page.locator('.question-position').getAttribute('value'),'1');
+ if(width===1366){
+   await page.keyboard.press('Alt+PageDown');
+   await page.waitForFunction(()=>run.index===1);
+   await page.keyboard.press('Alt+PageUp');
+   await page.waitForFunction(()=>run.index===0);
+ }
  if(width===844||width===1366)assert.ok((await page.locator('.exam-scroll').boundingBox()).height>height/2);
  if(width===844||width===1366)console.log('Exam height',width,height,(await page.locator('.exam-scroll').boundingBox()).height);
  const before=await page.locator('.exam-bottom').boundingBox();
@@ -166,6 +200,15 @@ const images=await adminPage.evaluate(async()=>{
 assert.deepEqual(images,['webp',1600,900,'svg','png',300,2,true,1600]);
 const picker=adminPage.locator('#ws-page');
 assert.ok(await picker.isVisible());
+assert.equal(await picker.locator('optgroup[label="Question Studio"] option').count(),8);
+assert.equal(await adminPage.evaluate(()=>{showAdminView('duplicates');return adminView;}),'overview');
+await adminPage.route('**/rpc/studio_question_quality*',route=>route.fulfill({status:200,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'authorization,apikey,x-client-info,content-type,content-profile,accept-profile','content-type':'application/json'},body:JSON.stringify([{
+ question_id:'00000000-0000-0000-0000-000000000001',version:1,difficulty:'Easy',shown:31,total:30,fully_correct:10,
+ rate:1/3,free_sec:45,timed_sec:20,expected_sec:30,discrimination:-.4,suspect_option:2,flags:['key','negative']
+}])}));
+await picker.selectOption('v8quality');
+await adminPage.locator('[data-v8-quality]').click();
+await adminPage.locator('#v8-quality td').filter({hasText:'nhóm cao chọn C'}).waitFor({timeout:5000});
 await picker.selectOption('bank');
 assert.ok(await adminPage.locator('[data-view="bank"]').isVisible());
 await adminPage.setViewportSize({width:1440,height:900});
@@ -193,6 +236,25 @@ await tex.locator('button').click();
 await adminPage.locator('#tex-save').waitFor();
 assert.equal(await adminPage.evaluate(()=>pendingImport[0]?.vietmath),true);
 await adminPage.evaluate(()=>showAdminView('examstudio'));
+const assignmentKind=adminPage.locator('#ws-exam [name=kind]');
+for(const kind of ['vn_timed','sat_timed','practice']){
+  await assignmentKind.selectOption(kind);
+  if(kind==="sat_timed")for(const field of ["adaptive","experimental"])assert.equal(await adminPage.locator("#ws-exam [name="+field+"]").isChecked(),true);
+  assert.equal(await adminPage.locator('#ws-exam [name=track]').isDisabled(),kind!=='practice');
+  if(kind!=='practice')assert.equal(await adminPage.locator('#ws-exam [data-format="'+kind+'"]').isVisible(),true);
+}
+const draftSettings=await adminPage.evaluate(()=>{
+  const satPool=satBlueprint.domains.flatMap(topic=>Array.from({length:24},(_,i)=>({
+    id:topic+i,track:'sat',topic,type:i%4?'mc':'short',difficulty:satBlueprint.levels[i%3]
+  })));
+  const vnPool=Object.entries(vnFormats[94]).flatMap(([type,n])=>Array.from({length:n},(_,i)=>({
+    id:type+i,track:'vn',type,grade:12,topic:'topic'
+  })));
+  const sat=timedPlan(satPool,{kind:'sat_timed',adaptive:true,experimental:true});
+  const vn=timedPlan(vnPool,{kind:'vn_timed',formatKey:'94',grade:12});
+  return [sat.sections.length,sat.hard.length,sat.sections[0].limit_sec,vn.sections[0].questions.length,vn.sections[0].limit_sec];
+});
+assert.deepEqual(draftSettings,[2,22,2100,22,5400]);
 await adminPage.locator('#ws-exam [name=track]').selectOption('vietmath');
 await adminPage.locator('#ws-exam [name=grade]').selectOption('10');
 assert.match(await adminPage.locator('#ws-exam [name=leaf]').innerText(),/Lesson 1. Propositions/);
@@ -201,7 +263,7 @@ assert.equal(await adminPage.locator('#ws-exam [name=examLanguage]').inputValue(
 await adminPage.evaluate(()=>{
   showAdminView('students');
   studentRpc=async(name,args)=>{
-    if(name==='studio_list_students')return [{id:'a1',name:'Nguyễn An'},{id:'b2',name:'Bình'}];
+    if(name==='studio_list_students'||name==='studio_teacher_names')return [{id:'a1',name:'Nguyễn An'},{id:'b2',name:'Bình'}];
     if(name==='studio_import_roster')return args.p_rows.map(r=>({...r,id:'new',pin:'0012'}));
     throw Error(name);
   };
@@ -229,6 +291,27 @@ for(const [tab,host] of [['students','#student-list'],['analytics','#ws-analytic
   await list.locator('select[name=room]').selectOption('none');
   assert.equal(await list.locator('input:checked').count(),0);
 }
+await adminPage.evaluate(()=>{
+  const existing=studentRpc;
+  studentRpc=async(name,args)=>{
+    if(name==='studio_teacher_class')return {total:2,rooms:[],rows:[2009,2010].map((birth_year,i)=>({id:'t'+i,name:'Thiện',birth_year,classes:'10A',pos:i+1,started:0,submitted:0,week_ms:0,active:false})),errors:[],slow:[],idle:2};
+    if(name==='studio_teacher_profile')return {answers:[],attempts:[],sections:[]};
+    return existing(name,args);
+  };
+  showAdminView('analytics');
+});
+for(const [width,height] of [[360,640],[390,844],[844,390],[768,1024],[1366,768],[1920,1080]]){
+  await adminPage.setViewportSize({width,height});
+  await adminPage.locator('[data-profile="t0"]').click();
+  const panel=adminPage.locator('#ws-analytics .tp-profile');
+  await panel.getByRole('heading',{name:'Thiện (2009)'}).waitFor();
+  await panel.locator('[data-step="1"]').click();
+  await panel.getByRole('heading',{name:'Thiện (2010)'}).waitFor();
+  await panel.locator('[data-profile-tab=skills]').click();
+  assert.ok(await panel.evaluate(el=>el.getBoundingClientRect().right<=innerWidth+1));
+  await panel.locator('[data-back]').click();
+}
+console.log('PASS teacher profile at six viewport sizes');
 const preview=await adminPage.evaluate(id=>{
   const leaf=catalogLeaves().find(l=>l.id===id);
   const q={...leaf,catalog_id:id,version:1,vietmath:true,id:'english',type:'mc',q:'Original'};
@@ -244,4 +327,7 @@ console.log('PASS VietMath standalone import, scope isolation, roster filters an
 await adminPage.goto(url+'/gioi-thieu');
 await adminPage.getByText('Thử ngay không cần tài khoản').waitFor();
 await adminContext.close();
+await require('./skill-browser.js')(browser,url);
+await require('./weekly-browser.js')(browser,url);
+await require('./experience-browser.js')(browser,url);
 await browser.close();server.close();})().catch(e=>{console.error(e);server.close();process.exit(1)});
