@@ -230,6 +230,25 @@ await tex.locator('button').click();
 await adminPage.locator('#tex-save').waitFor();
 assert.equal(await adminPage.evaluate(()=>pendingImport[0]?.vietmath),true);
 await adminPage.evaluate(()=>showAdminView('examstudio'));
+const assignmentKind=adminPage.locator('#ws-exam [name=kind]');
+for(const kind of ['vn_timed','sat_timed','practice']){
+  await assignmentKind.selectOption(kind);
+  if(kind==="sat_timed")for(const field of ["adaptive","experimental"])assert.equal(await adminPage.locator("#ws-exam [name="+field+"]").isChecked(),true);
+  assert.equal(await adminPage.locator('#ws-exam [name=track]').isDisabled(),kind!=='practice');
+  if(kind!=='practice')assert.equal(await adminPage.locator('#ws-exam [data-format="'+kind+'"]').isVisible(),true);
+}
+const draftSettings=await adminPage.evaluate(()=>{
+  const satPool=satBlueprint.domains.flatMap(topic=>Array.from({length:24},(_,i)=>({
+    id:topic+i,track:'sat',topic,type:i%4?'mc':'short',difficulty:satBlueprint.levels[i%3]
+  })));
+  const vnPool=Object.entries(vnFormats[94]).flatMap(([type,n])=>Array.from({length:n},(_,i)=>({
+    id:type+i,track:'vn',type,grade:12,topic:'topic'
+  })));
+  const sat=timedPlan(satPool,{kind:'sat_timed',adaptive:true,experimental:true});
+  const vn=timedPlan(vnPool,{kind:'vn_timed',formatKey:'94',grade:12});
+  return [sat.sections.length,sat.hard.length,sat.sections[0].limit_sec,vn.sections[0].questions.length,vn.sections[0].limit_sec];
+});
+assert.deepEqual(draftSettings,[2,22,2100,22,5400]);
 await adminPage.locator('#ws-exam [name=track]').selectOption('vietmath');
 await adminPage.locator('#ws-exam [name=grade]').selectOption('10');
 assert.match(await adminPage.locator('#ws-exam [name=leaf]').innerText(),/Lesson 1. Propositions/);

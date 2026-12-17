@@ -6,6 +6,7 @@
 - Bỏ hai mục quản trị VietMath và Câu tương tự, giữ nhập liệu VietMath và kiểm tra trùng khi nhập.
 - Nhật ký câu trả lời, giờ học, nhập lịch sử, ôn cách quãng và RPC quyền riêng tư. Sau v84 chạy supabase/journal.sql.
 - Thêm thống kê độ khó, độ phân biệt và rà soát câu hỏi từ 30 lượt làm, chạy supabase/question-quality.sql sau journal.sql.
+- Ma trận SAT Math, câu thử nghiệm và bài giao THPT/SAT tính giờ máy chủ. Chạy supabase/timed-assignments.sql.
 - Tải trước MathJax khi rảnh trên mạng phù hợp, thông báo khi tải chậm và cho phép thử lại. Tải ảnh tham khảo SAT khi mở bảng công thức.
 - Thu gọn gói MathJax và TikZJax. Thêm metadata Open Graph, biểu tượng, manifest và giao diện ngoại tuyến.
 - Chế độ tối theo thiết bị, vùng chạm lớn hơn, in đề dự kiến không kèm lời giải hoặc đáp án.
