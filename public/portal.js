@@ -1,4 +1,4 @@
-const portalRoutes={home:'/',intro:'/gioi-thieu',privacy:'/quyen-rieng-tu',skills:'/hoc-sinh/ky-nang',vn:'/thpt',vietmath:'/vietmath',sat:'/sat',student:'/hoc-sinh',records:'/hoc-sinh/ket-qua',admin:'/admin',questions:'/questions',exams:'/exams',teacher:'/teacher',analytics:'/analytics',practice:'/practice',studentwork:'/student'};
+const portalRoutes={home:'/',intro:'/gioi-thieu',privacy:'/quyen-rieng-tu',skills:'/hoc-sinh/ky-nang',weekly:'/hoc-sinh/tuan','weekly-errors':'/hoc-sinh/on-tap',vn:'/thpt',vietmath:'/vietmath',sat:'/sat',student:'/hoc-sinh',records:'/hoc-sinh/ket-qua',admin:'/admin',questions:'/questions',exams:'/exams',teacher:'/teacher',analytics:'/analytics',practice:'/practice',studentwork:'/student'};
 function navigatePath(action){
   const path=portalRoutes[action];
   if(path&&location.pathname!==path)window.history.pushState(null,'',path);
@@ -8,7 +8,7 @@ function enterPath(){
   return go(Object.keys(portalRoutes).find(k=>portalRoutes[k]===path)||'home');
 }
 function studentTabs(active){
-  return '<nav class="student-tabs" aria-label="Học sinh">'+[['student','Luyện tập'],['records',say('Kết quả','Results')],['skills',say('Phân tích kỹ năng','Skill analysis')]].map(([k,title])=>'<button data-go="'+k+'" '+(active===k?'aria-current="page"':'')+'>'+title+'</button>') .join('')+btn('Đăng xuất','student-logout')+'</nav>';
+  return '<nav class="student-tabs" aria-label="Học sinh">'+[['student','Luyện tập'],['records',say('Kết quả','Results')],['skills',say('Phân tích kỹ năng','Skill analysis')],['weekly',say('Kế hoạch tuần','Weekly plan')],['weekly-errors',say('Sổ lỗi sai','Review mistakes')]].map(([k,title])=>'<button data-go="'+k+'" '+(active===k?'aria-current="page"':'')+'>'+title+'</button>') .join('')+btn('Đăng xuất','student-logout')+'</nav>';
 }
 function canResume(r){
   if(!r)return false;

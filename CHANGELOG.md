@@ -9,6 +9,7 @@
 - Ma trận SAT Math, câu thử nghiệm và bài giao THPT/SAT tính giờ máy chủ. Chạy supabase/timed-assignments.sql.
 - Phân tích Wilson 40 câu, radar và thời gian theo kỹ năng, luyện 10 câu và kiểm tra 8 câu chưa gặp.
 - Quyền riêng tư, xuất JSON, yêu cầu xóa, kiểm soát nhật ký lỗi, ảnh giao diện và ngân sách LCP.
+- Trang chủ, kế hoạch tuần, sổ lỗi và ôn cách quãng. Chạy supabase/weekly.sql.
 - Tải trước MathJax khi rảnh trên mạng phù hợp, thông báo khi tải chậm và cho phép thử lại. Tải ảnh tham khảo SAT khi mở bảng công thức.
 - Thu gọn gói MathJax và TikZJax. Thêm metadata Open Graph, biểu tượng, manifest và giao diện ngoại tuyến.
 - Chế độ tối theo thiết bị, vùng chạm lớn hơn, in đề dự kiến không kèm lời giải hoặc đáp án.
