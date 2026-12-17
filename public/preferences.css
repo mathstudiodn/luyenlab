@@ -80,3 +80,46 @@
 @media screen {
   #print-paper {position:absolute;left:-10000px;top:0;width:180mm}
 }
+
+/* Keep the visible controls small without shrinking touch targets. */
+@media screen {
+  body :is(.panel,.ws-content,.ws-sidebar,.student-tabs,.actions,.account-nav,footer,dialog) button:not(.option,.number,.choice-eliminator,.brand){
+    min-height:36px;padding:7px 12px;font-size:.9rem;line-height:1.35;border-radius:9px;
+    max-width:100%;white-space:normal;overflow-wrap:anywhere
+  }
+  body :is(.actions,.student-tabs){gap:8px;flex-wrap:wrap}
+  body .ws-content :is(select,input:not([type=checkbox],[type=radio])){min-height:38px;padding:7px 9px;min-width:0}
+  body .ws-content :is(input[type=checkbox],input[type=radio]),body input[type=checkbox]{
+    appearance:auto;width:17px!important;min-width:17px!important;max-width:17px;height:17px!important;min-height:17px!important;
+    flex:0 0 17px;padding:0;margin:0 5px 0 0;vertical-align:middle;accent-color:var(--blue);cursor:pointer
+  }
+  body .ws-content label:has(>input[type=checkbox]){display:flex;align-items:center;gap:5px;min-height:36px;cursor:pointer}
+  body .ws-content [hidden]{display:none!important}
+  .tp-grid.tp-selected{grid-template-columns:minmax(0,1fr)}
+  .tp-selected .tp-profile{width:100%;max-height:none;overflow:visible;padding:0}
+  .tp-grid .tp-scroll th button{border:0;background:none;color:inherit;font-size:inherit;padding:3px 6px}
+  .tp-grid .tp-scroll th[scope=row] button{text-align:left;white-space:nowrap}
+  .tp-selected .tp-head{position:static}
+}
+#ws-assign,.paper-row{display:grid;gap:16px;min-width:0}
+#ws-assign .ws-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px;align-items:end}
+#ws-assign .actions{margin:0}
+.recipients{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px}
+.recipient{min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px}
+.recipient legend{padding:0 6px;font-weight:bold}
+.pick-list{margin:8px 0;max-height:185px;overflow:auto}
+.pick-list label{padding:0 8px;border-radius:6px;margin:2px 0;font-weight:400}
+.pick-list label:has(:checked){background:var(--blue-soft)}
+.recipient output{font-size:.85rem;color:var(--muted)}
+.paper-row{grid-template-columns:minmax(0,1fr) auto;align-items:center;border-top:1px solid var(--line);padding:20px 0;overflow-wrap:anywhere}
+.paper-row :is(h3,p){margin:5px 0}
+.paper-row :is(small,p){color:var(--muted)}
+.paper-row details{grid-column:1/-1;min-width:0}
+.paper-row summary{cursor:pointer;font-weight:bold}
+.paper-scroll{overflow:auto;max-width:100%;max-height:340px}
+.paper-scroll :is(td,th){white-space:nowrap;padding:9px 12px}
+#ws-exam-result{scroll-margin-top:18px}
+@media (any-pointer:coarse){
+  body :is(.panel,.ws-content,.ws-sidebar,.student-tabs,.actions,.account-nav,footer,dialog) button:not(.option,.number,.choice-eliminator,.brand),
+  body .ws-content label:has(>input[type=checkbox]){min-height:44px;min-width:44px}
+}

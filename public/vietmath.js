@@ -14,10 +14,10 @@ function vmChapter(chapter){
   return vmIndex.get(chapter.lessons[0]?.id)?.topic||chapter.name;
 }
 function vmOutline(){
-  return '<details class="panel" lang="en"><summary>VietMath · Grades 10–12</summary>'+
-    catalog.grades.map(g=>'<details><summary>Grade '+esc(g.grade)+'</summary>'+
-      g.chapters.map(c=>'<details><summary>'+esc(vmChapter(c))+'</summary><ul>'+
-        c.lessons.map(l=>'<li>'+esc(vmLeaf(l).name)+'</li>').join('')+'</ul></details>').join('')+'</details>').join('')+'</details>';
+  return '<details class="panel"><summary>VietMath · Lớp 10–12</summary>'+
+    catalog.grades.map(g=>'<details><summary>Lớp '+esc(g.grade)+'</summary>'+
+      g.chapters.map(c=>'<details><summary>'+esc(c.name)+'</summary><ul>'+
+        c.lessons.map(l=>'<li>'+esc(l.name)+'</li>').join('')+'</ul></details>').join('')+'</details>').join('')+'</details>';
 }
 function vmSettings(html){
   const replacements=[

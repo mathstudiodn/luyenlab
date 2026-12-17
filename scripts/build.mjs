@@ -26,7 +26,7 @@ execFileSync('tar',['-xzf','scripts/tikzjax-1.6.0.tgz','-C','dist/vendor/tikzjax
 execFileSync('tar',['-xzf','scripts/tikzjax-1.6.0.tgz','-C','dist/vendor/tikzjax','--strip-components=1','package/LICENSE','package/README.md']);
 
 // Maintain classic global scope across the two bundles. Do not mangle shared identifiers.
-const adminFiles=['roster.js','teacher-profile.js','exam-assignment.js','question-quality.js','imports.js','tikz.js','bank-notes.js','import-review.js','recognition.js','vendor/jszip.min.js','ocr.js','classification.js'];
+const adminFiles=['roster.js','teacher-profile.js','exam-assignment.js','exam-library.js','question-quality.js','imports.js','tikz.js','bank-notes.js','import-review.js','recognition.js','vendor/jszip.min.js','ocr.js','classification.js'];
 const coreFiles=['mathjax-config.js','vietmath.js','catalog-seed.js','question-bank.js','short-keys.js','students.js','tables.js','media.js','learning.js','portal.js','presentation.js','sat-tools.js','workspaces.js','analytics-v61.js','v7.js','v73.js','v8.js','exam-formats.js','journal.js','skill-engine.js','skill-dashboard.js','weekly.js','privacy.js','app.js','mobile-exam.js'];
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,16);
 mkdirSync('dist/assets',{recursive:true});
@@ -55,7 +55,7 @@ for(const file of ['run-tex.min.js','tikzjax.js','tikzjax.min.js','fonts.css','f
 for(const [src,dest] of [['node_modules/@supabase/supabase-js/LICENSE','dist/vendor/supabase-2.49.1/LICENSE'],['node_modules/mathjax/LICENSE','dist/vendor/mathjax-3.2.2/LICENSE']])try{cpSync(src,dest);}catch{}
 writeFileSync('dist/config.js','window.STUDIO_CONFIG='+config+';window.TMATH_LOG_ERRORS='+String(process.env.ERROR_LOGGING==='true')+';window.TMATH_ADMIN_ASSET='+JSON.stringify(admin)+';\n');
 const site=new URL(process.env.SITE_URL||'https://tmath.id.vn').origin;
-const description='Luyện Toán THPT, VietMath và SAT Math theo từng chủ đề, thi thử và theo dõi tiến bộ cùng TMath.';
+const description='Trang học Toán của thầy và các em. Luyện THPT, VietMath và SAT, làm bài thầy giao và xem lại tiến bộ.';
 const metadata=[
   '<meta name="description" content="'+description+'">',
   '<meta property="og:type" content="website">',

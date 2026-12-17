@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Việt hóa giao diện lớp Toán, thu gọn nút và tách hồ sơ khỏi danh sách học sinh.
+- Chọn và bỏ chọn từng học sinh hoặc lớp. Đề đã lưu hiển thị kết quả, lịch và cho phép sửa bài giao chưa bắt đầu. Cần chạy `supabase/exam-library.sql`. Lượt giao trước cập nhật không có mốc thời gian giao.
 - Bổ sung lệnh SQL gộp 01–05 cho Supabase, kiểm tra điều kiện cài đặt và kiểm thử hoàn tác.
 - Kiểm toán luồng đáp án, tài liệu schema và kiểm thử giới hạn 110 KiB gzip cho JavaScript học sinh.
 - Bỏ hai mục quản trị VietMath và Câu tương tự, giữ nhập liệu VietMath và kiểm tra trùng khi nhập.

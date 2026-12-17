@@ -145,17 +145,17 @@ await satPage.route('https://www.desmos.com/api/v1.12/calculator.js?apiKey=*',ro
 const satQuestions=Array.from({length:22},(_,i)=>({...q(i%3),type:'short',track:'sat',id:null,answer:'2'}));
 await satPage.addInitScript(r=>{if(window!==window.top)return;sessionStorage.setItem('studio-student-session',JSON.stringify({id:r.studentId,name:'Student SAT test',token:'test'}));localStorage.setItem('studio-run',JSON.stringify(r));},{attemptId:'00000000-0000-4000-8000-000000000089',studentId:'00000000-0000-4000-8000-000000000099',track:'sat',index:0,module:1,end:Date.now()+3600000,questions:satQuestions,second:[satQuestions,satQuestions],answers:{},flags:{},eliminated:{},notes:{},highlights:{}});
 await satPage.goto(url);await satPage.getByRole('button',{name:'Tiếp tục bài đang làm'}).click();
-await satPage.locator('.exam-bottom').waitFor();assert.deepEqual(await satPage.locator('.exam-actions button').allTextContents(),['Next']);
+await satPage.locator('.exam-bottom').waitFor();assert.deepEqual(await satPage.locator('.exam-actions button').allTextContents(),['Câu tiếp']);
 await satPage.locator('[data-sheet]').click();
 await satPage.waitForFunction(()=>document.querySelector('#sat-sheet img').naturalWidth>0);
 await satPage.keyboard.press('Escape');
-assert.equal(desmosRequests,0);await satPage.getByRole('button',{name:'Calculator',exact:true}).click();await satPage.frameLocator('#sat-calculator iframe').locator('[data-mock-calculator="ready"][data-isolation="isolated"]').waitFor();assert.equal(desmosRequests,1);assert.equal(await satPage.evaluate(()=>typeof window.Desmos),"undefined");assert.equal(await satPage.locator('#sat-calculator iframe').getAttribute("sandbox"),"allow-scripts"); const meta=await satPage.request.get(url+"/version.json");assert.equal((await meta.json()).version,"8.3.1");const host=await satPage.request.get(url);assert.ok(!host.headers()["content-security-policy"].includes(" 'unsafe-eval'")); const frame=await satPage.request.get(url+"/calculator/");assert.ok(frame.headers()["content-security-policy"].includes(" 'unsafe-eval'"));
-await satPage.getByRole('button',{name:'Close calculator',exact:true}).click();
+assert.equal(desmosRequests,0);await satPage.getByRole('button',{name:'Máy tính',exact:true}).click();await satPage.frameLocator('#sat-calculator iframe').locator('[data-mock-calculator="ready"][data-isolation="isolated"]').waitFor();assert.equal(desmosRequests,1);assert.equal(await satPage.evaluate(()=>typeof window.Desmos),"undefined");assert.equal(await satPage.locator('#sat-calculator iframe').getAttribute("sandbox"),"allow-scripts"); const meta=await satPage.request.get(url+"/version.json");assert.equal((await meta.json()).version,"8.3.1");const host=await satPage.request.get(url);assert.ok(!host.headers()["content-security-policy"].includes(" 'unsafe-eval'")); const frame=await satPage.request.get(url+"/calculator/");assert.ok(frame.headers()["content-security-policy"].includes(" 'unsafe-eval'"));
+await satPage.getByRole('button',{name:'Đóng máy tính',exact:true}).click();
 await satPage.locator('#short').fill('1/2');assert.equal(await satPage.locator('#short').inputValue(),'1/2');
 await satPage.locator('.exam-navigator summary').click();assert.equal(await satPage.locator('.exam-navigator .number').count(),22);
-await satPage.locator('.exam-navigator .number').last().click();assert.deepEqual(await satPage.locator('.exam-actions button').allTextContents(),['Previous','Submit Module']);
-satPage.once('dialog',d=>d.accept());await satPage.getByRole('button',{name:'Submit Module',exact:true}).click();await satPage.waitForFunction(()=>document.querySelector('.toolbar strong')?.textContent==='Module 2');
-assert.deepEqual(await satPage.locator('.exam-actions button').allTextContents(),['Next']);assert.match(await satPage.locator('.exam-navigator summary').innerText(),/Question 1 \/ 22/);
+await satPage.locator('.exam-navigator .number').last().click();assert.deepEqual(await satPage.locator('.exam-actions button').allTextContents(),['Câu trước','Nộp bài']);
+satPage.once('dialog',d=>d.accept());await satPage.getByRole('button',{name:'Nộp bài',exact:true}).click();await satPage.waitForFunction(()=>document.querySelector('.toolbar strong')?.textContent==='Phần 2');
+assert.deepEqual(await satPage.locator('.exam-actions button').allTextContents(),['Câu tiếp']);assert.match(await satPage.locator('.exam-navigator summary').innerText(),/Câu 1 \/ 22/);
 assert.deepEqual(satErrors,[]);await satContext.close();console.log('PASS SAT navigation across modules and Desmos lazy load (mock API)');
 // Admin login never needs the admin bundle; an authenticated workspace loads it.
 const adminContext=await browser.newContext({viewport:{width:1440,height:900}});const adminPage=await adminContext.newPage();const adminErrors=[];adminPage.on('pageerror',e=>adminErrors.push(e.message));
@@ -200,7 +200,7 @@ const images=await adminPage.evaluate(async()=>{
 assert.deepEqual(images,['webp',1600,900,'svg','png',300,2,true,1600]);
 const picker=adminPage.locator('#ws-page');
 assert.ok(await picker.isVisible());
-assert.equal(await picker.locator('optgroup[label="Question Studio"] option').count(),8);
+assert.equal(await picker.locator('optgroup[label="Quản lý câu hỏi"] option').count(),8);
 assert.equal(await adminPage.evaluate(()=>{showAdminView('duplicates');return adminView;}),'overview');
 await adminPage.route('**/rpc/studio_question_quality*',route=>route.fulfill({status:200,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'authorization,apikey,x-client-info,content-type,content-profile,accept-profile','content-type':'application/json'},body:JSON.stringify([{
  question_id:'00000000-0000-0000-0000-000000000001',version:1,difficulty:'Easy',shown:31,total:30,fully_correct:10,
@@ -230,7 +230,7 @@ await adminPage.evaluate(()=>showAdminView('tex'));
 const tex=adminPage.locator('#tex-import');
 await tex.locator('[name=track]').selectOption('vietmath');
 await tex.locator('[name=grade]').selectOption('10');
-assert.match(await tex.locator('[name=chapter]').innerText(),/Propositions and Sets/);
+assert.match(await tex.locator('[name=chapter]').innerText(),/Mệnh đề và tập hợp/);
 await tex.locator('[name=file]').setInputFiles({name:'shared.tex',mimeType:'text/plain',buffer:Buffer.from(sample)});
 await tex.locator('button').click();
 await adminPage.locator('#tex-save').waitFor();
@@ -257,7 +257,7 @@ const draftSettings=await adminPage.evaluate(()=>{
 assert.deepEqual(draftSettings,[2,22,2100,22,5400]);
 await adminPage.locator('#ws-exam [name=track]').selectOption('vietmath');
 await adminPage.locator('#ws-exam [name=grade]').selectOption('10');
-assert.match(await adminPage.locator('#ws-exam [name=leaf]').innerText(),/Lesson 1. Propositions/);
+assert.match(await adminPage.locator('#ws-exam [name=leaf]').innerText(),/Bài 1. Mệnh đề/);
 assert.equal(await adminPage.locator('#ws-exam [name=examLanguage]').inputValue(),'en');
 
 await adminPage.evaluate(()=>{
@@ -304,14 +304,17 @@ for(const [width,height] of [[360,640],[390,844],[844,390],[768,1024],[1366,768]
   await adminPage.setViewportSize({width,height});
   await adminPage.locator('[data-profile="t0"]').click();
   const panel=adminPage.locator('#ws-analytics .tp-profile');
+  assert.ok(await adminPage.locator("#ws-analytics .tp-list").isHidden());
   await panel.getByRole('heading',{name:'Thiện (2009)'}).waitFor();
   await panel.locator('[data-step="1"]').click();
   await panel.getByRole('heading',{name:'Thiện (2010)'}).waitFor();
   await panel.locator('[data-profile-tab=skills]').click();
   assert.ok(await panel.evaluate(el=>el.getBoundingClientRect().right<=innerWidth+1));
   await panel.locator('[data-back]').click();
+  assert.ok(await adminPage.locator("#ws-analytics .tp-list").isVisible());
 }
 console.log('PASS teacher profile at six viewport sizes');
+await require('./library-browser.js')(adminPage);
 const preview=await adminPage.evaluate(id=>{
   const leaf=catalogLeaves().find(l=>l.id===id);
   const q={...leaf,catalog_id:id,version:1,vietmath:true,id:'english',type:'mc',q:'Original'};
@@ -319,7 +322,7 @@ const preview=await adminPage.evaluate(id=>{
   track='vn';page='setup';studentSession={name:'Demo'};v8English=true;
   setup();
   const text=document.querySelector('#app').textContent;
-  return [liveQuestions().length,quickChoices().size,text.includes('Chapter I. Propositions and Sets'),text.includes('Lesson 1. Propositions')];
+  return [liveQuestions().length,quickChoices().size,text.includes('Chương I. Mệnh đề và tập hợp'),text.includes('Bài 1. Mệnh đề')];
 },first.id);
 assert.deepEqual(preview,[0,1,true,true]);
 assert.deepEqual(adminErrors,[]);

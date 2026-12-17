@@ -35,6 +35,7 @@ async function teacherDraft(trackName,id,student,room){
   form.elements.title.value='Luyện kỹ năng · '+(catalogLeaves().find(l=>l.id===id)?.name||id).slice(0,100);
   const target=student?form.elements.student:form.elements.classes;
   target.value=student||room;
+  target.dispatchEvent(new Event('change'));
   form.scrollIntoView({block:'start'});
   form.elements.title.focus();
 }
@@ -116,13 +117,13 @@ async function openTeacherClass(host){
   }
   function close(){
     ++profileRequest;selected=null;detail=null;state.id=null;profile.hidden=true;profile.replaceChildren();
-    grid.classList.remove('tp-selected');remember();
+    grid.classList.remove('tp-selected');grid.querySelector('.tp-list').hidden=false;remember();
   }
   function renderDetail(){
     const row=selected;
     const routeSelect=['skills','timing','errors'].includes(state.tab)?'<label>Lộ trình <select data-route>'+Object.entries(teacherTracks).map(([k,v])=>'<option value="'+k+'" '+(k===route?'selected':'')+'>'+v+'</option>').join('')+'</select></label>':'';
     profile.innerHTML='<div class="tp-head"><div class="actions"><button data-back>Quay lại</button><button data-step="-1" '+(row.pos<=1?'disabled':'')+'>Học sinh trước</button><button data-step="1" '+(row.pos>=page.total?'disabled':'')+'>Học sinh sau</button><button data-print>In hồ sơ</button></div>'+
-      '<h3>'+esc(rosterLabel(row))+'</h3><p>'+esc(row.classes||'Chưa xếp lớp')+' · '+esc([...new Set(detail.answers.map(a=>teacherTracks[a.track]))].join(', ')||'Chưa rõ lộ trình')+'</p>'+
+      '<h3>'+esc(rosterLabel(row))+'</h3><p>Năm sinh · '+(row.birth_year||'Chưa cập nhật')+' &nbsp; Lớp · '+esc(row.classes||'Chưa xếp lớp')+' · '+esc([...new Set(detail.answers.map(a=>teacherTracks[a.track]))].join(', ')||'Chưa rõ lộ trình')+'</p>'+
       '<div class="tp-metrics">'+['started','submitted','average','best'].map(k=>'<div><small>'+teacherColumns[k]+'</small><strong>'+(row[k]??'—')+'</strong></div>').join('')+'</div>'+
       '<div class="actions">'+Object.entries(teacherTabs).map(([k,v])=>'<button data-profile-tab="'+k+'" aria-pressed="'+(k===state.tab)+'">'+v+'</button>').join('')+'</div></div>'+
       routeSelect+teacherDetails(state.tab,row,detail,route,labels,questions);
@@ -132,7 +133,7 @@ async function openTeacherClass(host){
     const n=++profileRequest;
     state.id=row.id;state.tab=tab;selected=row;detail=null;
     remember();
-    grid.classList.add('tp-selected');profile.hidden=false;
+    grid.classList.add('tp-selected');grid.querySelector('.tp-list').hidden=true;profile.hidden=false;
     profile.innerHTML='<button data-back>Quay lại</button><p role="status">Đang tải hồ sơ…</p>';
     profile.querySelector('button').focus({preventScroll:true});
     try{
@@ -147,8 +148,8 @@ async function openTeacherClass(host){
   function renderList(){
     get('[data-remove]').disabled=true;
     get('[data-heat]').setAttribute('aria-pressed',String(state.heat));
-    const head=['<input type="checkbox" data-all aria-label="Chọn trang">','STT',...Object.entries(teacherColumns).map(([k,v])=>'<button data-sort="'+k+'">'+v+(state.sort===k?(state.desc?' ↓':' ↑'):'')+'</button>'),'Bài làm'];
-    const rows=page.rows.map(s=>'<tr><td><input type="checkbox" data-select="'+s.id+'" aria-label="'+esc(rosterLabel(s))+'"></td><td>'+s.pos+'</td><th scope="row"><button data-profile="'+s.id+'"><span aria-label="'+(s.active?'Hoạt động 7 ngày':'Chưa hoạt động')+'">'+(s.active?'●':'○')+'</span> '+esc(rosterLabel(s))+'</button></th><td>'+(s.birth_year||'—')+'</td><td>'+s.started+'</td><td>'+s.submitted+'</td><td>'+(s.average??'—')+'</td><td>'+(s.best??'—')+'</td><td class="tp-date">'+teacherDate(s.last_at)+'</td><td>'+skillHours(s.week_ms)+'</td><td>'+esc(labels.get(s.weakest)||s.weakest||'Chưa đủ mẫu')+'</td><td><button data-result="'+s.id+'">Xem bài làm</button></td></tr>');
+    const head=['<input type="checkbox" data-all aria-label="Chọn trang">','STT',...Object.entries(teacherColumns).filter(([k])=>k!=='birth_year').map(([k,v])=>'<button data-sort="'+k+'">'+v+(state.sort===k?(state.desc?' ↓':' ↑'):'')+'</button>'),'Bài làm'];
+    const rows=page.rows.map(s=>'<tr><td><input type="checkbox" data-select="'+s.id+'" aria-label="'+esc(rosterLabel(s))+'"></td><td>'+s.pos+'</td><th scope="row"><button data-profile="'+s.id+'"><span aria-label="'+(s.active?'Hoạt động 7 ngày':'Chưa hoạt động')+'">'+(s.active?'●':'○')+'</span> '+esc(s.name)+'</button></th><td>'+s.started+'</td><td>'+s.submitted+'</td><td>'+(s.average??'—')+'</td><td>'+(s.best??'—')+'</td><td class="tp-date">'+teacherDate(s.last_at)+'</td><td>'+skillHours(s.week_ms)+'</td><td>'+esc(labels.get(s.weakest)||s.weakest||'Chưa đủ mẫu')+'</td><td><button data-result="'+s.id+'">Xem bài làm</button></td></tr>');
     const canAssign=page.weak&&state.room&&state.room!=='none'&&!state.query&&!state.filter;
     list.innerHTML=(state.heat?teacherHeatmap(page,labels,questions)+(canAssign?'<button data-group>Giao bài từ kỹ năng yếu của lớp · '+esc(teacherAssignmentLabel(page.weak.track,page.weak.skill_id,labels))+'</button>':'<p>Chọn một lớp và bỏ bộ lọc để giao bài khi có kỹ năng cần ôn.</p>'):'')+
       (rows.length?teacherTable(head,rows):'<p>Không có học sinh phù hợp.</p>')+

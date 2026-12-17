@@ -12,7 +12,7 @@ function assignmentOptions(){
     <label><input type="checkbox" name="experimental" checked> Kèm ${satBlueprint.experimental} câu thử nghiệm không tính điểm mỗi module</label>
     <label><input type="checkbox" name="adaptive" checked> Thích ứng khi giao cả hai module (xấp xỉ) · bỏ chọn để giao đề cố định</label>
     <details><summary>Độ phủ SAT · ${coverage.unlabelled} câu thiếu nhãn hoặc sai dạng</summary>
-      <table><thead><tr><th>Nhóm</th><th>Độ khó</th><th>MC</th><th>SPR</th></tr></thead><tbody>${coverage.groups.map(r=>'<tr><td>'+esc(r.topic)+'</td><td>'+r.difficulty+'</td><td>'+r.mc+'</td><td>'+r.short+'</td></tr>').join('')}</tbody></table>
+      <table><thead><tr><th>Nhóm</th><th>Độ khó</th><th>MC</th><th>SPR</th></tr></thead><tbody>${coverage.groups.map(r=>'<tr><td>'+esc(uiTopic(r.topic))+'</td><td>'+esc(difficultyLabel(r.difficulty))+'</td><td>'+r.mc+'</td><td>'+r.short+'</td></tr>').join('')}</tbody></table>
       <p>Chưa có nhãn ngữ cảnh để kiểm tra tỉ lệ bài toán thực tế.</p></details></fieldset>`;
 }
 function syncAssignment(f){
@@ -58,7 +58,7 @@ function showTimedDraft(form,plan){
   };
   const host=form.parentElement;
   host.querySelector('h3').textContent=(plan.kind==='sat_timed'?'SAT Math':'THPT')+' · '+plan.sections.length+' × '+form.elements.minutes.value+' phút · '+wsDraft.length+' câu'+(plan.hard?' · thích ứng (xấp xỉ)':' · cố định');
-  for(const el of host.querySelectorAll('[data-ws-save-exam],[data-draft-up],[data-draft-down],[data-draft-replace]'))el.remove();
+  for(const el of host.querySelectorAll('[data-draft-up],[data-draft-down],[data-draft-replace]'))el.remove();
   form.querySelector('button.primary').textContent='Giao đề tính giờ';
 }
 function timedPayload(plan,payload,custom){
