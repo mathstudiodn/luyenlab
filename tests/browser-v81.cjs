@@ -27,6 +27,34 @@ await offline.locator('#offline-message').waitFor();
 assert.equal(await offline.locator('.routes button').count(),3);
 await offlineContext.close();
 console.log('PASS offline shell, dark mode, idle math hint, lazy SAT sheet');
+const journalContext=await browser.newContext({serviceWorkers:'block'});
+const journalPage=await journalContext.newPage();
+let journalPayloadSent=null;
+await journalPage.route(/^https:/,route=>{
+  if(route.request().url().endsWith('/studio_record_answers')&&route.request().method()==='POST')journalPayloadSent=route.request().postDataJSON();
+  return route.fulfill({status:200,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','content-type':'application/json'},body:'true'});
+});
+await journalPage.goto(url);
+await journalContext.setOffline(true);
+const journalTest=await journalPage.evaluate(()=>{
+  studentSession={id:crypto.randomUUID(),token:'test'};
+  const q={id:crypto.randomUUID(),type:'mc'};
+  const r={studentId:studentSession.id,attemptId:crypto.randomUUID(),questions:[q],answers:{},index:0,mode:'quick'};
+  journalTrack(r);
+  journalTick(performance.now()+310000);
+  r.answers[0]='A';journalTrack(r);
+  r.answers[0]='B';journalTrack(r);
+  journalSubmitted(r);
+  return Object.keys(localStorage).filter(k=>k.startsWith('tmath-journal-')).length;
+});
+assert.equal(journalTest,1);
+await journalContext.setOffline(false);
+await journalPage.evaluate(async()=>{await journalFlush();});
+assert.equal(journalPayloadSent.p_answers[0].changes,1);
+assert.equal(journalPayloadSent.p_answers[0].idle_capped,true);
+assert.equal(journalPayloadSent.p_answers[0].sections[0].limit_sec,null);
+await journalContext.close();
+console.log('PASS offline journal, idle cap and measurement retry');
 const q=(i,long=false)=>({id:'00000000-0000-4000-8000-00000000000'+i,version:1,type:i===1?'tf':i===2?'short':'mc',track:'vn',grade:12,topic:'Ứng dụng đạo hàm',q:long?('Một câu hỏi rất dài để kiểm tra cuộn. '.repeat(180)):'Tính \\(2+2\\).',answer:i===1?[true,false,true,false]:'4',choices:i===1?[]:['2','3','4','5'],statements:i===1?['Mệnh đề 1','Mệnh đề 2','Mệnh đề 3','Mệnh đề 4']:[],why:'Lời giải'});
 for(const [width,height] of [[360,640],[390,844],[844,390],[768,1024],[1366,768],[1920,1080],[2560,1440]]){
  const context=await browser.newContext({viewport:{width,height}});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('https://*.supabase.co/**',async route=>{const u=route.request().url();const body=u.includes('/rpc/studio_exam_session')?JSON.stringify('00000000-0000-4000-8000-000000000099'):JSON.stringify([]);await route.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'application/json','access-control-allow-headers':'*'},body});});

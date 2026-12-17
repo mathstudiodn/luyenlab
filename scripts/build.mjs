@@ -27,7 +27,7 @@ execFileSync('tar',['-xzf','scripts/tikzjax-1.6.0.tgz','-C','dist/vendor/tikzjax
 
 // Maintain classic global scope across the two bundles. Do not mangle shared identifiers.
 const adminFiles=['roster.js','imports.js','tikz.js','bank-notes.js','import-review.js','recognition.js','vendor/jszip.min.js','ocr.js','classification.js'];
-const coreFiles=['mathjax-config.js','vietmath.js','catalog-seed.js','question-bank.js','short-keys.js','students.js','tables.js','media.js','learning.js','portal.js','presentation.js','sat-tools.js','workspaces.js','analytics-v61.js','v7.js','v73.js','v8.js','app.js','mobile-exam.js'];
+const coreFiles=['mathjax-config.js','vietmath.js','catalog-seed.js','question-bank.js','short-keys.js','students.js','tables.js','media.js','learning.js','portal.js','presentation.js','sat-tools.js','workspaces.js','analytics-v61.js','v7.js','v73.js','v8.js','journal.js','app.js','mobile-exam.js'];
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,16);
 mkdirSync('dist/assets',{recursive:true});
 function asset(name,extension,contents){const filename=name+'.'+hash(contents)+'.'+extension;writeFileSync('dist/assets/'+filename,contents);return '/assets/'+filename;}
