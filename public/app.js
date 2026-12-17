@@ -315,22 +315,26 @@ function home(){
       <div class="route-meta"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 27 16 5l12 22ZM16 5v22M16 23h4v4"/></svg>Lớp 10–12</div>
       <h2>Toán THPT</h2>
       <p>Luyện theo từng chương và bài học trong chương trình phổ thông.${studentSession?' Thi thử 45 hoặc 90 phút.':''}</p>
+      <small data-weekly-count="vn"></small>
       ${btn('Chọn nội dung THPT','vn','primary')}
     </article>
     <article class="card">
       <div class="route-meta"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 7q7-3 13 2 6-5 13-2v19q-7-3-13 1-6-4-13-1ZM16 9v18"/></svg>Toán tiếng Anh</div>
       <h2>VietMath</h2>
       <p>Luyện Toán lớp 10–12 bằng tiếng Anh với ngân hàng câu hỏi riêng.</p>
+      <small data-weekly-count="vietmath"></small>
       ${btn('Mở VietMath','vietmath','primary')}
     </article>
     <article class="card" lang="en">
       <div class="route-meta"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 4v23h23M9 21l6-7 4 3 9-11m-7 0h7v7"/></svg>Digital SAT</div>
       <h2>SAT Math</h2>
       <p>Build your skills with focused practice by domain or topic.${studentSession?' Take two timed modules of 22 questions each.':''}</p>
+      <small data-weekly-count="sat"></small>
       ${btn('Open SAT Practice','sat','primary')}
     </article>
-  </section>${studentSession?studentWorkspace():isAdmin?'<section class="panel"><h2>Không gian giáo viên</h2>'+btn('Mở Workspace','admin','primary')+'</section>':''}`);
+  </section>${weeklyStart()}${studentSession?studentWorkspace():isAdmin?'<section class="panel"><h2>Không gian giáo viên</h2>'+btn('Mở Workspace','admin','primary')+'</section>':''}`);
   updateOfflineStatus();
+  void weeklyCounts();
 }
 function setup(){
   const practiceTitle = '<div class="practice-heading"><span class="eyebrow">'+(v8English?'VietMath':sat()?'Digital SAT':'Toán THPT')+'</span><h1>'+say('Thiết lập bài luyện','Practice settings')+'</h1></div>';
@@ -954,6 +958,7 @@ if(run?.mode==='quick'&&page==='exam'){
 if(key==='privacy')return privacyPage();
 if(key==='privacy-delete'||key==='privacy-export')return privacyAction(key==='privacy-delete');
 if(key==='skills')return showSkills();
+if(key.startsWith('weekly'))return weeklyGo(action);
 if(key==='intro'){
   page='intro';
   draw(btn('Trang chủ','home')+`<section class="panel">
