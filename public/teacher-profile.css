@@ -1,0 +1,38 @@
+#ws-analytics,.tp-grid,.tp-list,.tp-profile,.tp-table,.tp-scroll{min-width:0;max-width:100%}
+.tp-grid{display:grid;gap:1.25rem;grid-template-columns:minmax(0,1fr);align-items:start}
+.tp-grid.tp-selected{grid-template-columns:minmax(240px,2fr) minmax(0,3fr)}
+.tp-selected .tp-list{position:sticky;top:1rem;max-height:calc(100dvh - 2rem);overflow:auto}
+.tp-profile{scroll-margin-top:1rem;max-height:calc(100dvh - 2rem);overflow:auto;padding:0 .75rem 1.25rem;overflow-wrap:anywhere}
+.tp-head{position:sticky;top:0;z-index:1;background:var(--paper);padding:.5rem 0}
+.tp-head h3,.tp-head p{margin:.3rem 0}
+.tp-filters,.tp-metrics{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))}
+.tp-metrics{grid-template-columns:repeat(4,minmax(0,1fr));margin-block:.75rem}
+.tp-metrics div{padding:.6rem;background:color-mix(in srgb,currentColor 6%,transparent);border-radius:.6rem}
+.tp-metrics strong{display:block;font-size:1.15rem}
+.tp-scroll{overflow:auto;max-height:55dvh}
+.tp-scroll table{width:100%;table-layout:auto}
+.tp-scroll th,.tp-scroll td{padding:.45rem;text-align:left}
+.tp-scroll thead th{background:var(--paper);white-space:nowrap}
+.tp-scroll thead button{white-space:nowrap}
+.tp-scroll th[scope=row]{min-width:9rem}
+.tp-date{white-space:nowrap}
+.tp-grid :is(button,select,input[type=search]){min-height:44px;min-width:44px;max-width:100%}
+.tp-grid input[type=checkbox]{width:20px;height:20px;margin:12px}
+.tp-scroll .tp-weak{background:#d5535233}.tp-scroll .tp-review{background:#eabe3838}.tp-scroll .tp-solid{background:#18967035}
+.tp-trend{list-style:none;padding:0}
+.tp-trend progress{display:block;width:100%}
+.tp-grid button[aria-pressed=true]{color:white;background:var(--blue-deep,#102644)}
+@media(max-width:900px){
+  .tp-grid.tp-selected{grid-template-columns:minmax(0,1fr)}
+  .tp-selected .tp-list{display:none}
+  .tp-profile{max-height:none;overflow:visible;padding:0 0 max(1rem,env(safe-area-inset-bottom))}
+  .tp-head{position:static}
+  .tp-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-height:740px){.tp-head,.tp-selected .tp-list{position:static}.tp-profile{max-height:none}}
+@media print{
+ .tp-grid.tp-selected{display:block}
+ .tp-selected .tp-list,.tp-grid .actions,.tp-grid button{display:none!important}
+ .tp-head,.tp-list,.tp-scroll,.tp-profile{position:static;max-height:none;overflow:visible}
+ .tp-profile article,.tp-profile tr{break-inside:avoid}
+}

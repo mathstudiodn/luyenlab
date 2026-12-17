@@ -142,6 +142,7 @@ function showAdminView(key){
   const pane=app.querySelector('[data-view="'+key+'"]');if(!pane)return;
   const detail=pane.querySelector(':scope > details');if(detail)detail.open=true;
   if(key==='reports')void loadReports(pane);
+  if(key==='analytics')void openTeacherClass(pane.querySelector('#ws-analytics'));
 }
 let reportRequest=0;
 async function loadReports(pane){

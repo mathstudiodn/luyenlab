@@ -257,7 +257,7 @@ assert.equal(await adminPage.locator('#ws-exam [name=examLanguage]').inputValue(
 await adminPage.evaluate(()=>{
   showAdminView('students');
   studentRpc=async(name,args)=>{
-    if(name==='studio_list_students')return [{id:'a1',name:'Nguyễn An'},{id:'b2',name:'Bình'}];
+    if(name==='studio_list_students'||name==='studio_teacher_names')return [{id:'a1',name:'Nguyễn An'},{id:'b2',name:'Bình'}];
     if(name==='studio_import_roster')return args.p_rows.map(r=>({...r,id:'new',pin:'0012'}));
     throw Error(name);
   };
@@ -285,6 +285,27 @@ for(const [tab,host] of [['students','#student-list'],['analytics','#ws-analytic
   await list.locator('select[name=room]').selectOption('none');
   assert.equal(await list.locator('input:checked').count(),0);
 }
+await adminPage.evaluate(()=>{
+  const existing=studentRpc;
+  studentRpc=async(name,args)=>{
+    if(name==='studio_teacher_class')return {total:2,rooms:[],rows:[2009,2010].map((birth_year,i)=>({id:'t'+i,name:'Thiện',birth_year,classes:'10A',pos:i+1,started:0,submitted:0,week_ms:0,active:false})),errors:[],slow:[],idle:2};
+    if(name==='studio_teacher_profile')return {answers:[],attempts:[],sections:[]};
+    return existing(name,args);
+  };
+  showAdminView('analytics');
+});
+for(const [width,height] of [[360,640],[390,844],[844,390],[768,1024],[1366,768],[1920,1080]]){
+  await adminPage.setViewportSize({width,height});
+  await adminPage.locator('[data-profile="t0"]').click();
+  const panel=adminPage.locator('#ws-analytics .tp-profile');
+  await panel.getByRole('heading',{name:'Thiện (2009)'}).waitFor();
+  await panel.locator('[data-step="1"]').click();
+  await panel.getByRole('heading',{name:'Thiện (2010)'}).waitFor();
+  await panel.locator('[data-profile-tab=skills]').click();
+  assert.ok(await panel.evaluate(el=>el.getBoundingClientRect().right<=innerWidth+1));
+  await panel.locator('[data-back]').click();
+}
+console.log('PASS teacher profile at six viewport sizes');
 const preview=await adminPage.evaluate(id=>{
   const leaf=catalogLeaves().find(l=>l.id===id);
   const q={...leaf,catalog_id:id,version:1,vietmath:true,id:'english',type:'mc',q:'Original'};
