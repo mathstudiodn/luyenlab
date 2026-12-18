@@ -24,7 +24,7 @@ await offlineContext.setOffline(true);
 await offline.reload();
 await offline.locator('.routes').waitFor();
 await offline.locator('#offline-message').waitFor();
-assert.equal(await offline.locator('.routes button').count(),3);
+assert.equal(await offline.locator('.routes button').count(),4);
 await offlineContext.close();
 console.log('PASS offline shell, dark mode, idle math hint, lazy SAT sheet');
 const journalContext=await browser.newContext({serviceWorkers:'block'});
@@ -61,7 +61,7 @@ for(const [width,height] of [[360,640],[390,844],[844,390],[768,1024],[1366,768]
  await page.addInitScript(({r,id})=>{sessionStorage.setItem('studio-student-session',JSON.stringify({id,name:'Học sinh thử nghiệm',token:'test'}));localStorage.setItem('studio-run',JSON.stringify(r));},{id:'00000000-0000-4000-8000-000000000099',r:{attemptId:'00000000-0000-4000-8000-000000000088',studentId:'00000000-0000-4000-8000-000000000099',track:'vn',duration:90,vnFormat:90,index:0,module:1,end:Date.now()+3600000,questions:[q(0),q(1,true),q(2)],answers:{},flags:{},eliminated:{},notes:{},highlights:{}}});
  await page.goto(url);
  await page.locator(".routes").waitFor({timeout:5000});
- assert.equal(await page.locator('.routes button').count(),3);
+ assert.equal(await page.locator('.routes button').count(),4);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  assert.equal(await page.locator('#math-engine').count(),0);
  await page.getByRole('button',{name:'Tiếp tục bài đang làm'}).click();await page.locator('.exam-scroll').waitFor({timeout:10000});await page.locator('.exam-bottom').waitFor();await page.locator('.exam-scroll mjx-container').first().waitFor({timeout:8000});
