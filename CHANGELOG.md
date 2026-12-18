@@ -2,6 +2,7 @@
 
 ## Chưa phát hành
 
+- Khôi phục giao diện giáo viên khi thẻ cũ trỏ đến tệp đã thay đổi sau triển khai. Báo riêng lỗi xác minh quyền, tải giao diện, danh mục và ngân hàng.
 - HSG có luyện nhanh, thi thử tính giờ, lọc theo bài và đề gốc, lịch sử riêng. Cần chạy supabase/hsg-practice.sql sau hsg-bank.sql và v83.sql.
 - Nhập HSG hiển thị ngay câu hỏi, đáp án và lời giải trong màn hình nhập chung. Cho phép duyệt nhiều bản nháp đã chọn.
 - Đồng bộ HSG trong soạn câu, nhập tệp, bộ lọc ngân hàng và xuất JSON. Mẫu Word, TeX và ZIP dùng mã bài HSG riêng, mức 1–5.

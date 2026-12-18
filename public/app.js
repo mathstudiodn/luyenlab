@@ -832,33 +832,76 @@ if(chapters.includes(previous))f.elements.chapter.value=previous;
 f.elements.topic.innerHTML='<option value="">Chưa chọn</option>'+optionsFor(leaves.filter(l=>!f.elements.chapter.value||l.topic===f.elements.chapter.value),x=>x.id,x=>x.path);if([...f.elements.topic.options].some(o=>o.value===prevLeaf))f.elements.topic.value=prevLeaf;f.elements.type.querySelector('[value=tf]').disabled=isSat;f.elements.type.querySelector('[value=essay]').disabled=isSat;if(isSat&&['tf','essay'].includes(f.elements.type.value))f.elements.type.value='mc';updateAnswerFields(f);}
 let v81AdminPromise;
 let learningPromise;
-function loadLearning(){
- if(typeof showSkills==='function')return Promise.resolve();
- return learningPromise??=new Promise((resolve,reject)=>{
+function loadWorkspaceScript(src,ready){
+ return new Promise((resolve,reject)=>{
   const script=document.createElement('script');
-  script.src=window.TMATH_LEARNING_ASSET;
-  script.onload=()=>resolve();
-  script.onerror=()=>{script.remove();learningPromise=null;reject(Error('Không tải được phần học tập. Hãy kiểm tra kết nối và thử lại.'));};
+  function fail(){
+   script.remove();
+   reject(Error('Không tải được thành phần giao diện.'));
+  }
+  script.src=src;
+  script.onload=()=>ready()?resolve():fail();
+  script.onerror=fail;
   document.head.append(script);
  });
 }
+async function workspaceAsset(name,src,ready){
+ if(ready())return;
+ try{await loadWorkspaceScript(src,ready);return;}
+ catch{
+  // A tab may still reference a deleted asset after a deployment.
+  const response=await fetch('/version.json',{cache:'no-store'});
+  if(!response.ok)throw Error('Không đọc được phiên bản.');
+  const version=await response.json();
+  const current=document.querySelector('meta[name="tmath-build"]')?.content.split(' ').pop();
+  if(!current||!/^[0-9a-f]{16}$/.test(version.build))throw Error('Thiếu phiên bản.');
+  if(version.build!==current){
+   const url=new URL(location.href);
+   if(page==='admin'&&!url.searchParams.has('tmath-update')){
+    url.searchParams.set('tmath-update',version.build);
+    location.replace(url.href);
+   }
+   throw Error('Cần cập nhật trang.');
+  }
+  const file=version[name];
+  if(!new RegExp('^/assets/'+name+'[.][0-9a-f]{16}[.]js$').test(file))throw Error('Thiếu tệp.');
+  if(!ready())await loadWorkspaceScript(file+'?build='+version.build,ready);
+ }
+}
+function loadLearning(){
+ return learningPromise??=workspaceAsset('learning',window.TMATH_LEARNING_ASSET,()=>typeof showSkills==='function')
+  .catch(()=>{learningPromise=null;throw Error('Không tải được phần học tập. Hãy kiểm tra kết nối và thử lại.');});
+}
 async function v81LoadAdmin(){
  await loadLearning();
- if(v81AdminPromise)return v81AdminPromise;
- v81AdminPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=window.TMATH_ADMIN_ASSET||'/admin-bundle.js';script.onload=()=>{try{initAI();resolve();}catch(e){reject(e);}};script.onerror=()=>{script.remove();v81AdminPromise=null;reject(Error('Không tải được mô-đun quản trị.'));};document.head.append(script);});
- return v81AdminPromise;
+ return v81AdminPromise??=workspaceAsset('admin',window.TMATH_ADMIN_ASSET||'/admin-bundle.js',()=>typeof initAI==='function')
+  .then(()=>initAI()).catch(error=>{v81AdminPromise=null;throw error;});
 }
 async function openAdmin(){
   page='admin';
+  let step='xác minh quyền giáo viên';
   draw('<h1>Ngân hàng câu hỏi</h1><p>Đang kiểm tra quyền truy cập…</p>');
   try{
     isAdmin=await adminStatus();
-    if(isAdmin){await v81LoadAdmin();await loadCatalog();await loadBank();}
+    if(page!=='admin')return;
+    if(isAdmin){
+      step='tải giao diện giáo viên';
+      await v81LoadAdmin();
+      if(page!=='admin')return;
+      step='tải danh mục';
+      await loadCatalog();
+      step='tải danh sách câu hỏi';
+      await loadBank();
+    }
+    if(page==='admin'){
+      step='hiển thị giao diện giáo viên';
+      admin();
+    }
   }catch{
-    if(page==='admin')draw('<h1>Ngân hàng câu hỏi</h1><p>Không thể xác minh quyền hoặc tải ngân hàng.</p>'+btn('Thử lại','admin'));
-    return;
+    if(page!=='admin')return;
+    draw('<h1>Ngân hàng câu hỏi</h1><p role="alert">Không thể '+step+'.</p><div class="actions">'+btn('Thử lại','admin')+'<button id="teacher-reload">Tải lại trang</button></div>');
+    document.querySelector('#teacher-reload').onclick=()=>location.reload();
   }
-  if(page==='admin')admin();
 }
 function admin(){
   if(!db){draw('<h1>Ngân hàng câu hỏi</h1><p>Hãy cấu hình Supabase để đăng nhập quản trị và lưu câu hỏi.</p>');return;}
