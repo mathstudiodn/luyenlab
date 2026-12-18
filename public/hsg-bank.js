@@ -88,7 +88,24 @@ async function hsgBank(host,chapters){
   const key=el('input[type=search]').value.toLowerCase().trim(),tag=el('[data-tag]').value,kind=el('[data-kind]').value;
   const filtered=rows.filter(r=>(!tag||r.topics.includes(tag))&&(!kind||kind===r.content.type)&&
     [r.exam,r.province,r.school,r.school_year,r.content.q,r.content.source,path(r.lesson_id),'HSG '+r.level].join(' ').toLowerCase().includes(key)).sort((a,b)=>a.exam.localeCompare(b.exam,'vi')||a.school_year.localeCompare(b.school_year)||a.position-b.position);
-  results.innerHTML='<p>'+filtered.length+' câu</p>'+filtered.map(r=>'<article class="paper-row"><div><small>'+esc([r.exam,r.province,r.school,r.school_year,'Câu '+r.position].filter(Boolean).join(' · '))+'</small><h3>'+esc(r.content.q.slice(0,120))+'</h3><p>'+esc(path(r.lesson_id))+'</p><p>'+esc(['HSG '+r.level,hsgTypes[r.content.type],...r.topics,{draft:'Nháp',published:'Đã duyệt',archived:'Lưu trữ'}[r.status]].join(' · '))+'</p></div><div class="actions"><button data-show="'+esc(r.id)+'">Xem</button><button data-change="'+esc(r.id)+'">Sửa</button></div></article>').join('');
+  const drafts=filtered.filter(r=>r.status==='draft');
+  results.innerHTML='<div class="actions"><strong>'+filtered.length+' câu · '+filtered.filter(r=>r.status==='published').length+' đã duyệt</strong>'+
+   (drafts.length?'<button data-publish>Duyệt câu đã chọn</button>':'')+'<span role="status"></span></div>'+filtered.map(r=>'<article class="hsg-card"><div>'+(r.status==='draft'?'<label><input type="checkbox" data-draft="'+esc(r.id)+'"> Chọn duyệt</label>':'')+'<small>'+esc([r.exam,r.province,r.school,r.school_year,'Câu '+r.position].filter(Boolean).join(' · '))+'</small>'+hsgContent(r.content)+'<p>'+esc(path(r.lesson_id))+'</p><p>'+esc(['HSG '+r.level,hsgTypes[r.content.type],...r.topics,{draft:'Nháp',published:'Đã duyệt',archived:'Lưu trữ'}[r.status]].join(' · '))+'</p></div><div class="actions"><button data-show="'+esc(r.id)+'">Xem</button><button data-change="'+esc(r.id)+'">Sửa</button></div></article>').join('');
+  window.MathJax?.typesetPromise?.([results]).catch(()=>{});
+  const publish=results.querySelector('[data-publish]');
+  if(publish)publish.onclick=async()=>{
+   const ids=[...results.querySelectorAll('[data-draft]:checked')].map(x=>x.dataset.draft);
+   const note=results.querySelector('[role=status]');
+   if(!ids.length){note.textContent='Chọn bản nháp đã kiểm tra trước khi duyệt.';return;}
+   if(!confirm('Công bố '+ids.length+' câu đã kiểm tra cho học sinh luyện tập?'))return;
+   publish.disabled=true;
+   try{
+    const {data,error}=await db.from('studio_hsg_questions').update({status:'published'}).eq('status','draft').in('id',ids).select('id');
+    if(error)throw error;
+    for(const row of data)rows.find(r=>r.id===row.id).status='published';
+    render();message.textContent='Đã duyệt '+data.length+' câu.';
+   }catch{note.textContent='Không duyệt được. Hãy thử lại.';}finally{publish.disabled=false;}
+  };
  }
  for(const field of panel.querySelectorAll('input[type=search],[data-tag],[data-kind]'))field.oninput=render;
  render();
@@ -110,37 +127,68 @@ async function hsgBank(host,chapters){
    }catch(err){f.querySelector('[role=status]').textContent=err.code==='23505'?'Câu hỏi bị trùng.':err.message;}
   };
  };
+ el('#hsg-input input').onchange=ev=>{
+  if(ev.target.files.length&&!ev.target.form.querySelector('textarea').value.trim())ev.target.form.requestSubmit();
+ };
  el('#hsg-input').onsubmit=async e=>{
   e.preventDefault();
   const f=e.target,file=f.querySelector('input').files[0],text=f.querySelector('textarea').value.trim();
-  preview.textContent='Đang kiểm tra…';
   f.querySelector('button').disabled=true;
+  try{
+   await hsgRead(preview,file,text,lessons,rows,'',count=>{
+    render();preview.replaceChildren();f.reset();message.textContent='Đã lưu '+count+' câu HSG.';
+   });
+  }finally{f.querySelector('button').disabled=false;}
+ };
+}
+function hsgContent(q){
+ const choices=[...q.choices,...q.statements].map((x,i)=>'<div class="hsg-option"><b>'+'ABCD'[i]+'.</b> '+richText(x)+'</div>').join('');
+ return '<div class="question-content">'+richText(q.q)+'</div>'+questionFigure(q)+choices+
+ '<div class="hsg-answer"><strong>'+(q.type==='essay'?'Tự luận':'Đáp án · '+richText(hsgKey(q)))+'</strong><div>'+richText(q.why||'Chưa có lời giải.')+'</div></div>';
+}
+async function hsgRead(preview,file,text,lessons,rows,leaf,done){
+  preview.textContent='Đang kiểm tra…';
+  v8ResetImportMedia();
   try{
    if(!!file===!!text)throw Error('Chọn một tệp hoặc dán nội dung TeX.');
    const word=/\.docx$/i.test(file?.name),zip=/\.zip$/i.test(file?.name);
    if((file?.size||text.length)>(zip?20000000:word?10000000:1000000))throw Error('Tệp quá lớn. Giới hạn Word 10 MB, TeX 1 MB, ZIP 20 MB.');
    const source=text||(word?await wordQuestionBlocks(file):zip?await v8TexBundle(file):await file.text());
    if(!catalog?.grades?.length)await loadCatalog();
+   if(!preview.isConnected)return;
    const parsed=hsgParse(source,word,lessons);
    const add=duplicateIndex();
    rows.filter(r=>r.status!=='archived').forEach(r=>add(r.content,r.exam+' · '+r.position));
-   preview.innerHTML='<form><p>Thông tin chung cho các câu đã chọn. Có thể đổi bài, mức và điểm riêng bên dưới.</p>'+hsgFields({position:1,exam:file?.name.replace(/\.[^.]+$/,'')},lessons)+
-    '<button type="button" data-ai>Gợi ý bài bằng AI</button> <button type="button" data-all>Chọn câu hợp lệ</button> <button type="button" data-none>Bỏ chọn</button><div data-items></div><button class="primary">Lưu câu đã chọn</button><p role="status"></p></form>';
+   preview.innerHTML='<form><p>Đã đọc '+parsed.length+' câu · Chọn “Đã duyệt” để học sinh có thể luyện tập.</p>'+hsgFields({position:1,exam:file?.name.replace(/\.[^.]+$/,'')},lessons)+
+    '<div class="actions"><button type="button" data-ai>Gợi ý bài bằng AI</button> <button type="button" data-all>Chọn câu hợp lệ</button> <button type="button" data-none>Bỏ chọn</button></div><div data-items></div><button class="primary">Lưu câu đã chọn</button><p role="status"></p></form>';
    const form=preview.querySelector('form'),status=form.querySelector('[role=status]');
    form.elements.lesson_id.required=false;
-   if(f.dataset.lesson){form.elements.lesson_id.value=f.dataset.lesson;delete f.dataset.lesson;}
+   if(leaf)form.elements.lesson_id.value=leaf;
+   const more=document.createElement('details');
+   more.innerHTML='<summary>Nguồn đề, chuyên đề và hướng dẫn chấm</summary><div class="hsg-fields"></div>';
+   for(const key of ['province','school','school_year','position','points','minutes','method','rubric']){
+    more.querySelector('div').append(form.elements[key].closest('label'));
+   }
+   more.append(form.querySelector('fieldset'));
+   form.querySelector('.hsg-fields').after(more);
+   more.addEventListener('invalid',()=>more.open=true,true);
    form.elements.position.closest('label').firstChild.textContent='Bắt đầu từ câu';
    const items=form.querySelector('[data-items]');
    items.innerHTML=parsed.map((item,i)=>{
     if(item.error)return '<p role="alert">Câu '+(i+1)+' · '+esc(item.error)+'</p>';
     const duplicate=add(item.content,'câu '+(i+1)),warning=[...item.flags,duplicate?duplicateCaption(duplicate):''].filter(Boolean).join(' · ');
-    return '<article data-item="'+i+'"><label><input type="checkbox" data-pick '+(warning?'':'checked')+'>Câu '+(i+1)+' · '+hsgTypes[item.content.type]+'</label><p>'+esc(warning)+'</p><button type="button" data-view-q>Xem nội dung và đáp án</button><div class="hsg-fields"><label>Bài<select data-leaf><option value="">Theo lựa chọn chung</option>'+lessons.map(l=>'<option value="'+esc(l.id)+'" '+(l.id===item.lesson_id?'selected':'')+'>'+esc(l.path)+'</option>').join('')+'</select></label><label>Mức<select data-level><option value="">Theo mức chung</option>'+[1,2,3,4,5].map(n=>'<option value="'+n+'" '+(n===item.level?'selected':'')+'>HSG '+n+'</option>').join('')+'</select></label><label>Điểm<input data-score type="number" min="0" max="100" step="any"></label></div></article>';
+    return '<article class="hsg-card" data-item="'+i+'"><label><input type="checkbox" data-pick '+(warning?'':'checked')+'>Câu '+(i+1)+' · '+hsgTypes[item.content.type]+'</label><p>'+esc(warning)+'</p>'+hsgContent(item.content)+'<div class="hsg-fields"><label>Bài<select data-leaf><option value="">Theo lựa chọn chung</option>'+lessons.map(l=>'<option value="'+esc(l.id)+'" '+(!leaf&&l.id===item.lesson_id?'selected':'')+'>'+esc(l.path)+'</option>').join('')+'</select></label><label>Mức<select data-level><option value="">Theo mức chung</option>'+[1,2,3,4,5].map(n=>'<option value="'+n+'" '+(n===item.level?'selected':'')+'>HSG '+n+'</option>').join('')+'</select></label><label>Điểm<input data-score type="number" min="0" max="100" step="any"></label></div></article>';
    }).join('');
    const cards=[...items.querySelectorAll('[data-item]')];
    const selected=()=>cards.filter(c=>c.querySelector('[data-pick]').checked);
    form.querySelector('[data-all]').onclick=()=>cards.forEach(c=>c.querySelector('[data-pick]').checked=!c.querySelector('p').textContent);
+   const counter=()=>{form.querySelector('button.primary').textContent='Lưu '+selected().length+' câu đã chọn';};
+   form.addEventListener('change',counter);
+   form.addEventListener('click',ev=>{if(ev.target.matches('[data-all],[data-none]'))counter();});
+   counter();
    form.querySelector('[data-none]').onclick=()=>cards.forEach(c=>c.querySelector('[data-pick]').checked=false);
-   items.onclick=ev=>{if(ev.target.hasAttribute('data-view-q'))fullPreview(parsed[ev.target.closest('article').dataset.item].content);};
+   window.MathJax?.typesetPromise?.([items]).catch(()=>{});
+   items.scrollIntoView({block:'start'});
    form.querySelector('[data-ai]').onclick=async ev=>{
     const button=ev.target;button.disabled=true;
     try{
@@ -172,10 +220,9 @@ async function hsgBank(host,chapters){
      for(const r of batch)await storeMedia(r.content);
      const {data,error}=await db.from('studio_hsg_questions').insert(batch).select('*');
      if(error)throw error;
-     rows.push(...data);render();preview.replaceChildren();f.reset();message.textContent='Đã lưu '+data.length+' câu HSG.';
+     rows.push(...data);done(data.length);
     }catch(err){status.textContent=err.code==='23505'?'Có câu trùng. Bỏ chọn câu trùng rồi lưu lại.':err.message;}
     finally{button.disabled=false;}
    };
-  }catch(err){preview.textContent=err.message;}finally{f.querySelector('button').disabled=false;}
- };
+  }catch(err){preview.textContent=err.message;}
 }

@@ -119,8 +119,8 @@ async function adminImport(event){
       return;
     }
     if(form.id==='tex-import'){
-      if(data.track==='hsg')return await hsgOpenImport(data);
       pendingImport=[];
+      if(data.track==='hsg')return await hsgOpenImport(data);
       const preview=document.querySelector('#tex-preview');
       preview.innerHTML='';
       const leaf=catalogLeaves().find(x=>x.id===data.leaf);
@@ -367,7 +367,7 @@ function home(){
       <small data-weekly-count="sat"></small>
       ${btn('Luyện SAT','sat','primary')}
     </article>
-    <article class="card"><div class="route-meta"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 29 13 24 28H8L3 13Z M16 3 8 28 29 13H3L24 28Z"/></svg>Lớp 10–12</div><h2>Học sinh giỏi</h2><p>Toán nâng cao và bồi dưỡng đội tuyển theo chương, bài.</p>${btn('Mở HSG','hsg','primary')}</article>
+    <article class="card"><div class="route-meta"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 29 13 24 28H8L3 13Z M16 3 8 28 29 13H3L24 28Z"/></svg>Lớp 10–12</div><h2>Học sinh giỏi</h2><p>Toán nâng cao và bồi dưỡng đội tuyển theo chương, bài.</p>${btn('Luyện tập HSG','hsg','primary')}</article>
   </section>${studentSession?'':weeklyStart()}${studentSession?studentWorkspace():isAdmin?'<section class="panel"><h2>Không gian giáo viên</h2>'+btn('Quản lý lớp và đề','admin','primary')+'</section>':''}`);
   updateOfflineStatus();
   void weeklyCounts();
@@ -477,7 +477,7 @@ function graduationScopeText(scope){return scope?'Phạm vi: toàn bộ lớp 10
 let v81SaveError=false;
 function v81DraftStatus(){return v81SaveError?'Không lưu được trên thiết bị':!navigator.onLine?'Đã lưu trên thiết bị · offline':'Đã lưu trên thiết bị';}
 function persist(){if(page==='exam'&&run)journalTrack(run);if(run?.mode==='assignment')saveTask(run);else try{save('studio-run',run);v81SaveError=false;}catch{v81SaveError=true;}const status=document.querySelector('#exam-save-status');if(status)status.textContent=v81DraftStatus();}
-window.addEventListener('online',()=>{if(run){persist();if(run.mode!=='assignment')void v81Register(run);}});window.addEventListener('offline',()=>{if(run)persist();});
+window.addEventListener('online',()=>{if(run){persist();if(run.mode!=='assignment'&&!run.hsg)void v81Register(run);}});window.addEventListener('offline',()=>{if(run)persist();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&run)persist();});
 window.addEventListener('pagehide',()=>{if(run)persist();});
 function answered(q,a){return answerPresence(q,a);}
@@ -582,7 +582,7 @@ function preview(){
 }
 function tick(){if(page!=='exam'||!run||run.mode==='quick')return;const left=Math.max(0,Math.ceil((run.end-Date.now())/1000));if(!document.querySelector('#timer'))return;document.querySelector('#timer').textContent=run.hidden?'':Math.floor(left/60)+':'+String(left%60).padStart(2,'0');document.querySelector('#warning').textContent=left<=300?say('Còn không quá 5 phút','5 minutes or less remaining'):'';if(!left&&!(run.retryAt>Date.now()))submit();}
 setInterval(tick,1000);
-function submit(){journalTrack(run);if(modal.open)modal.close();if(run.mode==='assignment')return submitTask(run);if(run.mode!=='quick'&&sat()&&run.module===1){const correct=run.questions.reduce((s,q,i)=>s+(q.experimental?0:points(q,run.answers[i])),0);run.questions.push(...(run.second?.[correct>=satBlueprint.adaptiveCut?1:0]??[]));delete run.second;run.module=2;run.index=22;run.end=Math.min(run.end,Date.now())+satBlueprint.limit_sec*1000;persist();exam();return;}const result={...run,date:Date.now(),experimentalIds:run.questions.filter(q=>q.experimental).map(q=>q.id)};if(!v73QueueResult(result))return;lastResult=result;run=null;persist();tab='all';results(-1);void persistStudentResult(result);}
+function submit(){journalTrack(run);if(modal.open)modal.close();if(run.hsg)return hsgGrade(run);if(run.mode==='assignment')return submitTask(run);if(run.mode!=='quick'&&sat()&&run.module===1){const correct=run.questions.reduce((s,q,i)=>s+(q.experimental?0:points(q,run.answers[i])),0);run.questions.push(...(run.second?.[correct>=satBlueprint.adaptiveCut?1:0]??[]));delete run.second;run.module=2;run.index=22;run.end=Math.min(run.end,Date.now())+satBlueprint.limit_sec*1000;persist();exam();return;}const result={...run,date:Date.now(),experimentalIds:run.questions.filter(q=>q.experimental).map(q=>q.id)};if(!v73QueueResult(result))return;lastResult=result;run=null;persist();tab='all';results(-1);void persistStudentResult(result);}
 function vnScore(r){
   return Object.entries(r.vnFormat===94?{mc:3,tf:2,short:2}:vnWeights).reduce((total,[type,weight])=>{
     const group=r.questions.map((q,i)=>({q,i})).filter(({q})=>q.type===type);
@@ -880,6 +880,7 @@ function adminWorkspace(){
 app.addEventListener('submit',event=>{if(isAdmin)void adminImport(event);});
 app.addEventListener('submit',studentForms);
 app.addEventListener('change',e=>{if(e.target.dataset.truth!==undefined&&run&&page==='exam'){const values=run.answers[run.index]||[null,null,null,null];values[Number(e.target.dataset.truth)]=e.target.value==='true';run.answers[run.index]=values;persist();const button=app.querySelector('.palette [data-go="jump:'+run.index+'"]');button?.classList.add('selected');return;}if(e.target.form?.id==='tex-import'){const f=e.target.form;
+if(e.target.name==='file'&&f.elements.track.value==='hsg'&&e.target.files.length)queueMicrotask(()=>f.requestSubmit());
 if(['track','grade'].includes(e.target.name)){
   f.elements.difficulty.parentElement.hidden=f.elements.track.value==='hsg';
   f.elements.grade.parentElement.hidden=!['vn','vietmath','hsg'].includes(f.elements.track.value);
@@ -1068,7 +1069,7 @@ if(key==='reset-pin'){
 if(key==='cancel-edit'){if(editingQuestion)admin();return;}
 if(key==='remove'){await patchBankRows(bank.filter(q=>q.id===arg),{status:'archived'});return;}
 if(key==='bank-delete'){await patchBankRows(bank.filter(q=>matchesBankFilters(q)&&bankSelection.has(q.id)),{status:'archived'});return;}
-if(key==='start'){if(!run||confirm(say('Thay bài đang làm bằng bài mới?','Replace the current practice attempt?')))start();return;}if(!run)return;if(key==='resume'){const candidate=run;if(canResume(candidate)&&(candidate.mode==='quick'||!navigator.onLine||await verifyExam())&&run===candidate){if(run.journal)run.journal.resumes++;exam();}return;}const i=run.index,q=run.questions[i],j=Number(arg);
+if(key==='start'){if(!run||confirm(say('Thay bài đang làm bằng bài mới?','Replace the current practice attempt?')))start();return;}if(!run)return;if(key==='resume'){const candidate=run;if(canResume(candidate)&&(candidate.hsg||candidate.mode==='quick'||!navigator.onLine||await verifyExam())&&run===candidate){if(run.journal)run.journal.resumes++;exam();}return;}const i=run.index,q=run.questions[i],j=Number(arg);
 switch(key){
 case 'answer':if(!run.eliminated[i]?.includes(j))run.answers[i]=q.choices[j];break;
 case 'jump':{const lo=sat()&&run.mode!=='quick'&&run.mode!=='assignment'?(run.module-1)*22:0;if(j>=lo&&j<(sat()&&run.mode!=='quick'&&run.mode!=='assignment'?lo+22:run.questions.length))run.index=j;break;}

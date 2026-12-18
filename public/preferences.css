@@ -156,3 +156,33 @@
 #hsg-outline [data-item]{border-top:1px solid var(--line);padding:16px 0}
 #hsg-outline label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px;min-height:44px}
 #hsg-outline input[type=checkbox]{width:18px;height:18px;min-height:18px}
+.hsg-card,.hsg-study{min-width:0;border:1px solid var(--line);border-radius:16px;padding:clamp(14px,2vw,24px);margin:16px 0;overflow-wrap:anywhere}
+.hsg-card:has(input:checked){border-color:#5487bd;box-shadow:inset 4px 0 #5487bd}
+.hsg-card .question-content{font-size:1.08rem;font-weight:600;line-height:1.65;margin:14px 0}
+.hsg-option,.hsg-answer{padding:10px 14px;margin:6px 0;border-radius:10px;background:color-mix(in srgb,#6595cb 9%,transparent)}
+.hsg-answer{background:color-mix(in srgb,#259e87 11%,transparent);margin:14px 0;line-height:1.65}
+.hsg-answer strong{display:block;margin-bottom:6px}
+#hsg-preview{scroll-margin-top:80px}
+#hsg-preview summary{padding:12px 0;cursor:pointer;font-weight:650}
+#hsg-preview label:has(input[type=checkbox]){display:flex;align-items:center;justify-content:flex-start;gap:8px;min-height:44px}
+#hsg-preview input[type=checkbox]{width:18px;height:18px;min-height:18px}
+:is(#hsg-preview,#hsg-outline) :is(button,select,input:not([type=checkbox])){min-height:44px;max-width:100%}
+:is(#hsg-preview,#hsg-outline) :is(fieldset,form,.hsg-fields>label){min-width:0}
+.hsg-fields :is(input,select){width:100%}
+.hsg-study [hidden]{display:none!important}
+.hsg-study [role=status]{font-size:.94rem}
+#hsg-preview [data-items]{scroll-margin-top:145px}
+:is(#hsg-preview,#hsg-outline) .hsg-fields{gap:12px}
+:is(#hsg-preview,#hsg-outline) .hsg-fields label{margin:0;gap:5px}
+:is(#hsg-preview,#hsg-outline) .hsg-fields :is(select,input){margin:0}
+#hsg-preview .actions{gap:8px}
+#hsg-preview [role=alert]{border-left:4px solid #b45309;padding:12px}
+body[data-page=hsg] .panel>.eyebrow{color:inherit}
+.hsg-study [data-hint]{margin:12px 0}
+.hsg-study .hsg-size{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hsg-study .actions [role=status]{margin-block:6px}
+@media(max-width:600px){
+ .hsg-study{padding:0;border:0}
+ .hsg-study [data-mode]{flex:1 1 110px;padding-inline:6px}
+ .hsg-study .hsg-fields{margin-block:10px}
+}

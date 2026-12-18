@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- HSG có luyện nhanh, thi thử tính giờ, lọc theo bài và đề gốc, lịch sử riêng. Cần chạy supabase/hsg-practice.sql sau hsg-bank.sql và v83.sql.
+- Nhập HSG hiển thị ngay câu hỏi, đáp án và lời giải trong màn hình nhập chung. Cho phép duyệt nhiều bản nháp đã chọn.
 - Đồng bộ HSG trong soạn câu, nhập tệp, bộ lọc ngân hàng và xuất JSON. Mẫu Word, TeX và ZIP dùng mã bài HSG riêng, mức 1–5.
 - Sau khi tạo danh mục HSG, chạy `supabase/hsg-bank.sql` để quản lý nguồn đề, nhập Word, TeX, ZIP và phân loại câu hỏi HSG độc lập.
 - Mở lộ trình Học sinh giỏi tại /hsg. Chạy `supabase/hsg-catalog.sql` sau khi có danh mục THPT để khởi tạo bản sao độc lập.
