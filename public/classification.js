@@ -59,6 +59,21 @@ async function suggestEditor(f,manual=false){
   if(!f?.isConnected||editingQuestion)return;
   if(!aiEnabled()){if(manual)f.querySelector('[data-ai-editor-status]').textContent='AI đang tắt trong Cài đặt Admin.';return;}
   const s=editorAIState(f),payload=editorAIInput(f),key=JSON.stringify(payload),notice=f.querySelector('[data-ai-editor-status]');
+  if(f.elements.track.value==='hsg'){
+    if(!manual)return;
+    const e=f.elements,seq=++s.seq;
+    notice.textContent='Đang tìm bài HSG tương ứng…';
+    try{
+      const [r]=await classifyBatch([{...payload,track:'vn',catalog_id:'',difficulty:'',topic:''}]);
+      if(!f.isConnected||s.seq!==seq||e.track.value!=='hsg')return;
+      const leaf=f.hsgRows?.find(l=>l.source_id&&l.source_id===r.id);
+      if(leaf&&!e.topic.value&&(!e.grade.value||Number(e.grade.value)===leaf.grade)&&(!e.chapter.value||e.chapter.value===leaf.topic)){
+        e.grade.value=leaf.grade;fields();e.chapter.value=leaf.topic;fields();e.topic.value=leaf.id;
+      }
+      notice.textContent=leaf?'Bài gợi ý · '+leaf.path+' · Thầy chọn mức HSG 1–5.':'Chưa có bài tương ứng. Hãy chọn thủ công.';
+    }catch(err){notice.textContent=err.message;}
+    return;
+  }
   if(payload.q.trim().length<8||(!manual&&s.last===key))return;
   if(payload.catalog_id&&payload.difficulty&&payload.type)return;
   const seq=++s.seq;s.last=key;notice.textContent='Đang phân tích…';

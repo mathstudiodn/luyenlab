@@ -2,6 +2,7 @@
 
 ## Chưa phát hành
 
+- Đồng bộ HSG trong soạn câu, nhập tệp, bộ lọc ngân hàng và xuất JSON. Mẫu Word, TeX và ZIP dùng mã bài HSG riêng, mức 1–5.
 - Sau khi tạo danh mục HSG, chạy `supabase/hsg-bank.sql` để quản lý nguồn đề, nhập Word, TeX, ZIP và phân loại câu hỏi HSG độc lập.
 - Mở lộ trình Học sinh giỏi tại /hsg. Chạy `supabase/hsg-catalog.sql` sau khi có danh mục THPT để khởi tạo bản sao độc lập.
 - Bài giao dùng chung màn hình thi, bản đồ, bộ công cụ SAT và nhật ký từng câu. Tách giao diện kỹ năng, lộ trình tuần, truy vấn nhật ký và các chức năng quản trị khỏi mã tải ban đầu.

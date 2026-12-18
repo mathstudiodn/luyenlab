@@ -5,7 +5,7 @@ function hsgParse(source,word,lessons){
  if(!blocks.length||blocks.length>300)throw Error('Chọn tệp có từ 1 đến 300 câu theo mẫu.');
  return blocks.map((block,i)=>{
   try{
-   const meta=sourceMetadata(block,catalogLeaves());
+   const meta=sourceMetadata(block,[...catalogLeaves(),...lessons.map(l=>({...l,track:'hsg'}))]);
 
    const q=word?recognizeQuestion(meta.raw,'vn',true):parseExamTex(meta.raw,'vn',true)[0];
    if(meta.meta&&meta.meta.type!==q.type)throw Error('Dạng câu không khớp metadata.');
@@ -15,8 +15,11 @@ function hsgParse(source,word,lessons){
     q.choices=q.choices.map(formatQuestionMath);q.statements=q.statements.map(formatQuestionMath);
    }
    const flags=importReviewReasons(meta.raw);
-   const leaf=meta.meta?.track==='vn'&&lessons.find(l=>l.source_id&&l.source_id===meta.leaf?.id);
-   return {content:q,lesson_id:leaf?.id,position:i+1,flags};
+   const link=meta.meta?.track==='hsg'?meta.meta:meta.meta?.hsg;
+   const leaf=link?lessons.find(l=>l.id===link.id||l.path===link.path):meta.meta?.track==='vn'&&lessons.find(l=>l.source_id&&l.source_id===meta.leaf?.id);
+   if(link&&!leaf)flags.push('Kiểm tra lại bài HSG trong danh mục');
+   const level=Number(link?.level);
+   return {content:q,level,lesson_id:leaf?.id,position:i+1,flags};
   }catch(e){return {error:e.message,position:i+1};}
  });
 }
@@ -72,7 +75,7 @@ async function hsgBank(host,chapters){
  if(!panel.isConnected)return;
  panel.innerHTML=`<h2>Ngân hàng HSG</h2>
  <details><summary>Thêm câu hỏi hoặc nhập hàng loạt</summary>
- <p>Dùng mẫu Toán THPT. <a href="/templates/mau-cau-hoi.tex" download>Tải TeX</a> · <a href="/templates/mau-cau-hoi.docx" download>Tải Word</a> · <a href="/templates/mau-tex-co-anh.zip" download>ZIP kèm hình</a></p>
+ <p>Dùng mẫu HSG hoặc mẫu chung THPT. <a href="/templates/mau-hsg.tex" download>Tải TeX</a> · <a href="/templates/mau-hsg.docx" download>Tải Word</a> · <a href="/templates/mau-hsg.zip" download>ZIP kèm hình</a></p>
  <form id="hsg-input"><label>Tệp Word, TeX hoặc ZIP<input type="file" accept=".docx,.tex,.zip"></label>
  <label>Hoặc dán câu hỏi theo mẫu TeX<textarea rows="4" placeholder="\\begin{ex} ... \\end{ex}"></textarea></label>
  <button class="primary">Đọc và kiểm tra</button></form><div id="hsg-preview"></div></details>
@@ -125,12 +128,13 @@ async function hsgBank(host,chapters){
     '<button type="button" data-ai>Gợi ý bài bằng AI</button> <button type="button" data-all>Chọn câu hợp lệ</button> <button type="button" data-none>Bỏ chọn</button><div data-items></div><button class="primary">Lưu câu đã chọn</button><p role="status"></p></form>';
    const form=preview.querySelector('form'),status=form.querySelector('[role=status]');
    form.elements.lesson_id.required=false;
+   if(f.dataset.lesson){form.elements.lesson_id.value=f.dataset.lesson;delete f.dataset.lesson;}
    form.elements.position.closest('label').firstChild.textContent='Bắt đầu từ câu';
    const items=form.querySelector('[data-items]');
    items.innerHTML=parsed.map((item,i)=>{
     if(item.error)return '<p role="alert">Câu '+(i+1)+' · '+esc(item.error)+'</p>';
     const duplicate=add(item.content,'câu '+(i+1)),warning=[...item.flags,duplicate?duplicateCaption(duplicate):''].filter(Boolean).join(' · ');
-    return '<article data-item="'+i+'"><label><input type="checkbox" data-pick '+(warning?'':'checked')+'>Câu '+(i+1)+' · '+hsgTypes[item.content.type]+'</label><p>'+esc(warning)+'</p><button type="button" data-view-q>Xem nội dung và đáp án</button><div class="hsg-fields"><label>Bài<select data-leaf><option value="">Theo lựa chọn chung</option>'+lessons.map(l=>'<option value="'+esc(l.id)+'" '+(l.id===item.lesson_id?'selected':'')+'>'+esc(l.path)+'</option>').join('')+'</select></label><label>Mức<select data-level><option value="">Theo mức chung</option>'+[1,2,3,4,5].map(n=>'<option value="'+n+'">HSG '+n+'</option>').join('')+'</select></label><label>Điểm<input data-score type="number" min="0" max="100" step="any"></label></div></article>';
+    return '<article data-item="'+i+'"><label><input type="checkbox" data-pick '+(warning?'':'checked')+'>Câu '+(i+1)+' · '+hsgTypes[item.content.type]+'</label><p>'+esc(warning)+'</p><button type="button" data-view-q>Xem nội dung và đáp án</button><div class="hsg-fields"><label>Bài<select data-leaf><option value="">Theo lựa chọn chung</option>'+lessons.map(l=>'<option value="'+esc(l.id)+'" '+(l.id===item.lesson_id?'selected':'')+'>'+esc(l.path)+'</option>').join('')+'</select></label><label>Mức<select data-level><option value="">Theo mức chung</option>'+[1,2,3,4,5].map(n=>'<option value="'+n+'" '+(n===item.level?'selected':'')+'>HSG '+n+'</option>').join('')+'</select></label><label>Điểm<input data-score type="number" min="0" max="100" step="any"></label></div></article>';
    }).join('');
    const cards=[...items.querySelectorAll('[data-item]')];
    const selected=()=>cards.filter(c=>c.querySelector('[data-pick]').checked);

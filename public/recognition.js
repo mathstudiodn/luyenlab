@@ -66,7 +66,18 @@ function recognizeQuestion(raw,route="vn",bulk=false){
 function recognizeIntoEditor(form){
   const fields=form.elements,notice=form.querySelector('#recognize-status');
   try{
-    const pasted=cleanQuestionPaste(fields.pastedQuestion.value);
+    let pasted=cleanQuestionPaste(fields.pastedQuestion.value);
+    if(fields.track.value==='hsg'){
+      const parsed=sourceMetadata(pasted.replace(/^[ \t]*%[ \t]*(TMATH:.*)$/gm,'$1'),form.hsgRows||[]);
+      pasted=parsed.raw;
+      const link=parsed.meta?.track==='hsg'?parsed.meta:parsed.meta?.hsg;
+      const leaf=link&&form.hsgRows?.find(x=>x.id===link.id||x.path===link.path);
+      if(leaf){
+        fields.grade.value=leaf.grade;fields.chapter.value='';fields.track.dispatchEvent(new Event('change',{bubbles:true}));
+        fields.chapter.value=leaf.topic;fields.chapter.dispatchEvent(new Event('change',{bubbles:true}));
+        fields.topic.value=leaf.id;fields.difficulty.value=String(link.level);
+      }
+    }
     const prefix=splitSource(pasted);
     if(prefix.source&&prefix.q&&!/\\(?:begin\{ex\}|choiceTF|choice|shortans)\b|^(?:Lời giải|[A-D][.)]|[a-d]\)|Đáp án|Đáp số)/im.test(prefix.q)){
       if((fields.q.value.trim()||fields.source.value.trim())&&!confirm('Thay nguồn và đề bài đang soạn?'))return;
@@ -75,7 +86,7 @@ function recognizeIntoEditor(form){
       notice.textContent='Đã tách nguồn và đề bài. Hãy kiểm tra dạng câu và điền hoặc kiểm tra đáp án trước khi lưu.';
       return;
     }
-    const q=recognizeQuestion(pasted,fields.track.value==='vietmath'?'vn':fields.track.value||'sat');
+    const q=recognizeQuestion(pasted,['vietmath','hsg'].includes(fields.track.value)?'vn':fields.track.value||'sat');
     if(q.type==='tf'&&fields.track.value==='sat')throw new Error('Dạng Đúng/Sai thuộc Toán. Chọn lộ trình THPT rồi bấm Nhận diện lại.');
     const names=['source','q','why','answer',...Array.from({length:4},(_,i)=>['option'+i,'statement'+i]).flat()];
     if(names.some(n=>fields[n].value.trim())&&!confirm('Thay nội dung câu đang soạn bằng nội dung vừa nhận diện?'))return;
