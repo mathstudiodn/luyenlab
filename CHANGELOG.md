@@ -2,6 +2,7 @@
 
 ## Chưa phát hành
 
+- Mở lộ trình Học sinh giỏi tại /hsg. Chạy `supabase/hsg-catalog.sql` sau khi có danh mục THPT để khởi tạo bản sao độc lập.
 - Bài giao dùng chung màn hình thi, bản đồ, bộ công cụ SAT và nhật ký từng câu. Tách giao diện kỹ năng, lộ trình tuần, truy vấn nhật ký và các chức năng quản trị khỏi mã tải ban đầu.
 - Đưa điều hướng vào Không gian học tập, lọc bài quá hạn 7 ngày và thêm hướng dẫn. Sau `homework.sql`, chạy `supabase/assignment-controls.sql` để giữ kết quả khi xóa đề, bảo vệ lượt đang làm và chặn trùng tên bài giao.
 - Khôi phục câu hỏi trong bài giao, bổ sung xóa đề có kiểm tra lượt làm, căn trái danh sách và đưa bài tập lên trang chủ học sinh. Chạy `supabase/homework.sql` sau `exam-library.sql`.
