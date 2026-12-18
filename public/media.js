@@ -35,7 +35,7 @@ function imageButton(name,label){
 }
 function previewMetadata(q){
   const leaf=catalogLeaves().find(l=>l.id===q.catalog_id);
-  const fields=[['Trạng thái',q.status?statusNames[q.status]:'Chưa lưu'],['Loại câu hỏi',bankTypes[q.type]],['Chương / chủ đề',leaf?.topic||q.topic],['Bài / kỹ năng',leaf?.name],['Mức độ',q.difficulty]];
+  const fields=[['Trạng thái',q.status?statusNames[q.status]:'Chưa lưu'],['Loại câu hỏi',bankTypes[q.type]],['Chương / chủ đề',leaf?.topic||q.topic],['Bài / kỹ năng',q.hsgName||leaf?.name],['Mức độ',q.difficulty]];
   return '<dl class="preview-meta">'+fields.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+esc(value||'Chưa xác định')+'</dd></div>').join('')+'</dl>';
 }
 function imageMarker({name,width,height,alt}){
@@ -191,7 +191,8 @@ function previewEditor(){
   const slots=[0,1,2,3],choices=slots.map(i=>read('option'+i)),statements=slots.map(i=>read('statement'+i));
   const answer=d.type==='mc'?choices[d.correct]:d.type==='short'?d.answer:d.type==='essay'?d.essayAnswer:slots.map(i=>d['truth'+i]==='true'?true:d['truth'+i]==='false'?false:null);
   const prefix=splitSource(read('q'));
-  fullPreview({catalog_id:d.topic==='existing'?editingQuestion?.catalog_id:d.topic,topic:d.topic==='existing'?editingQuestion?.topic:'',difficulty:d.difficulty,type:d.type,source:prefix.source||d.source,q:prefix.q,why:read('why'),choices,statements,answer,image:retainedImage(f)});
+  const hsg=d.track==='hsg'&&f.hsgRows?.find(l=>l.id===d.topic);
+  fullPreview({catalog_id:d.topic==='existing'?editingQuestion?.catalog_id:d.topic,topic:d.topic==='existing'?editingQuestion?.topic:hsg?.topic,hsgName:hsg?.name,difficulty:hsg?'HSG '+d.difficulty:d.difficulty,type:d.type,source:prefix.source||d.source,q:prefix.q,why:read('why'),choices,statements,answer,image:retainedImage(f)});
 }
 
 document.addEventListener('paste',async event=>{

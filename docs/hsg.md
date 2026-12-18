@@ -21,3 +21,17 @@ Chọn **Quản lý câu hỏi → Ngân hàng HSG** trong trang câu đã lưu 
 ## Dành cho học sinh
 
 Mở `/hsg` để xem danh mục lớp, chương và bài. Hai phần đầu của lộ trình chưa mở làm bài HSG, sinh đề hoặc chấm theo từng ý. Trạng thái “Đã duyệt” chỉ dùng trong ngân hàng giáo viên.
+
+## Soạn trong biểu mẫu chung
+
+1. Mở **Soạn câu hỏi**, chọn **Học sinh giỏi (HSG)** và khối lớp. Chọn chương, bài, mức HSG 1–5 và dạng câu.
+2. Nhập tên đề gốc, số câu, thông tin nguồn và chuyên đề. Mục **AI gợi ý** đối chiếu bài THPT tương ứng. Thầy tự chọn mức độ HSG.
+3. Lưu câu mới vào ngân hàng HSG. Nếu đang sửa một câu THPT, hãy tạo câu mới để tránh chuyển nhầm câu gốc.
+4. Trong **Nhập câu hỏi từ LaTeX hoặc Word**, chọn HSG và tệp mẫu. Khi bấm **Xem trước**, bước kiểm tra mở trong ngân hàng HSG. Mã bài trong tệp được ưu tiên, thầy có thể điều chỉnh từng câu.
+
+## Tệp danh mục
+
+- Nút **Danh mục hiện tại cho ChatGPT** xuất một danh sách gồm bốn lộ trình. Khi có thay đổi, dùng bản mới xuất từ web.
+- `TMath-danh-muc-hien-tai.json` và `hsg.json` là bản tra cứu khi phát hành. Các bài HSG có mã riêng, dù đường dẫn có thể trùng THPT.
+- `danh-muc-day-du.json` có thêm các mảng tra cứu `hsg` và `vietmath`. Chức năng gộp cây JSON chỉ xử lý `grades` và `domains`. Thay đổi chương, bài HSG tại **Danh mục HSG**.
+- `mau-hsg.docx`, `mau-hsg.tex` và `mau-hsg.zip` minh họa bốn loại câu. Dùng `track: "hsg"`, trường `level` từ 1 đến 5, `grade`, `id`, `path` và `type`. Các mẫu chung cũ vẫn dùng được.

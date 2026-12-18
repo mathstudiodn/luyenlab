@@ -24,5 +24,21 @@
         }
       ]
     }
+  ],
+  "hsg": [
+    {
+      "track": "hsg",
+      "grade": 11,
+      "path": "Lớp 11 / Chương II. Dãy số. Cấp số cộng và cấp số nhân / Bài 5. Dãy số",
+      "id": "40247f6e-2ff6-4dea-927f-bc66a9455800"
+    }
+  ],
+  "vietmath": [
+    {
+      "track": "vietmath",
+      "grade": 10,
+      "path": "Grade 10 / Chapter I. Propositions and Sets / Lesson 1. Propositions",
+      "id": "5164aa37-4c8e-5aaf-bd44-b125641cbde4"
+    }
   ]
 }

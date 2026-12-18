@@ -18,7 +18,7 @@ async function hsgPage(){
  try{
   const chapters=await hsgCatalog();
   if(!host.isConnected)return;
-  if(isAdmin){await v81LoadAdmin();if(host.isConnected)hsgManage(host,chapters);return;}
+  if(isAdmin){await v81LoadAdmin();if(host.isConnected)await hsgManage(host,chapters);return;}
   host.innerHTML=[10,11,12].map(grade=>'<h2>Lớp '+grade+'</h2>'+chapters.filter(c=>c.grade===grade).map(c=>
    '<details><summary>'+esc(c.name)+' · '+c.lessons.length+' bài</summary><ul>'+c.lessons.map(l=>'<li>'+esc(l.name)+'</li>').join('')+'</ul></details>').join('')).join('');
  }catch{host.innerHTML='<p>Chưa tải được danh mục HSG.</p>'+btn('Thử lại','hsg');}

@@ -75,9 +75,9 @@ function subjectScope(name,items){
   for(const [key,label] of [['track','Lộ trình'],['grade','Lớp'],['topic','Chương / chủ đề'],['catalog_id','Tên bài / kỹ năng']]){
     if(key==='grade'&&!['vn','vietmath'].includes(state.track)){state.grade='';continue;}
     const names=new Map(catalogLeaves().map(l=>[l.id,state.track==='vietmath'?vmLeaf(l).name:l.name]));
-    const values=key==='track'?(['bank','reports','adminRecords','coverage'].includes(name)?['vn','vietmath','sat']:['vn','sat']):key==='grade'?['10','11','12']:[...new Set(rows.map(r=>String(r[key]??'')).filter(Boolean))];
+    const values=key==='track'?(name==='bank'?['vn','vietmath','sat','hsg']:['bank','reports','adminRecords','coverage'].includes(name)?['vn','vietmath','sat']:['vn','sat']):key==='grade'?['10','11','12']:[...new Set(rows.map(r=>String(r[key]??'')).filter(Boolean))];
     if(!values.includes(state[key]))state[key]='';
-    selects.push('<label>'+label+'<select data-scope="'+name+'" data-key="'+key+'"><option value="">Tất cả</option>'+values.map(v=>'<option value="'+esc(v)+'" '+(state[key]===v?'selected':'')+'>'+esc(key==='track'?(v==='vn'?'THPT':v==='vietmath'?'VietMath':'SAT'):key==='catalog_id'?names.get(v)||v:v)+'</option>').join('')+'</select></label>');
+    selects.push('<label>'+label+'<select data-scope="'+name+'" data-key="'+key+'"><option value="">Tất cả</option>'+values.map(v=>'<option value="'+esc(v)+'" '+(state[key]===v?'selected':'')+'>'+esc(key==='track'?(v==='vn'?'THPT':v==='vietmath'?'VietMath':v==='hsg'?'Học sinh giỏi (HSG)':'SAT'):key==='catalog_id'?names.get(v)||v:v)+'</option>').join('')+'</select></label>');
     if(state[key])rows=rows.filter(r=>String(r[key])===state[key]);
   }
   return {rows,html:'<div class="bank-filters">'+selects.join('')+'</div>'};
@@ -122,6 +122,7 @@ document.addEventListener('change',event=>{
   }
   if(!t.dataset.scope)return;
   const name=t.dataset.scope,state=subjectScopes.get(name),key=t.dataset.key;
+  if(name==='bank'&&key==='track'&&t.value==='hsg'){void go('hsg');return;}
   state[key]=t.value;
   const keys=['track','grade','topic','catalog_id'];
   keys.slice(keys.indexOf(key)+1).forEach(k=>state[k]='');

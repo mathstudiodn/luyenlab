@@ -166,6 +166,7 @@ function importPreview(source,leaf,difficulty,word=false){
   const rows=blocks.map((block,i)=>{
     try{
       const md=sourceMetadata(block,catalogLeaves());block=md.raw;
+      if(md.meta?.track==='hsg')throw Error('Chọn lộ trình HSG để nhập câu này.');
       const actualLeaf=md.meta?md.leaf:leaf;
       const native=md.meta?.track==='vietmath'||aiImportLocks.vietmath;
       if(native&&(md.meta?.track==='sat'||actualLeaf?.track==='sat'))throw Error('VietMath cần bài THPT.');

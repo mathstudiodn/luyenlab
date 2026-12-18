@@ -3,7 +3,7 @@ function hsgManage(host,chapters){
  host.innerHTML=btn('Quay lại quản trị','admin')+'<p>Chỉnh sửa tại đây chỉ áp dụng cho HSG.</p><p role="status"></p>'+
  [10,11,12].map(grade=>'<details><summary>Lớp '+grade+'</summary>'+chapters.filter(c=>c.grade===grade).map(c=>
  '<section><h3>'+esc(c.name)+'</h3>'+control(c,'chapters')+'<ul>'+c.lessons.map(l=>'<li>'+esc(l.name)+' '+control(l,'lessons')+'</li>').join('')+'</ul><button data-chapter="'+esc(c.id)+'">Thêm bài</button></section>').join('')+'<button data-grade="'+grade+'">Thêm chương</button></details>').join('');
- void hsgBank(host,chapters);
+ const ready=hsgBank(host,chapters);
  host.onclick=async e=>{
   const b=e.target.closest('[data-rename],[data-grade],[data-chapter]');
   if(!b||!isAdmin)return;
@@ -25,4 +25,5 @@ function hsgManage(host,chapters){
   }catch(err){host.querySelector('[role=status]').textContent=err.code==='23505'?'Tên đã tồn tại.':'Không lưu được thay đổi. Kiểm tra quyền và độ dài tên.';}
   finally{b.disabled=false;}
  };
+ return ready;
 }

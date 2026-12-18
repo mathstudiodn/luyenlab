@@ -72,7 +72,7 @@ function catalogAdmin(){
   const scope=subjectScope('catalog',catalogLeaves().map(l=>({...l,catalog_id:l.id})));
   const outline=catalog.grades.map((g,i)=>'<details><summary>'+esc(uiTopic(g.name))+'</summary>'+btn('Bỏ lớp','catalog-delete:'+i)+g.chapters.map((c,j)=>'<details><summary>'+esc(c.name)+'</summary>'+btn('Bỏ chương','catalog-delete:'+i+','+j)+'<ul>'+c.lessons.map((l,k)=>'<li data-outline-id="'+esc(l.id)+'">'+esc(l.name)+' '+btn('Bỏ bài','catalog-delete:'+i+','+j+','+k)+'</li>').join('')+'</ul></details>').join('')+'</details>').join('')
     +catalog.domains.map((d,i)=>'<details><summary>'+esc(d.name)+'</summary><ul>'+d.skills.map((s,j)=>'<li data-outline-id="'+esc(s.id)+'">'+esc(s.name)+' '+btn('Bỏ skill','catalog-delete:sat,'+i+','+j)+'</li>').join('')+'</ul></details>').join('');
-  return btn('Danh mục HSG','hsg')+vmOutline()+'<details class="panel"><summary>Quản lý danh mục lớp, chương, bài và skill</summary><div class="split"><div><form id="catalog-manual"><h3>Thêm thủ công</h3><label>Lộ trình <select name="track"><option value="vn">THPT</option><option value="sat">SAT</option></select></label><div data-catalog-track="vn"><label>Khối <select name="grade"><option>10</option><option>11</option><option>12</option></select></label><label>Tên lớp <input name="className" maxlength="240" list="catalog-classes"></label><datalist id="catalog-classes">'+optionsFor(catalog.grades,g=>g.name,g=>g.name)+'</datalist><label>Tên chương <input name="chapter" maxlength="240" list="catalog-chapters"></label><datalist id="catalog-chapters">'+optionsFor([...new Set(catalog.grades.flatMap(g=>g.chapters.map(c=>c.name)))],x=>x,x=>x)+'</datalist><label>Tên bài <input name="lesson" maxlength="240"></label></div><div data-catalog-track="sat" hidden><label>Domain <select name="domain">'+optionsFor(catalog.domains,d=>d.name,d=>d.name)+'</select></label><label>Tên skill <input name="skill" maxlength="240"></label></div><button class="primary">Thêm vào danh mục</button></form><form id="catalog-file"><h3>Nhập danh mục từ tệp</h3><p><a href="templates/mau-danh-muc.json" download>Tải mẫu JSON</a> · <a href="templates/danh-muc-day-du.json" download>Tải danh mục từ Excel</a></p><label>Tệp JSON <input name="file" type="file" accept=".json" required></label><button>Gộp danh mục</button></form></div><div><div id="catalog-filters">'+scope.html+'</div><div id="catalog-outline">'+outline+'</div></div></div></details>';
+  return btn('Danh mục HSG','hsg')+vmOutline()+'<details class="panel"><summary>Quản lý danh mục lớp, chương, bài và skill</summary><div class="split"><div><form id="catalog-manual"><h3>Thêm thủ công</h3><label>Lộ trình <select name="track"><option value="vn">THPT</option><option value="sat">SAT</option><option value="hsg">Học sinh giỏi (HSG)</option></select></label><div data-catalog-track="vn"><label>Khối <select name="grade"><option>10</option><option>11</option><option>12</option></select></label><label>Tên lớp <input name="className" maxlength="240" list="catalog-classes"></label><datalist id="catalog-classes">'+optionsFor(catalog.grades,g=>g.name,g=>g.name)+'</datalist><label>Tên chương <input name="chapter" maxlength="240" list="catalog-chapters"></label><datalist id="catalog-chapters">'+optionsFor([...new Set(catalog.grades.flatMap(g=>g.chapters.map(c=>c.name)))],x=>x,x=>x)+'</datalist><label>Tên bài <input name="lesson" maxlength="240"></label></div><div data-catalog-track="sat" hidden><label>Domain <select name="domain">'+optionsFor(catalog.domains,d=>d.name,d=>d.name)+'</select></label><label>Tên skill <input name="skill" maxlength="240"></label></div><button class="primary">Thêm vào danh mục</button></form><form id="catalog-file"><h3>Nhập danh mục từ tệp</h3><p><a href="templates/mau-danh-muc.json" download>Tải mẫu JSON</a> · <a href="templates/danh-muc-day-du.json" download>Tải danh mục đầy đủ (JSON)</a> · <button type="button" data-export-ai-catalog>Xuất 4 lộ trình hiện tại</button></p><label>Tệp JSON <input name="file" type="file" accept=".json" required></label><button>Gộp danh mục THPT và SAT</button></form></div><div><div id="catalog-filters">'+scope.html+'</div><div id="catalog-outline">'+outline+'</div></div></div></details>';
 }
 function importChapterKey(leaf){return JSON.stringify([leaf.track,leaf.grade,leaf.topic]);}
 function importChapterOptions(items=catalogLeaves(),english=false){
@@ -80,12 +80,12 @@ function importChapterOptions(items=catalogLeaves(),english=false){
   return optionsFor([...chapters],x=>x[0],x=>x[1]);
 }
 function importSkills(form){
-  const choices=catalogLeaves().filter(l=>importChapterKey(l)===form.elements.chapter.value);
+  const choices=hsgImportOptions(form).filter(l=>importChapterKey(l)===form.elements.chapter.value);
   form.elements.leaf.innerHTML='<option value="">Chọn bài / kỹ năng</option>'+optionsFor(choices,l=>l.id,l=>l.name);
   form.elements.leaf.disabled=!choices.length;
 }
 function texAdmin(){
-  return '<details class="panel"><summary>Nhập câu hỏi từ LaTeX hoặc Word</summary><p><a href="templates/mau-cau-hoi.tex" download>Tải mẫu TeX có phân loại</a> · <a href="templates/mau-tex-co-anh.zip" download>Mẫu TeX + ảnh (ZIP)</a> · <a href="templates/mau-cau-hoi.docx" download>Tải mẫu Word có phân loại</a> · <button type="button" data-export-ai-catalog>Danh mục hiện tại cho ChatGPT</button> · <a href="templates/huong-dan-chatgpt.txt" download>Prompt ChatGPT</a></p><p>VietMath dùng chung mẫu. Chọn VietMath cho tệp tiếng Anh hoặc đặt track là vietmath trong dòng TMATH. <a href="templates/vietmath.json" download>Tải danh mục tiếng Anh</a></p><form id="tex-import"><div class="import-fields"><label>Lộ trình <select name="track"><option value="">Tất cả</option><option value="vn">THPT</option><option value="vietmath">VietMath</option><option value="sat">SAT</option></select></label><label hidden>Lớp <select name="grade"><option value="">Tất cả</option><option>10</option><option>11</option><option>12</option></select></label><label>Chương / chủ đề <select name="chapter"><option value="">Chọn chương / chủ đề</option>'+importChapterOptions()+'</select></label><label>Bài / kỹ năng <select name="leaf" disabled><option value="">Chọn chương trước</option></select></label><label>Mức độ <select name="difficulty"><option value="">Chưa chọn</option><option value="Easy">Dễ</option><option value="Medium">Trung bình</option><option value="Hard">Khó</option></select></label></div><label>Tệp .tex, .docx hoặc ZIP TeX + ảnh <input name="file" type="file" accept=".tex,.docx,.zip" required></label><button>Xem trước</button></form><div id="tex-preview"></div></details>';
+  return '<details class="panel"><summary>Nhập câu hỏi từ LaTeX hoặc Word</summary><p><a href="templates/mau-cau-hoi.tex" download>Tải mẫu TeX có phân loại</a> · <a href="templates/mau-tex-co-anh.zip" download>Mẫu TeX + ảnh (ZIP)</a> · <a href="templates/mau-cau-hoi.docx" download>Tải mẫu Word có phân loại</a> · <button type="button" data-export-ai-catalog>Danh mục hiện tại cho ChatGPT</button> · <a href="templates/huong-dan-chatgpt.txt" download>Prompt ChatGPT</a></p><p>VietMath dùng chung mẫu. Chọn VietMath cho tệp tiếng Anh hoặc đặt track là vietmath trong dòng TMATH. <a href="templates/vietmath.json" download>Tải danh mục tiếng Anh</a></p><p>Học sinh giỏi · Chọn HSG khi nhập. <a href="/templates/mau-hsg.tex" download>TeX HSG</a> · <a href="/templates/mau-hsg.docx" download>Word HSG</a> · <a href="/templates/mau-hsg.zip" download>ZIP HSG</a> · <a href="/templates/hsg.json" download>Danh mục HSG</a></p><form id="tex-import"><div class="import-fields"><label>Lộ trình <select name="track"><option value="">Tất cả</option><option value="vn">THPT</option><option value="vietmath">VietMath</option><option value="sat">SAT</option><option value="hsg">Học sinh giỏi (HSG)</option></select></label><label hidden>Lớp <select name="grade"><option value="">Tất cả</option><option>10</option><option>11</option><option>12</option></select></label><label>Chương / chủ đề <select name="chapter"><option value="">Chọn chương / chủ đề</option>'+importChapterOptions()+'</select></label><label>Bài / kỹ năng <select name="leaf" disabled><option value="">Chọn chương trước</option></select></label><label>Mức độ <select name="difficulty"><option value="">Chưa chọn</option><option value="Easy">Dễ</option><option value="Medium">Trung bình</option><option value="Hard">Khó</option></select></label></div><label>Tệp .tex, .docx hoặc ZIP TeX + ảnh <input name="file" type="file" accept=".tex,.docx,.zip" required></label><button>Xem trước</button></form><div id="tex-preview"></div></details>';
 }
 let catalogNotice='';
 async function adminImport(event){
@@ -119,6 +119,7 @@ async function adminImport(event){
       return;
     }
     if(form.id==='tex-import'){
+      if(data.track==='hsg')return await hsgOpenImport(data);
       pendingImport=[];
       const preview=document.querySelector('#tex-preview');
       preview.innerHTML='';
@@ -138,10 +139,12 @@ async function adminImport(event){
       status.textContent='';
       return;
     }
+    if(data.track==='hsg')return await go('hsg');
     let incoming;
     if(form.id==='catalog-file'){
       if(data.file.size>1000000)throw new Error('Tệp danh mục tối đa 1 MB.');
       incoming=JSON.parse((await data.file.text()).replace(/^\uFEFF/,''));
+      if(Array.isArray(incoming))throw Error('Đây là danh mục tra cứu. Chọn tệp mẫu dạng cây để gộp THPT và SAT. Chỉnh danh mục HSG tại mục Danh mục HSG.');
     }else if(data.track==='vn'){
       if(data.lesson.trim()&&!data.chapter.trim())throw new Error('Nhập tên chương trước khi thêm bài.');
       incoming={grades:[{name:data.className,grade:Number(data.grade),chapters:data.chapter.trim()?[{name:data.chapter,lessons:data.lesson.trim()?[{name:data.lesson}]:[]}]:[]}],domains:[]};
@@ -773,12 +776,13 @@ function questionEditor(){
       <p class="muted">Với Word, đặt từng phương án và dòng Lời giải ở đầu dòng riêng. Với LaTeX, có thể dán trực tiếp đoạn ex_test.</p>
       <button type="button" data-go="recognize">Nhận diện</button><p role="status" id="recognize-status"></p></section>
     <div class="ai-panel"><button type="button" data-ai-editor>AI gợi ý</button><p data-ai-editor-status role="status"></p></div><div class="editor-settings">
-      <label>Lộ trình <select name="track"><option value="">Chưa chọn</option><option value="vn">THPT</option><option value="vietmath">VietMath</option><option value="sat">SAT</option></select></label>
+      <label>Lộ trình <select name="track"><option value="">Chưa chọn</option><option value="vn">THPT</option><option value="vietmath">VietMath</option><option value="sat">SAT</option><option value="hsg">Học sinh giỏi (HSG)</option></select></label>
       <label>Khối lớp <select name="grade"><option value="">Chưa chọn</option><option>10</option><option>11</option><option>12</option></select></label>
       <label>Mức độ <select name="difficulty"><option value="">Chưa chọn</option><option value="Easy">Dễ</option><option value="Medium">Trung bình</option><option value="Hard">Khó</option></select></label>
       <label>Dạng câu <select name="type"><option value="mc">Nhiều lựa chọn</option><option value="tf">Đúng/Sai</option><option value="short">Trả lời ngắn</option><option value="essay">Tự luận</option></select></label>
       <label>Trạng thái <select name="status">${optionsFor(Object.entries(statusNames),x=>x[0],x=>x[1])}</select></label><label>Chương / chủ đề <select name="chapter"></select></label><label class="editor-topic">Bài hoặc kỹ năng <select name="topic" required></select></label>
     </div>
+    ${hsgEditorExtra()}
     <div class="editor-content">
       <label>Nguồn / ID SAT <input name="source" placeholder="93954cfa hoặc tên nguồn"></label><label>Đề bài <textarea name="q" rows="3" maxlength="12000" placeholder="Nhập đề bài" required></textarea></label>
       ${formatBar()}${imageButton('q','đề bài')}<p class="muted editor-hint">Đề bài tối đa 3 hình. Đặt con trỏ trong đề, phương án hoặc lời giải rồi nhấn Ctrl+V (Mac: ⌘V) để dán ảnh.</p>
@@ -820,8 +824,8 @@ function editorAnswers(data){
   const answer=shortKey(data.answer,data.track);
   return {answer,choices:[],statements:[]};
 }
-function fields(){const f=document.querySelector('#question-form'),isSat=f.elements.track.value==='sat',g=Number(f.elements.grade.value);f.elements.grade.disabled=isSat;f.elements.grade.parentElement.hidden=isSat;
-const leaves=catalogLeaves().filter(x=>(!f.elements.track.value||x.track===(f.elements.track.value==='vietmath'?'vn':f.elements.track.value))&&(isSat||!g||x.grade===g));
+function fields(){const f=document.querySelector('#question-form'),isSat=f.elements.track.value==='sat',g=Number(f.elements.grade.value);const routes=hsgEditorFields(f);f.elements.grade.disabled=isSat;f.elements.grade.parentElement.hidden=isSat;
+const leaves=routes.filter(x=>(!f.elements.track.value||x.track===(f.elements.track.value==='vietmath'?'vn':f.elements.track.value))&&(isSat||!g||x.grade===g));
 const chapters=[...new Set(leaves.map(l=>l.topic))], previous=f.elements.chapter.value,prevLeaf=f.elements.topic.value;
 f.elements.chapter.innerHTML='<option value="">Tất cả</option>'+optionsFor(chapters,x=>x,x=>x);
 if(chapters.includes(previous))f.elements.chapter.value=previous;
@@ -877,12 +881,13 @@ app.addEventListener('submit',event=>{if(isAdmin)void adminImport(event);});
 app.addEventListener('submit',studentForms);
 app.addEventListener('change',e=>{if(e.target.dataset.truth!==undefined&&run&&page==='exam'){const values=run.answers[run.index]||[null,null,null,null];values[Number(e.target.dataset.truth)]=e.target.value==='true';run.answers[run.index]=values;persist();const button=app.querySelector('.palette [data-go="jump:'+run.index+'"]');button?.classList.add('selected');return;}if(e.target.form?.id==='tex-import'){const f=e.target.form;
 if(['track','grade'].includes(e.target.name)){
-  f.elements.grade.parentElement.hidden=!['vn','vietmath'].includes(f.elements.track.value);
-  if(!['vn','vietmath'].includes(f.elements.track.value))f.elements.grade.value='';
-  const items=catalogLeaves().filter(l=>(!f.elements.track.value||(f.elements.track.value==='vietmath'?'vn':f.elements.track.value)===l.track)&&(!f.elements.grade.value||String(l.grade)===f.elements.grade.value));
+  f.elements.difficulty.parentElement.hidden=f.elements.track.value==='hsg';
+  f.elements.grade.parentElement.hidden=!['vn','vietmath','hsg'].includes(f.elements.track.value);
+  if(!['vn','vietmath','hsg'].includes(f.elements.track.value))f.elements.grade.value='';
+  const items=hsgImportOptions(f).filter(l=>(!f.elements.track.value||(f.elements.track.value==='vietmath'?'vn':f.elements.track.value)===l.track)&&(!f.elements.grade.value||String(l.grade)===f.elements.grade.value));
   f.elements.chapter.innerHTML='<option value="">Chọn chương / chủ đề</option>'+importChapterOptions(items,f.elements.track.value==='vietmath');
 }
-if(['track','grade','chapter'].includes(e.target.name))importSkills(f);pendingImport=[];document.querySelector('#tex-preview').innerHTML='';}if(e.target.form?.id==='catalog-manual'&&e.target.name==='track')e.target.form.querySelectorAll('[data-catalog-track]').forEach(x=>x.hidden=x.dataset.catalogTrack!==e.target.value);if(e.target.hasAttribute('data-practice-track')){void go(e.target.value);return;}if(e.target.id==='graduation-chapter'){graduationChapter=e.target.value;document.querySelector('#graduation-scope').innerHTML=graduationScopeText(graduationScope(catalog,graduationChapter));updateAvailability();return;}if(e.target.id==='grade'){selectedClass=e.target.value;setup();}if(e.target.id==='duration'){if(duration!==190)ordinaryTopics=[...document.querySelectorAll('[name=topic]:checked')].map(x=>x.value);const opts=['self-language','self-tf-rule','self-shuffle'].map(id=>[id,document.getElementById(id)?.value,document.getElementById(id)?.checked]);duration=Number(e.target.value);setup();for(const [id,v,c] of opts){const el=document.getElementById(id);if(el){el.value=v;if(el.type==='checkbox')el.checked=c;}}if(duration!==190&&ordinaryTopics!==null){document.querySelectorAll('[name=topic]').forEach(x=>x.checked=ordinaryTopics.includes(x.value));updateAvailability();}}if(e.target.id==='domain'){domain=e.target.value;selectedSkill='';setup();}if(e.target.id==='skill')selectedSkill=e.target.value;if(e.target.form?.id==='question-form'&&['track','grade','chapter'].includes(e.target.name))fields();if(e.target.form?.id==='question-form'&&e.target.name==='type')updateAnswerFields(e.target.form);});
+if(['track','grade','chapter'].includes(e.target.name))importSkills(f);pendingImport=[];document.querySelector('#tex-preview').innerHTML='';}if(e.target.form?.id==='catalog-manual'&&e.target.name==='track'&&e.target.value==='hsg'){void go('hsg');return;}if(e.target.form?.id==='catalog-manual'&&e.target.name==='track')e.target.form.querySelectorAll('[data-catalog-track]').forEach(x=>x.hidden=x.dataset.catalogTrack!==e.target.value);if(e.target.hasAttribute('data-practice-track')){void go(e.target.value);return;}if(e.target.id==='graduation-chapter'){graduationChapter=e.target.value;document.querySelector('#graduation-scope').innerHTML=graduationScopeText(graduationScope(catalog,graduationChapter));updateAvailability();return;}if(e.target.id==='grade'){selectedClass=e.target.value;setup();}if(e.target.id==='duration'){if(duration!==190)ordinaryTopics=[...document.querySelectorAll('[name=topic]:checked')].map(x=>x.value);const opts=['self-language','self-tf-rule','self-shuffle'].map(id=>[id,document.getElementById(id)?.value,document.getElementById(id)?.checked]);duration=Number(e.target.value);setup();for(const [id,v,c] of opts){const el=document.getElementById(id);if(el){el.value=v;if(el.type==='checkbox')el.checked=c;}}if(duration!==190&&ordinaryTopics!==null){document.querySelectorAll('[name=topic]').forEach(x=>x.checked=ordinaryTopics.includes(x.value));updateAvailability();}}if(e.target.id==='domain'){domain=e.target.value;selectedSkill='';setup();}if(e.target.id==='skill')selectedSkill=e.target.value;if(e.target.form?.id==='question-form'&&['track','grade','chapter'].includes(e.target.name))fields();if(e.target.form?.id==='question-form'&&e.target.name==='type')updateAnswerFields(e.target.form);});
 app.addEventListener('input',event=>{
   if(!run||page!=='exam')return;
   const field=event.target;
@@ -955,9 +960,10 @@ if(!data.q.trim()){status.textContent='Nhập đề bài.';return;}
 let answers;
 try{answers=editorAnswers(data);}catch(error){status.textContent=error.message;return;}
 const original=editingQuestion;
+if(original&&data.track==='hsg'){status.textContent='Hãy tạo câu mới để lưu sang HSG. Câu gốc vẫn được giữ nguyên.';return;}
 const image=retainedImage(f);
 if(promptImageCount(data.q,image)>3){status.textContent='Đề bài chứa tối đa 3 hình.';return;}
-const leaf=data.topic==='existing'&&original?{track:original.track,grade:original.grade,topic:original.topic,id:original.catalog_id}:catalogLeaves().find(x=>x.id===data.topic);
+const leaf=data.topic==='existing'&&original?{track:original.track,grade:original.grade,topic:original.topic,id:original.catalog_id}:(data.track==='hsg'?f.hsgRows||[]:catalogLeaves()).find(x=>x.id===data.topic);
 if(!leaf||!data.difficulty){status.textContent='Hãy chọn bài/skill và mức độ.';return;}
 if(leaf.track==='sat'&&data.type==='tf'){status.textContent='SAT không hỗ trợ Đúng/Sai.';return;}
 if(data.type==='short'){try{answers.answer=shortKey(data.answer,leaf.track);}catch(e){status.textContent=e.message;return;}}
@@ -970,6 +976,10 @@ try{
   if(data.track==='vietmath'||original?.vietmath)record.vietmath=data.track==='vietmath';
   record.review_flags=reviewFlags(record);
   try{await storeMedia(record);}catch(error){status.textContent=error.message;return;}
+  if(data.track==='hsg'){
+    try{await hsgSaveEditor(f,record);}catch(err){status.textContent=err.message;}
+    return;
+  }
   const table=db.from('studio_questions');
   const query=original?table.update(record).eq('id',original.id).eq('version',original.version):table.insert(record);
   const resultQuery=original?query.select('*,studio_question_versions(saved_at)').order('saved_at',{referencedTable:'studio_question_versions',ascending:false}).limit(1,{referencedTable:'studio_question_versions'}):query.select();
@@ -1179,4 +1189,4 @@ app.addEventListener('change',event=>{
 
 document.addEventListener('click',e=>{if(e.target.closest('[data-self-preview]')){const host=document.querySelector('#self-essay-preview');host.innerHTML=richText(document.querySelector('#self-essay').value);window.MathJax?.typesetPromise?.([host]).catch(()=>{});}});
 
-document.addEventListener('click',async e=>{if(!e.target.closest('[data-export-ai-catalog]')||!isAdmin)return;try{await loadCatalog();const blob=new Blob([JSON.stringify([...catalogLeaves(),...vmCatalog()].map(({track,grade,path,id})=>({track,grade:grade??null,path,id})),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='TMath-danh-muc-hien-tai.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}catch(e){alert(e.message);}});
+document.addEventListener('click',async e=>{if(!e.target.closest('[data-export-ai-catalog]')||!isAdmin)return;try{await loadCatalog();const blob=new Blob([JSON.stringify([...catalogLeaves(),...vmCatalog(),...hsgLeaves(await hsgCatalog())].map(({track,grade,path,id})=>({track,grade:grade??null,path,id})),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='TMath-danh-muc-hien-tai.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}catch(e){alert(e.message);}});
