@@ -1,4 +1,4 @@
-const portalRoutes={home:'/',intro:'/gioi-thieu',privacy:'/quyen-rieng-tu',skills:'/hoc-sinh/ky-nang',weekly:'/hoc-sinh/tuan','weekly-errors':'/hoc-sinh/on-tap',vn:'/thpt',vietmath:'/vietmath',sat:'/sat',student:'/hoc-sinh',records:'/hoc-sinh/ket-qua',admin:'/admin',questions:'/questions',exams:'/exams',teacher:'/teacher',analytics:'/analytics',practice:'/practice',studentwork:'/student'};
+const portalRoutes={hsg:'/hsg',home:'/',intro:'/gioi-thieu',privacy:'/quyen-rieng-tu',skills:'/hoc-sinh/ky-nang',weekly:'/hoc-sinh/tuan','weekly-errors':'/hoc-sinh/on-tap',vn:'/thpt',vietmath:'/vietmath',sat:'/sat',student:'/hoc-sinh',records:'/hoc-sinh/ket-qua',admin:'/admin',questions:'/questions',exams:'/exams',teacher:'/teacher',analytics:'/analytics',practice:'/practice',studentwork:'/student'};
 function navigatePath(action){
   const path=portalRoutes[action];
   if(path&&location.pathname!==path)window.history.pushState(null,'',path);
