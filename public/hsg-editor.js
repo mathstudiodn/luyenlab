@@ -49,13 +49,17 @@ function hsgImportOptions(f){
  return active?f.hsgRows||[]:catalogLeaves();
 }
 async function hsgOpenImport(data){
- await go('hsg');
- const f=document.querySelector('#hsg-input');
- if(!f)return;
- const files=new DataTransfer();files.items.add(data.file);
- f.querySelector('input[type=file]').files=files.files;
- f.closest('details').open=true;
- f.dataset.lesson=data.leaf||'';
- f.requestSubmit();
- f.scrollIntoView({block:'start'});
+ const host=document.querySelector('#tex-preview');
+ const preview=document.createElement('div');
+ preview.id='hsg-preview';
+ host.replaceChildren(preview);
+ preview.textContent='Đang kiểm tra tệp…';
+ try{
+  const [chapters,rows]=await Promise.all([hsgCatalog(),hsgRows('questions')]);
+  if(!preview.isConnected)return;
+  await hsgRead(preview,data.file,'',hsgLeaves(chapters),rows,data.leaf,count=>{
+   preview.innerHTML='<p role="status">Đã lưu '+count+' câu HSG.</p>'+btn('Mở ngân hàng HSG','hsg');
+   document.querySelector('#tex-import').elements.file.value='';
+  });
+ }catch{preview.textContent='Không tải được ngân hàng HSG. Hãy thử lại.';}
 }

@@ -12,8 +12,39 @@ module.exports=async function hsgBrowser(browser,url){
   await p.locator('[data-go=hsg]').click();
   await p.locator('#hsg-outline summary').click();
   assert.equal(await p.locator('#hsg-outline li').innerText(),'Mệnh đề');
-  assert.equal(await p.locator('#hsg-outline button').count(),0);
-  await p.evaluate(async()=>{isAdmin=true;await hsgPage()});
+  assert.ok(await p.locator('#hsg-outline [data-go=student]').isVisible());
+  p.on('pageerror',e=>console.error(e.message));
+  await p.evaluate(async()=>{
+   studentSession={token:'test',id:'student'};
+   const original=studentRpc;
+   studentRpc=async(name,args)=>{
+    if(name!=='studio_hsg_practice')return original(name,args);
+    if(args.p_action==='list')return {rows:[{id:'a',lesson_id:'lesson',topics:[],exam:'Đề thử',type:'essay',level:3}],history:[]};
+    if(args.p_action==='start')return [{id:'a',type:'essay',q:'Chứng minh',choices:[],statements:[]}];
+    return [{credit:null,answer:'',why:'Lời giải mẫu'}];
+   };
+   await hsgPage();
+  });
+  const study=p.locator('.hsg-study');
+  await study.locator('[name=grade]').selectOption('11');
+  assert.ok(await study.locator('[type=submit]').isDisabled());
+  await study.locator('[name=grade]').selectOption('10');
+  await study.locator('[name=lesson]').selectOption('lesson');
+  await study.locator('[type=submit]').click();
+  await p.locator('#self-essay').fill('Bài làm');
+  await p.locator('[data-go=quick-check]').click();
+  await p.getByText('Lời giải mẫu').first().waitFor();
+  await p.locator('[data-go=quick-next]').click();
+  await p.locator('.hsg-card').waitFor();
+  await p.evaluate(()=>hsgPage());
+  await study.locator('[data-mode=timed]').click();
+  await study.locator('[type=submit]').click();
+  await p.locator('#timer').waitFor();
+  p.once('dialog',d=>d.accept());
+  await p.locator('[data-go=submit]').first().click();
+  await p.locator('.hsg-card').waitFor();
+  console.log('PASS HSG quick, timed, essay, filters and review');
+  await p.evaluate(async()=>{studentSession=null;isAdmin=true;await hsgPage()});
   await p.locator('#hsg-outline summary').first().click();
   assert.equal(await p.locator('[data-rename]').count(),2);
   console.log('PASS HSG route, public catalog and teacher controls');
@@ -68,33 +99,32 @@ module.exports=async function hsgBrowser(browser,url){
   await imp.locator('[name=grade]').selectOption('11');
   await imp.locator('[name=chapter]').selectOption({index:2});
   await imp.locator('[name=leaf]').selectOption(seq.id);
-  await imp.locator('[name=file]').setInputFiles('public/templates/mau-hsg.tex');
-  await imp.locator('button').click();
-  await p.locator('[data-leaf]').first().waitFor();
   for(const ext of ['zip','docx','tex']){
-   await p.locator('#hsg-input input').setInputFiles('public/templates/mau-hsg.'+ext);
-   await p.locator('#hsg-input button').click();
-   await p.locator('[data-leaf]').first().waitFor();
-   assert.equal(await p.locator('[data-leaf]').count(),4);
-   assert.equal(await p.locator('[data-leaf]').last().inputValue(),seq.id);
+   await imp.locator('[name=file]').setInputFiles('public/templates/mau-hsg.'+ext);
+   await p.locator('#tex-preview .question-content').first().waitFor();
+   assert.equal(await p.locator('#tex-preview .hsg-answer:visible').count(),4);
+   assert.ok(await p.locator('#tex-preview .question-content').first().evaluate(el=>el.getBoundingClientRect().top<innerHeight));
+   assert.equal(await p.locator('#hsg-preview [name=lesson_id]').inputValue(),seq.id);
    assert.equal(await p.locator('[data-level]').last().inputValue(),'3');
+   assert.ok(await imp.isVisible());
+   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   }
   console.log('PASS HSG grade 11 editor, dedicated save, native TeX, Word and ZIP');
   await p.evaluate(rows=>{hsgCatalog=async()=>rows;},fixture);
   await p.evaluate(async()=>{
    window.testSaved=[];
    hsgRows=async()=>[];
-   db.from=()=>({insert:batch=>({select:async()=>{testSaved=batch.map((r,i)=>({...r,id:'q'+i}));return {data:testSaved};}})});
+   db.from=()=>({update:()=>({eq:()=>({in:(_,ids)=>({select:async()=>({data:testSaved.filter(r=>ids.includes(r.id))})})})}),insert:batch=>({select:async()=>{testSaved=batch.map((r,i)=>({...r,id:'q'+i}));return {data:testSaved};}})});
    await hsgPage();
   });
   await p.locator('#hsg-outline .panel summary').first().click();
   for(const ext of ['zip','docx','tex']){
    await p.locator('#hsg-input input').setInputFiles(ext==='zip'?'public/templates/mau-tex-co-anh.zip':'public/templates/mau-cau-hoi.'+ext);
-   await p.locator('#hsg-input button').click();
    await p.locator('#hsg-preview [data-item]').first().waitFor();
    assert.equal(await p.locator('#hsg-preview [data-item]').count(),4,await p.locator('#hsg-preview [role=alert]').allTextContents().then(a=>a.join(' ')));
   }
   await p.locator('#hsg-preview [name=lesson_id]').selectOption('lesson');
+  await p.locator('#hsg-preview summary').click();
   await p.locator('#hsg-preview [name=topics]').first().check();
   for(const input of await p.locator('[data-pick]').all())await input.check();
   await p.locator('#hsg-preview button.primary').click();
@@ -102,6 +132,11 @@ module.exports=async function hsgBrowser(browser,url){
   const rows=await p.evaluate(()=>testSaved);
   assert.deepEqual(rows.map(r=>r.content.type),['mc','tf','short','essay']);
   assert.ok(rows.every((r,i)=>r.position===i+1&&r.topics[0]==='Đại số'&&r.lesson_id==='lesson'));
+  await p.locator('[data-draft]').first().check();
+  p.once('dialog',d=>d.accept());
+  await p.locator('[data-publish]').click();
+  await p.waitForFunction(()=>testSaved.filter(r=>r.status==='published').length===1);
+  assert.equal(await p.locator('[data-draft]').count(),3);
   await p.locator('[data-kind]').selectOption('essay');
   assert.equal(await p.locator('#hsg-results article').count(),1);
   await p.locator('[data-show]').first().click();

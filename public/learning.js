@@ -46,9 +46,9 @@ function beginQuick(questions,skillCheck=null){
 }
 function quickQuestion(){
   const i=run.index,q=run.questions[i],a=run.answers[i],checked=run.checked[i];
-  const controls=q.type==='mc'?choiceControls(q,i,a):q.type==='tf'?truthControls(q,i,a):shortControls(a);
-  const key=Array.isArray(q.answer)?q.answer.map((x,j)=>'abcd'[j]+') '+(x?'Đ':'S')).join(' · '):q.answer;
-  draw('<div class="toolbar"><strong>'+say('Luyện nhanh','Quick practice')+'</strong>'+btn(say('Tạm dừng','Exit'),'home')+'</div><div class="exam-scroll"><section class="panel question">'+positionBar(i+1,run.questions.length)+'<p>'+say('Luyện nhanh','Quick practice')+' · '+(i+1)+' / '+run.questions.length+'</p><h2>'+esc(q.language==='en'?(vmIndex.get(q.catalog_id)?.topic||q.topic):q.topic)+'</h2><div class="question-content">'+richText(q.q)+'</div>'+questionFigure(q)+'<fieldset class="quick-controls" '+(checked?'disabled':'')+'>'+controls+'</fieldset><div role="status" id="quick-status">'+(checked?'<h3>'+ (points(q,a)===1?say('Chính xác','Correct'):say('Xem lại đáp án','Review the answer'))+'</h3><p>'+say('Đáp án','Answer')+' · '+richText(key)+'</p><p>'+richText(q.why)+'</p>':'')+'</div></section></div>'+examNavigation(run,i,0,run.questions.length,true));
+  const controls=q.type==='mc'?choiceControls(q,i,a):q.type==='tf'?truthControls(q,i,a):q.type==='essay'?'<label>Lời giải<textarea id="self-essay" rows="6">'+esc(a||'')+'</textarea></label>':shortControls(a);
+  const key=run.hsg?hsgKey(q):Array.isArray(q.answer)?q.answer.map((x,j)=>'abcd'[j]+') '+(x?'Đ':'S')).join(' · '):q.answer;
+  draw('<div class="toolbar"><strong>'+say('Luyện nhanh','Quick practice')+'</strong>'+btn(say('Tạm dừng','Exit'),'home')+'</div><div class="exam-scroll"><section class="panel question">'+positionBar(i+1,run.questions.length)+'<p>'+say('Luyện nhanh','Quick practice')+' · '+(i+1)+' / '+run.questions.length+'</p><h2>'+esc(q.language==='en'?(vmIndex.get(q.catalog_id)?.topic||q.topic):q.topic)+'</h2><div class="question-content">'+richText(q.q)+'</div>'+questionFigure(q)+'<fieldset class="quick-controls" '+(checked?'disabled':'')+'>'+controls+'</fieldset><div role="status" id="quick-status">'+(checked?'<h3>'+ (q.type==='essay'?'Tự đối chiếu lời giải':(run.hsg?q.credit:points(q,a))===1?say('Chính xác','Correct'):say('Xem lại đáp án','Review the answer'))+'</h3><p>'+say('Đáp án','Answer')+' · '+richText(key)+'</p><p>'+richText(q.why||'')+'</p>':'')+'</div></section></div>'+examNavigation(run,i,0,run.questions.length,true));
   preview();
 }
 function checkQuick(){
@@ -56,6 +56,7 @@ function checkQuick(){
   if(!answerComplete(q,a,run.track)){
     document.querySelector('#quick-status').textContent=say('Hãy điền đủ đáp án hợp lệ.','Enter a complete, valid answer.');return;
   }
+  if(run.hsg)return hsgGrade(run,true);
   run.checked[run.index]=true;persist();exam();
 }
 function skillGroups(records,includeBlanks=false){
@@ -195,7 +196,7 @@ function importPreview(source,leaf,difficulty,word=false){
       if(md.meta){aiImportResults.set(pendingImport.length,{source:'file',reason:md.leaf?'Phân loại từ tệp':'Không khớp danh mục: '+md.meta.path,confidence:md.leaf?1:0,id:md.leaf?.id,difficulty:q.difficulty});}
       const duplicate=addDuplicate(q,'Câu '+(i+1)+' trong tệp');
       const index=pendingImport.push(q)-1;
-      return '<article><label><input type="checkbox" name="row" value="'+index+'" '+(duplicate&&!reasons.length?'':'checked')+'> Câu '+(i+1)+' · '+esc(bankTypes[q.type])+(q.source?' · '+esc(q.source):'')+(reasons.length?' · Bản nháp — '+esc(reasons.join(', ')):'')+(duplicate?' · '+esc(duplicateCaption(duplicate)):'')+'</label><details><summary>'+richText(q.q)+'</summary>'+[...q.choices,...q.statements].map(v=>'<p>'+richText(v)+'</p>').join('')+'<p>Đáp án · '+esc(Array.isArray(q.answer)?q.answer.map(v=>v?'Đ':'S').join(' / '):q.answer)+'</p><p>'+richText(q.why)+'</p></details>'+importRowAI(index)+'</article>';
+      return '<article><label><input type="checkbox" name="row" value="'+index+'" '+(duplicate&&!reasons.length?'':'checked')+'> Câu '+(i+1)+' · '+esc(bankTypes[q.type])+(q.source?' · '+esc(q.source):'')+(reasons.length?' · Bản nháp — '+esc(reasons.join(', ')):'')+(duplicate?' · '+esc(duplicateCaption(duplicate)):'')+'</label><details><summary>'+richText(q.q)+'</summary>'+[...q.choices,...q.statements].map(v=>'<p>'+richText(v)+'</p>').join('')+'<p>Đáp án · '+esc(Array.isArray(q.answer)?q.answer.map(v=>v?'Đ':'S').join(' / '):q.answer)+'</p><p>'+richText(q.why||'')+'</p></details>'+importRowAI(index)+'</article>';
     }catch(e){return '<p>Câu '+(i+1)+' · '+esc(e.message.replace(/^Câu 1: /,''))+'</p>';}
   });
   return '<form id="tex-save"><h3>'+blocks.length+' câu · '+esc(leaf?.path||'Phân loại từng câu')+' · '+esc(difficulty||'Chưa chọn mức độ')+'</h3>'+importAIControls()+rows.join('')+'<button type="submit" class="primary">Nhập câu đã chọn</button></form>';
