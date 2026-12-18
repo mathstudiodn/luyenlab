@@ -98,7 +98,7 @@ html=html.replace('V8.3.1 · source','V8.3.1 · '+buildId).replace('<meta name="
 writeFileSync('dist/index.html',html);
 const shell=[core,css,icon,'/vendor/supabase-2.49.1/supabase.js','/config.js'];
 writeFileSync('dist/sw.js','const BUILD_ID='+JSON.stringify(buildId)+', SHELL_PATHS='+JSON.stringify(shell)+';\n'+worker);
-writeFileSync('dist/version.json',JSON.stringify({version:'8.3.1',build:buildId,student:core,admin,css},null,2)+'\n');
+writeFileSync('dist/version.json',JSON.stringify({version:'8.3.1',build:buildId,student:core,admin,learning,css},null,2)+'\n');
 // Do not publish unbundled JavaScript and CSS alongside optimized assets.
 for(const file of readdirSync('public'))if(/\.(?:js|css)$/.test(file)&&file!=='config.js')rmSync('dist/'+file);
 const origin=new URL(url).origin;
