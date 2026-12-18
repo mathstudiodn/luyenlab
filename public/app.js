@@ -637,7 +637,7 @@ function renderSavedBank(message=''){
   const pages=Math.max(1,Math.ceil(rows.length/bankSize));
   bankPage=Math.min(bankPage,pages);
   const visible=rows.slice((bankPage-1)*bankSize,bankPage*bankSize);
-  section.innerHTML=`<h2>Câu đã lưu <small>(${rows.length}/${bank.length})</small></h2>
+  section.innerHTML=`<div class="actions">${btn("Ngân hàng HSG","hsg")}</div><h2>Câu đã lưu <small>(${rows.length}/${bank.length})</small></h2>
     <form id="bank-search"><label>Tìm theo ID nội bộ, nguồn, ID SAT hoặc nội dung đề <input type="search" name="query" value="${esc(bankSearchInput)}" placeholder="Ví dụ: 93954cfa"></label><button class="primary">Tìm kiếm</button><button type="button" data-go="clear-search">Xóa tìm kiếm</button></form>
     <div class="bank-filters">
       <label>Sắp xếp theo <select data-bank-order="key">${options([['grade','Lớp'],['chapter','Chương / chủ đề'],['lesson','Bài / kỹ năng'],['date','Thời gian nhập']],bankOrder.key)}</select></label>
