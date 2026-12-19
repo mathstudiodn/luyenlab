@@ -75,7 +75,7 @@ function recognizeIntoEditor(form){
       if(leaf){
         fields.grade.value=leaf.grade;fields.chapter.value='';fields.track.dispatchEvent(new Event('change',{bubbles:true}));
         fields.chapter.value=leaf.topic;fields.chapter.dispatchEvent(new Event('change',{bubbles:true}));
-        fields.topic.value=leaf.id;fields.difficulty.value=String(link.level);
+        fields.topic.value=leaf.id;fields.difficulty.value=link.difficulty||(['Easy','Easy','Medium','Hard','Hard'][link.level-1]||'');
       }
     }
     const prefix=splitSource(pasted);

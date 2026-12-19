@@ -2,9 +2,9 @@ const statusNames={published:'Xuất bản',draft:'Nháp',archived:'Thùng rác'
 const reportNames={answer:'Đáp án',wording:'Đề bài',image:'Hình vẽ',solution:'Lời giải'};
 let adminView='overview';
 let reviewResult=null;
-const liveQuestions=(english=false)=>scopeEligibleBank(bank).filter(q=>(english||!q.vietmath)&&(q.status??'published')==='published'&&q.type!=='essay');
+const liveQuestions=(english=false)=>scopeEligibleBank(bank).filter(q=>(english||!q.vietmath)&&(q.status??'published')==='published'&&(q.type!=='essay'||q.track==='hsg'));
 function quickChapter(q,leaf){
-  return JSON.stringify([q.track,q.track==='vn'?String(q.grade):'',leaf?.topic||q.topic]);
+  return JSON.stringify([q.track,q.track!=='sat'?String(q.grade):'',leaf?.topic||q.topic]);
 }
 function quickChoices(selectedGrade=''){
   const leaves=new Map(catalogLeaves().map(l=>[l.id,l]));
@@ -12,7 +12,7 @@ function quickChoices(selectedGrade=''){
   for(const q of v8English?v8TranslatedPool(liveQuestions(true)):liveQuestions()){
     if(q.track!==track||(selectedGrade&&String(q.grade)!==selectedGrade))continue;
     const leaf=leaves.get(q.catalog_id),key=quickChapter(q,leaf);
-    const group=groups.get(key)||{key,label:(q.track==='vn'?'Lớp '+q.grade+' / ':'')+(leaf?.topic||q.topic),total:0,skills:new Map()};
+    const group=groups.get(key)||{key,label:(q.track!=='sat'?'Lớp '+q.grade+' / ':'')+(leaf?.topic||q.topic),total:0,skills:new Map()};
     group.total++;
     if(leaf){
       const skill=group.skills.get(leaf.id)||{id:leaf.id,name:leaf.name,count:0};
@@ -37,7 +37,7 @@ document.addEventListener('change',event=>{
 });
 function quickPanel(){
   const groups=[...quickChoices().values()];
-  return '<section class="panel quick-panel"><h2>'+say('Luyện nhanh','Quick practice')+'</h2><form id="quick-form">'+(sat()?'':'<label>'+say('Lớp','Grade')+' <select name="grade"><option value="">'+say('Tất cả','All')+'</option><option>10</option><option>11</option><option>12</option></select></label>')+'<label>'+(v8English?'Chương':say('Chương','Domain'))+'<select name="chapter" required>'+optionsFor(groups,g=>g.key,g=>g.label)+'</select></label><label>'+(v8English?'Bài học':say('Bài học','Skill'))+'<select name="leaf">'+quickLessons(groups[0])+'</select></label><label>'+say('Số câu tối đa','Maximum questions')+'<select name="count"><option>5</option><option>10</option></select></label><button class="primary" '+(groups.length?'':'disabled')+'>'+say('Luyện ngay','Start quick practice')+'</button><p role="status">'+(groups.length?'':say('Chưa có câu đang dùng.','No published questions yet.'))+'</p></form></section>';
+  return '<section class="panel quick-panel"><h2>'+say('Luyện nhanh','Quick practice')+'</h2><form id="quick-form">'+(sat()?'':'<label>'+say('Lớp','Grade')+' <select name="grade"><option value="">'+say('Tất cả','All')+'</option><option>10</option><option>11</option><option>12</option></select></label>')+'<label>'+(v8English?'Chương':say('Chương','Domain'))+'<select name="chapter" required>'+optionsFor(groups,g=>g.key,g=>g.label)+'</select></label><label>'+(v8English?'Bài học':say('Bài học','Skill'))+'<select name="leaf">'+quickLessons(groups[0])+'</select></label><label>'+say('Số câu tối đa','Maximum questions')+'<select name="count"><option>5</option><option>10</option></select></label><button class="primary" '+(groups.length?'':'disabled')+'>'+say('Luyện ngay','Start quick practice')+'</button><p role="status">'+(groups.length?'':say('Chưa có câu đã xuất bản. Hãy đổi lớp hoặc chọn lộ trình khác ở trên.','No published questions yet.'))+'</p></form></section>';
 }
 function beginQuick(questions,skillCheck=null){
   if(!questions.length||run&&!confirm(say('Thay bài đang làm bằng lượt luyện này?','Replace the current attempt?')))return;
@@ -167,12 +167,16 @@ function importPreview(source,leaf,difficulty,word=false){
   const rows=blocks.map((block,i)=>{
     try{
       const md=sourceMetadata(block,catalogLeaves());block=md.raw;
-      if(md.meta?.track==='hsg')throw Error('Chọn lộ trình HSG để nhập câu này.');
-      const actualLeaf=md.meta?md.leaf:leaf;
-      const native=md.meta?.track==='vietmath'||aiImportLocks.vietmath;
-      if(native&&(md.meta?.track==='sat'||actualLeaf?.track==='sat'))throw Error('VietMath cần bài THPT.');
-      if(md.meta?.track==='vietmath'&&aiImportLocks.track&&!aiImportLocks.vietmath)throw Error('Hãy chọn VietMath hoặc Tất cả.');
-      const route=native?'vn':md.meta?.track||leaf?.track||aiImportLocks.track||'sat';
+      const locked=aiImportLocks.track;
+      const selected=locked||md.meta?.track||leaf?.track;
+      const hsg=selected==='hsg';
+      const native=aiImportLocks.vietmath||(!locked&&selected==='vietmath');
+      const target=native?'vn':selected;
+      const link=md.meta?.hsg||md.meta;
+      let actualLeaf=leaf||md.leaf;
+      if(hsg&&!leaf)actualLeaf=hsgLeaves().find(l=>l.id===link?.id||l.path===link?.path||l.source_id&&l.source_id===md.leaf?.id);
+      if(actualLeaf&&(actualLeaf.track!==target||aiImportLocks.grade&&Number(aiImportLocks.grade)!==actualLeaf.grade||aiImportLocks.topic&&aiImportLocks.topic!==actualLeaf.topic))actualLeaf=null;
+      const route=hsg?'vn':target||'sat';
       const input=word?block:block.match(/^[\s\S]*?\\end\{ex\}/)?.[0]??block;
       const reasons=importReviewReasons(input);
       let q;
@@ -192,11 +196,11 @@ function importPreview(source,leaf,difficulty,word=false){
       }
       if(route==='sat'&&['tf','essay'].includes(q.type))throw new Error('SAT không hỗ trợ dạng câu này.');
       if(md.meta&&md.meta.type!==q.type)throw Error('Loại câu trong metadata không khớp nội dung.');
-      Object.assign(q,{track:native?'vn':actualLeaf?.track||md.meta?.track||aiImportLocks.track,grade:md.meta?md.meta.grade:(actualLeaf?.grade??aiImportLocks.grade),topic:actualLeaf?.topic||(md.meta?'':aiImportLocks.topic),catalog_id:actualLeaf?.id||null,difficulty:md.meta?.difficulty||difficulty,image:''});
-      if(md.meta){aiImportResults.set(pendingImport.length,{source:'file',reason:md.leaf?'Phân loại từ tệp':'Không khớp danh mục: '+md.meta.path,confidence:md.leaf?1:0,id:md.leaf?.id,difficulty:q.difficulty});}
+      Object.assign(q,{track:target||'',grade:actualLeaf?.grade??aiImportLocks.grade??null,topic:actualLeaf?.topic||aiImportLocks.topic||'',catalog_id:actualLeaf?.id||null,difficulty:difficulty||md.meta?.difficulty||(hsg&&['Easy','Easy','Medium','Hard','Hard'][link?.level-1])||'',image:''});
+      if(md.meta)aiImportResults.set(pendingImport.length,{source:'file',reason:actualLeaf?'Phân loại từ tệp':'Chọn lại bài cho lộ trình này',confidence:actualLeaf?1:0,id:actualLeaf?.id,difficulty:q.difficulty});
       const duplicate=addDuplicate(q,'Câu '+(i+1)+' trong tệp');
       const index=pendingImport.push(q)-1;
-      return '<article><label><input type="checkbox" name="row" value="'+index+'" '+(duplicate&&!reasons.length?'':'checked')+'> Câu '+(i+1)+' · '+esc(bankTypes[q.type])+(q.source?' · '+esc(q.source):'')+(reasons.length?' · Bản nháp — '+esc(reasons.join(', ')):'')+(duplicate?' · '+esc(duplicateCaption(duplicate)):'')+'</label><details><summary>'+richText(q.q)+'</summary>'+[...q.choices,...q.statements].map(v=>'<p>'+richText(v)+'</p>').join('')+'<p>Đáp án · '+esc(Array.isArray(q.answer)?q.answer.map(v=>v?'Đ':'S').join(' / '):q.answer)+'</p><p>'+richText(q.why||'')+'</p></details>'+importRowAI(index)+'</article>';
+      return '<article class="hsg-card" data-import-index="'+index+'"><div class="actions"><label><input type="checkbox" name="row" value="'+index+'" '+(duplicate&&!reasons.length?'':'checked')+'> Câu '+(i+1)+' · '+esc(bankTypes[q.type])+'</label><button type="button" data-edit-import>Sửa</button></div><p data-import-alert>'+esc([...reasons,duplicate?duplicateCaption(duplicate):''].filter(Boolean).join(' · '))+'</p><div data-question>'+importContent(q)+'</div>'+importRowAI(index)+'</article>';
     }catch(e){return '<p>Câu '+(i+1)+' · '+esc(e.message.replace(/^Câu 1: /,''))+'</p>';}
   });
   return '<form id="tex-save"><h3>'+blocks.length+' câu · '+esc(leaf?.path||'Phân loại từng câu')+' · '+esc(difficulty||'Chưa chọn mức độ')+'</h3>'+importAIControls()+rows.join('')+'<button type="submit" class="primary">Nhập câu đã chọn</button></form>';
@@ -240,6 +244,12 @@ function reportQuestion(index){
 function updateAvailability(){
   const notice=document.querySelector('#availability');
   if(!db||!notice)return;
+  if(track==='hsg'){
+    const ids=new Set([...app.querySelectorAll('[name=topic]:checked')].map(x=>x.value));
+    const n=scopeEligibleBank(bank).filter(q=>q.track==='hsg'&&ids.has(q.catalog_id)).length;
+    notice.textContent=n?n+' câu đã xuất bản · Tự luận tự đối chiếu.':'Chọn thêm bài, đổi lớp hoặc chuyển lộ trình. Nếu chưa có câu, hãy báo thầy kiểm tra trạng thái xuất bản.';
+    return;
+  }
   if(document.querySelector('#self-language')?.value==='en'){notice.textContent='VietMath sử dụng câu hỏi tiếng Anh và bản dịch đã duyệt.';return;}
   const boxes=[...app.querySelectorAll('[name=topic]')],chosen=boxes.filter(x=>x.checked).map(x=>x.value);
   const missing=!sat()&&duration===190?graduationShortage(bank.filter(q=>!q.vietmath)):shortage(chosen,chosen.length===boxes.length);

@@ -33,15 +33,15 @@ function internalQuestionId(q,leaf){
   const lesson=part(leaf?.name,/^bai (\d+)\b/,'0');
   const suffix=/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(q.id)
     ?BigInt('0x'+q.id.replaceAll('-','')).toString(36).toUpperCase():q.id;
-  return [q.track==='sat'?'SAT':'L'+q.grade,(q.track==='sat'?'D':'C')+topic,
+  return [q.track==='sat'?'SAT':(q.track==='hsg'?'HSG-L':'L')+q.grade,(q.track==='sat'?'D':'C')+topic,
     (q.track==='sat'?'S':'B')+lesson,({mc:'MC',tf:'TF',short:'SA',essay:'ES'})[q.type],
     ({Easy:'E',Medium:'M',Hard:'H'})[q.difficulty],suffix].join('-');
 }
 
 function scopeIndex(leaves){return {ids:new Map(leaves.map(l=>[l.id,l])),topics:new Set(leaves.map(l=>JSON.stringify([l.track,Number(l.grade??0),l.topic])))};}
 function scopeMetadataIssue(q,leaves,index=scopeIndex(leaves)){
-  if(!q||!['vn','sat'].includes(q.track))return 'Lộ trình không hợp lệ';
-  if(q.track==='vn'&&![10,11,12].includes(Number(q.grade)))return 'Khối lớp không hợp lệ';
+  if(!q||!['vn','sat','hsg'].includes(q.track))return 'Lộ trình không hợp lệ';
+  if(q.track!=='sat'&&![10,11,12].includes(Number(q.grade)))return 'Khối lớp không hợp lệ';
   if(q.track==='sat'&&(!['mc','short'].includes(q.type)||q.grade!=null&&q.grade!==''&&Number(q.grade)!==0))return 'Loại câu hoặc lớp không phù hợp SAT';
   if(q.catalog_id){
     const leaf=index.ids.get(q.catalog_id);

@@ -163,6 +163,60 @@
   },
   {
     "track": "hsg",
+    "grade": 10,
+    "path": "Lớp 10 / Chuyên đề học sinh giỏi / Đại số",
+    "id": "b9e7b129-f25a-b121-ea93-2177a319813c"
+  },
+  {
+    "track": "hsg",
+    "grade": 10,
+    "path": "Lớp 10 / Chuyên đề học sinh giỏi / Bất đẳng thức",
+    "id": "2c9b53dd-e71e-34e6-9431-3bfba988c3f8"
+  },
+  {
+    "track": "hsg",
+    "grade": 10,
+    "path": "Lớp 10 / Chuyên đề học sinh giỏi / Số học",
+    "id": "e34c4f0a-bb62-a203-d875-0ecb06e5d69a"
+  },
+  {
+    "track": "hsg",
+    "grade": 10,
+    "path": "Lớp 10 / Chuyên đề học sinh giỏi / Tổ hợp",
+    "id": "162a5a92-9ec5-5732-37a8-1ad7346aea81"
+  },
+  {
+    "track": "hsg",
+    "grade": 10,
+    "path": "Lớp 10 / Chuyên đề học sinh giỏi / Hình học phẳng",
+    "id": "e0b0e47e-ab3c-2b8d-e6cd-454155b860b3"
+  },
+  {
+    "track": "hsg",
+    "grade": 10,
+    "path": "Lớp 10 / Chuyên đề học sinh giỏi / Hình học không gian",
+    "id": "f89d58a2-9b13-a37b-d485-103c09996a81"
+  },
+  {
+    "track": "hsg",
+    "grade": 10,
+    "path": "Lớp 10 / Chuyên đề học sinh giỏi / Giải tích",
+    "id": "599553b8-d522-41b2-1245-fc6ad5e9cf0b"
+  },
+  {
+    "track": "hsg",
+    "grade": 10,
+    "path": "Lớp 10 / Chuyên đề học sinh giỏi / Phương trình hàm",
+    "id": "d385473b-4316-9829-2ad9-03c06899cfef"
+  },
+  {
+    "track": "hsg",
+    "grade": 10,
+    "path": "Lớp 10 / Chuyên đề học sinh giỏi / Xác suất",
+    "id": "dbd5a904-de63-7124-34f8-f72af6736a41"
+  },
+  {
+    "track": "hsg",
     "grade": 11,
     "path": "Lớp 11 / Chương I. Hàm số lượng giác và phương trình lượng giác / Bài 1. Giá trị lượng giác của góc lượng giác",
     "id": "c0237215-2da3-43b1-8a89-6e46b2c3b238"
@@ -361,6 +415,60 @@
   },
   {
     "track": "hsg",
+    "grade": 11,
+    "path": "Lớp 11 / Chuyên đề học sinh giỏi / Đại số",
+    "id": "879d1096-0fe8-3c2b-d7d6-43708cd77720"
+  },
+  {
+    "track": "hsg",
+    "grade": 11,
+    "path": "Lớp 11 / Chuyên đề học sinh giỏi / Bất đẳng thức",
+    "id": "c4aa241f-e5a6-f32b-f0b3-b4cd3942ddb1"
+  },
+  {
+    "track": "hsg",
+    "grade": 11,
+    "path": "Lớp 11 / Chuyên đề học sinh giỏi / Số học",
+    "id": "cf59c4a0-63a3-1911-d9d3-95397a5f10c0"
+  },
+  {
+    "track": "hsg",
+    "grade": 11,
+    "path": "Lớp 11 / Chuyên đề học sinh giỏi / Tổ hợp",
+    "id": "d12bdf5c-f1f1-31d1-a03b-d7db48bd12e0"
+  },
+  {
+    "track": "hsg",
+    "grade": 11,
+    "path": "Lớp 11 / Chuyên đề học sinh giỏi / Hình học phẳng",
+    "id": "8856fa8a-4999-e262-b40a-d37755eefb61"
+  },
+  {
+    "track": "hsg",
+    "grade": 11,
+    "path": "Lớp 11 / Chuyên đề học sinh giỏi / Hình học không gian",
+    "id": "0ef5f380-f7df-544e-0c60-6c7bb6597aa8"
+  },
+  {
+    "track": "hsg",
+    "grade": 11,
+    "path": "Lớp 11 / Chuyên đề học sinh giỏi / Giải tích",
+    "id": "7deab87e-286f-7c45-e2d5-3f3f62a685cb"
+  },
+  {
+    "track": "hsg",
+    "grade": 11,
+    "path": "Lớp 11 / Chuyên đề học sinh giỏi / Phương trình hàm",
+    "id": "048a3663-4221-2abd-ab7d-86dd48973b5d"
+  },
+  {
+    "track": "hsg",
+    "grade": 11,
+    "path": "Lớp 11 / Chuyên đề học sinh giỏi / Xác suất",
+    "id": "2234bc8a-1070-2eaa-54eb-c0d169f583c6"
+  },
+  {
+    "track": "hsg",
     "grade": 12,
     "path": "Lớp 12 / Chương I. Ứng dụng đạo hàm để khảo sát và vẽ đồ thị hàm số / Bài 1. Tính đơn điệu và cực trị của hàm số",
     "id": "41897b1b-706e-4035-882b-24bc36d12c72"
@@ -472,5 +580,59 @@
     "grade": 12,
     "path": "Lớp 12 / Chương VI. Xác suất có điều kiện / Bài 19. Công thức xác suất toàn phần và công thức Bayes",
     "id": "2fbee594-707b-4ac5-9e51-9429c5520b45"
+  },
+  {
+    "track": "hsg",
+    "grade": 12,
+    "path": "Lớp 12 / Chuyên đề học sinh giỏi / Đại số",
+    "id": "75af2b7e-8920-606b-437c-58d800639c01"
+  },
+  {
+    "track": "hsg",
+    "grade": 12,
+    "path": "Lớp 12 / Chuyên đề học sinh giỏi / Bất đẳng thức",
+    "id": "063b7bac-b1c4-c777-97b3-586784171f5c"
+  },
+  {
+    "track": "hsg",
+    "grade": 12,
+    "path": "Lớp 12 / Chuyên đề học sinh giỏi / Số học",
+    "id": "ab181a9e-af97-6f56-7882-271be6bb0f16"
+  },
+  {
+    "track": "hsg",
+    "grade": 12,
+    "path": "Lớp 12 / Chuyên đề học sinh giỏi / Tổ hợp",
+    "id": "5ef6fa8b-f2cb-668e-a3c3-6fff093b98c8"
+  },
+  {
+    "track": "hsg",
+    "grade": 12,
+    "path": "Lớp 12 / Chuyên đề học sinh giỏi / Hình học phẳng",
+    "id": "aafcd120-fe90-1f5e-d40a-58443137b284"
+  },
+  {
+    "track": "hsg",
+    "grade": 12,
+    "path": "Lớp 12 / Chuyên đề học sinh giỏi / Hình học không gian",
+    "id": "3d656fc0-f454-2f69-7d27-d0f70e9e4652"
+  },
+  {
+    "track": "hsg",
+    "grade": 12,
+    "path": "Lớp 12 / Chuyên đề học sinh giỏi / Giải tích",
+    "id": "33b73d4f-e169-7169-3708-a3887805d6cc"
+  },
+  {
+    "track": "hsg",
+    "grade": 12,
+    "path": "Lớp 12 / Chuyên đề học sinh giỏi / Phương trình hàm",
+    "id": "aae8cf06-b295-bb67-2f62-dfc2d20fdf0d"
+  },
+  {
+    "track": "hsg",
+    "grade": 12,
+    "path": "Lớp 12 / Chuyên đề học sinh giỏi / Xác suất",
+    "id": "858e628f-4907-4d1f-920c-fb74275342ff"
   }
 ]

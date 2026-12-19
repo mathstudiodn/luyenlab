@@ -49,7 +49,7 @@ function skillPanel(answers,{readOnly=false,route=skillRoute(answers[0]||{})}={}
     const past=skillState(g.rows.slice(SKILL.TEST,2*SKILL.TEST)),now=skillState(g.rows.slice(0,SKILL.TEST));
     const check=lastSkillCheck(g.rows);
     const dropped=past.n===SKILL.TEST&&now.rate<past.rate;
-    return `<tr><th scope="row">${esc(labels.get(id)||say('Chưa phân loại','Unclassified'))}${actions}</th>
+    return `<tr><th scope="row">${esc(labels.get(id)||say('Chưa phân loại','Unclassified'))}${skillBadge(route,labels.get(id),g)}${actions}</th>
       <td><details><summary title="Wilson 95% · ${interval}"><span class="sk-chip">${id?states[g.state]:'—'} · ${skillPercentage(g.rate)}</span></summary>Wilson 95% · ${interval}</details>
       ${g.correct}/${g.n} ${say('câu đúng','correct')}
       ${check?'<p>'+(check.passed?say('Đã hoàn thành','Completed'):say('Cần luyện thêm','Keep practicing'))+' · '+check.correct+'/'+SKILL.TEST+'</p>':''}
@@ -86,7 +86,7 @@ async function showSkills(){
   try{
     const [answers,sessions]=await Promise.all([skillHistory(null,session),journalSessions(),loadCatalog()]);
     if(!host.isConnected||studentSession!==session)return;
-    host.innerHTML='<label>'+say('Lộ trình','Course')+'<select><option value="vn">THPT</option><option value="vietmath">VietMath · Tiếng Anh</option><option value="sat">SAT Math</option></select></label>'+skillStudyHours(sessions)+'<div class="sk-view"></div>';
+    host.innerHTML='<label>'+say('Lộ trình','Course')+'<select><option value="vn">THPT</option><option value="vietmath">VietMath · Tiếng Anh</option><option value="sat">SAT Math</option><option value="hsg">HSG</option></select></label>'+skillStudyHours(sessions)+'<div class="sk-view"></div>';
     const select=host.querySelector('select'),view=host.querySelector('.sk-view');
     select.value=skillRoute(answers[0]||{})||'vn';
     select.onchange=()=>{
@@ -162,3 +162,10 @@ document.addEventListener('click',event=>{
   const button=event.target.closest('[data-train]'),group=button?.closest('[data-leaf][data-route]');
   if(group)void trainSkill(group.dataset.leaf,group.dataset.route,button.dataset.train);
 });
+function skillBadge(route,name,group){
+ if(!name||group.state!=='solid')return '';
+ const symbol=/hình|geometry|góc|tam giác/i.test(name)?'△':/xác suất|thống kê|data/i.test(name)?'Σ':/hàm|function/i.test(name)?'ƒ':/số|đại số|algebra/i.test(name)?'x²':'✦';
+ const label={vn:'THPT',sat:'SAT',vietmath:'VietMath',hsg:'HSG'}[route];
+ if(!label)return '';
+ return '<span class="skill-master" title="Đúng từ 80% với ít nhất 8 lượt trong 40 lượt gần nhất"><b aria-hidden="true">'+symbol+'</b> Master · '+label+'<span class="sr-only"> '+esc(name)+'</span></span>';
+}
