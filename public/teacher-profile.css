@@ -36,3 +36,40 @@
  .tp-head,.tp-list,.tp-scroll,.tp-profile{position:static;max-height:none;overflow:visible}
  .tp-profile article,.tp-profile tr{break-inside:avoid}
 }
+.record-history{min-width:0;margin-block:1rem;--record-tone:color-mix(in srgb,currentColor 6%,transparent)}
+.record-history .bank-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+.record-history .bank-filters label,.record-history select{width:100%;min-width:0;margin:0}
+.record-history select,.record-history button{min-height:44px}
+.record-history .record-count{margin:16px 0 8px;font-weight:650;font-size:.9rem}
+.record-list{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.record-card{border:1px solid var(--line);border-radius:14px;background:var(--paper);overflow-wrap:anywhere}
+.record-card button.record-open{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:15px;text-align:left;white-space:normal;line-height:1.45;border:0;background:transparent;color:inherit;box-shadow:none}
+.record-open strong,.record-open small{display:block}
+.record-open small{font-weight:400;margin-top:4px;font-variant-numeric:tabular-nums}
+.record-score{padding:6px 10px;background:var(--record-tone);border-radius:9px;font-variant-numeric:tabular-nums}
+.record-open[aria-expanded=true]{background:var(--record-tone)}
+.record-open[aria-expanded=true]>span:last-child{transform:rotate(180deg)}
+.record-body{padding:0 15px 14px}
+.record-body p{margin:10px 0}
+.record-body .question-map{position:static;display:block;width:100%;max-height:none;margin:0;box-shadow:none}
+.record-body .map-numbers{display:flex;flex-wrap:wrap;gap:6px}
+.record-body .map-numbers button{min-width:44px}
+.record-pages:not(:empty),.record-other{margin-top:16px}
+.record-other summary{cursor:pointer;padding:12px 0;font-weight:650}
+@media(max-width:600px){
+ .tp-profile:has(.tp-papers){padding-inline:0}
+ .record-card button.record-open{grid-template-columns:minmax(0,1fr) auto auto;padding:12px;gap:6px}
+ .record-score{font-size:.82rem;padding:6px 8px}
+ .record-body .map-legend{margin-top:12px;gap:8px}
+ .record-history .bank-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .record-history .bank-filters label:nth-child(n+3),.record-history .bank-filters label:only-child{grid-column:1/-1}
+}
+@media(hover:hover){.record-card button.record-open:hover{background:var(--record-tone)}}
+#student-list .roster-more{margin:0;padding:0;border:0;background:transparent}
+#student-list .roster-more summary{display:flex;align-items:center;min-height:44px;padding:0 12px;cursor:pointer;font-weight:600}
+#student-list .roster-more[open]{flex-basis:100%}
+#student-list .roster-more>div{display:flex;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+@media(min-width:768px){
+ .ws-shell .ws-sidebar>label[for=ws-switch]{padding-inline-start:12px}
+ .ws-shell .ws-sidebar .admin-nav button{text-align:left;justify-content:flex-start;padding-inline-start:11px}
+}

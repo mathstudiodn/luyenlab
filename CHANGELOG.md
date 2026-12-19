@@ -2,6 +2,7 @@
 
 ## Chưa phát hành
 
+- Dùng chung bộ lọc, điểm và bản đồ câu hỏi cho Bài đã làm trong Quản lý lớp và Năng lực học sinh. Tách lượt chưa nộp, tránh lặp kết quả.
 - PR-F đưa HSG vào ngân hàng, danh mục, luyện tập, giao bài và nhật ký chung. Xem docs/hsg.md trước khi triển khai.
 - Xem trước và sửa từng câu khi nhập cả bốn lộ trình. Huy hiệu Master theo kỹ năng đã vững.
 - Khôi phục giao diện giáo viên khi thẻ cũ trỏ đến tệp đã thay đổi sau triển khai. Báo riêng lỗi xác minh quyền, tải giao diện, danh mục và ngân hàng.

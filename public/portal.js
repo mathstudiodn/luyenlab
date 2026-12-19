@@ -66,7 +66,7 @@ async function studentRecords(){
 }
 const stateLabels={pending:['Chờ chấm','Pending grading'],empty:['Chưa làm','Unanswered'],started:['Đang làm dở','Incomplete'],done:['Đã làm','Answered'],correct:['Đúng','Correct'],partial:['Đúng một phần','Partial credit'],wrong:['Sai','Incorrect']};
 function questionState(r,i,review){
-  const q=r.questions[i],a=r.answers[i];
+  const q=r.questions[i],a=r.answers?.[i];
   if(!answered(q,a))return 'empty';
   if(review&&q.type==='essay')return 'pending';
   if(review){const score=resultPoints(r,i);return score===1?'correct':score>0?'partial':'wrong';}
@@ -87,33 +87,80 @@ function questionMap(r,review=false){
 }
 function inspectAnswer(r,i){
   const q=r?.questions[i];if(!q)return;
-  const answer=r.answers[i],display=a=>Array.isArray(a)?a.map((v,j)=>'abcd'[j]+') '+(v===true?'Đúng':v===false?'Sai':'—')).join(' / '):a??'—';
+  const answer=r.answers?.[i],display=a=>Array.isArray(a)?a.map((v,j)=>'abcd'[j]+') '+(v===true?'Đúng':v===false?'Sai':'—')).join(' / '):a??'—';
   const state=stateLabels[questionState(r,i,true)][0];
   popup('<h2>'+say('Câu ','Question ')+(i+1)+' / '+r.questions.length+'</h2><p>'+esc(state)+'</p><p>'+richText(q.q)+'</p>'+(/^data:image\/(?:png|jpeg|webp);base64,/.test(q.image||'')?'<img class="figure" src="'+esc(q.image)+'" alt="Hình câu hỏi">':'')+'<ol>'+[...(q.choices||[]),...(q.statements||[])].map(v=>'<li>'+richText(v)+'</li>').join('')+'</ol><p>'+say('Đã chọn','Your answer')+' · '+richText(display(answer))+'</p><p>'+say('Đáp án','Answer')+' · '+richText(display(q.answer))+'</p><p>'+richText(q.why)+'</p>');
 }
-let adminRecords=[],adminReview=null,adminRequest=0;
-async function showStudentRecords(id,offset){
-  const host=document.querySelector('#admin-records');if(!isAdmin||!host)return;
-  app.querySelectorAll('[data-go^="admin-records:"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go==='admin-records:'+id+':0')));const req=++adminRequest;host.textContent='Đang tải kết quả…';adminReview=null;adminRecords=[];
-  try{
-    const rows=[];
-    for(let offset=0;;offset+=10){
-      const batch=await studentRpc('studio_admin_student_history',{p_student:id,p_offset:offset});
-      if(req!==adminRequest||!isAdmin||!host.isConnected)return;
-      rows.push(...batch);if(batch.length<10)break;
-    }
-    adminRecords=rows;
-    subjectScopes.delete('adminRecords');
-    const name=app.querySelector('[data-go="admin-records:'+id+':0"]')?.closest('li')?.querySelector('strong')?.textContent||'';
-    const scope=subjectScope('adminRecords',rows.flatMap(x=>x.result.questions.map(q=>({...q,track:x.result.track}))));
-    host.innerHTML=scope.html+'<h3>Kết quả · '+esc(name)+'</h3><p id="record-count"></p>'+rows.map((x,i)=>'<p data-record-row="'+i+'">'+btn((x.result.track==='sat'?'SAT Math':'Toán')+' · '+new Date(x.saved_at).toLocaleString('vi-VN')+' · '+accuracyText(x.result),'admin-review:'+i)+'</p>').join('')+'<div class="actions" id="record-pages"></div><section id="admin-detail"></section>';
-    filterAdminResults();
-  }catch{if(req===adminRequest)host.textContent='Không tải được kết quả. Kiểm tra quyền Admin và portal.sql.';}
+async function showStudentRecords(id,offset,container=null,attempts=[]){
+ const target=container||document.querySelector('#admin-records');
+ if(!isAdmin||!target)return;
+ if(!container)app.querySelectorAll('[data-go^="admin-records:"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go==='admin-records:'+id+':0')));
+ const host=document.createElement('div');
+ host.className='record-history';
+ host.innerHTML='<p role="status">Đang tải bài đã làm…</p>';
+ target.replaceChildren(host);
+ const scopeName=container?'profileRecords':'adminRecords';
+ const name=container?'':app.querySelector('[data-go="admin-records:'+id+':0"]')?.closest('li')?.querySelector('label')?.textContent.trim();
+ const known=new Map(attempts.map(a=>[a.attempt_id,a]));
+ function otherAttempts(){
+  return known.size?'<details class="record-other"><summary>Lượt khác và bài chưa nộp ('+known.size+')</summary>'+
+   [...known.values()].map(a=>'<p>Bắt đầu '+teacherDate(a.started)+' · '+(a.submitted?'Nộp '+teacherDate(a.submitted)+' · Điểm '+(a.score==null?'—':a.score+'%'):'Chưa nộp')+'</p>').join('')+'</details>':'';
+ }
+ try{
+  const rows=[];
+  for(let start=0;;start+=10){
+   const batch=await studentRpc('studio_admin_student_history',{p_student:id,p_offset:start});
+   if(!isAdmin||!host.isConnected)return;
+   for(const x of batch){
+    const r=x.result,info=known.get(x.attempt_id),i=rows.length;
+    known.delete(x.attempt_id);
+    const items=r.questions.map(q=>({...q,track:q.track||r.track,language:q.language||r.language}));
+    const route=vmScopeRow(items[0]||r).track;
+    const mode=r.assignmentId?'Bài được giao':r.mode==='quick'?'Luyện nhanh':'Thi thử';
+    const title=(teacherTracks[route]||'Toán')+' · '+mode;
+    const percent=teacherRecordPercent(r,info);
+    const html='<article class="record-card"><button class="record-open" data-review-row="'+i+'" aria-expanded="false">'+
+     '<span><strong>'+esc(title)+'</strong><small>Nộp '+teacherDate(x.saved_at)+' · '+r.questions.length+' câu</small></span>'+
+     '<span class="record-score">'+(percent==null?'Chưa có điểm':'Điểm '+percent.toLocaleString('vi-VN')+'%')+'</span><span aria-hidden="true">⌄</span></button>'+
+     '<div class="record-body" hidden></div></article>';
+    rows.push({r,items,html,info});
+   }
+   if(batch.length<10)break;
+  }
+  subjectScopes.delete(scopeName);
+  host.historyData={rows,scopeName};
+  host.innerHTML=(name?'<h3>Kết quả · '+esc(name)+'</h3>':'')+
+   '<div class="record-filters"></div><p tabindex="-1" class="record-count" role="status"></p><div class="record-list"></div><div class="record-pages actions"></div>'+otherAttempts();
+  filterAdminResults(host);
+  host.onclick=e=>{
+   if(!isAdmin)return;
+   const b=e.target.closest('button');
+   if(!b)return;
+   const card=b.closest('.record-card');
+   if(!card)return;
+   const toggle=card.querySelector('[data-review-row]'),row=rows[Number(toggle.dataset.reviewRow)];
+   if(b===toggle)showAdminReview(card,row);
+   else if(b.hasAttribute('data-record-question'))inspectAnswer(row.r,Number(b.dataset.recordQuestion));
+  };
+ }catch{
+  if(!host.isConnected||!isAdmin)return;
+  host.innerHTML='<p role="alert">Chưa tải được bài đã làm.</p><button>Thử lại</button>';
+  host.querySelector('button').onclick=()=>showStudentRecords(id,0,container,attempts);
+ }
 }
-function showAdminReview(index){
-  if(!isAdmin)return;
-  adminReview=adminRecords[index]?.result;if(!adminReview)return;
-  const r=adminReview,score=r.questions.reduce((s,q,i)=>s+resultPoints(r,i),0);
-  app.querySelector('#admin-detail').innerHTML='<h3>Chi tiết bài làm</h3><p>Điểm · '+(r.track==='vn'&&r.mode!=='quick'?vnScore(r).toFixed(2)+' / 10':Number(score.toFixed(2))+' / '+r.questions.length)+'</p><p>'+esc(accuracyText(r))+'</p>'+questionMap(r,true).replaceAll('data-go="inspect:','data-go="admin-inspect:');
+function showAdminReview(card,{r,info}){
+ const body=card.querySelector('.record-body'),button=card.querySelector('.record-open');
+ body.hidden=!body.hidden;
+ button.setAttribute('aria-expanded',String(!body.hidden));
+ if(body.hidden||body.childElementCount)return;
+ const a=resultAccuracy(r);
+ const points=r.questions.reduce((s,q,i)=>q.type==='essay'?s:s+resultPoints(r,i),0);
+ const total=r.questions.filter(q=>q.type!=='essay').length;
+ const grade=r.track==='vn'&&r.mode!=='quick'&&!r.assignmentId?vnScore(r).toFixed(2)+' / '+(r.vnFormat===94?7:10):Number(points.toFixed(2))+' / '+total;
+ body.innerHTML=(info?.started?'<p>Bắt đầu '+teacherDate(info.started)+'</p>':'')+
+  (total?'<p>Điểm bài làm · '+grade.replace('.',',')+'</p>':'')+
+  (total?'<p>Đúng hoàn toàn · '+a.correct+'/'+a.done+' câu đã trả lời</p>':'')+
+  '<p>Chọn số câu để xem bài làm, đáp án và lời giải.</p>'+
+  questionMap(r,true).replaceAll('data-go="inspect:','data-record-question="');
 }
 async function wordQuestionBlocks(file){return v8WordBlocks(file);}

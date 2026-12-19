@@ -333,6 +333,7 @@ await adminContext.close();
 await require('./skill-browser.js')(browser,url);
 await require('./weekly-browser.js')(browser,url);
 await require('./assignment-browser.js')(browser,url);
+await require('./profile-records.js')(browser,url);
 await require('./teacher-recovery.js')(browser,url);
 await require('./hsg-browser.js')(browser,url);
 await require('./experience-browser.js')(browser,url);

@@ -1,0 +1,66 @@
+const assert=require('node:assert/strict');
+module.exports=async function profileRecords(browser,url){
+ const p=await browser.newPage({viewport:{width:390,height:844}});
+ p.setDefaultTimeout(7000);
+ const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ try{
+  await p.route(/^https:/,r=>r.fulfill({json:[]}));
+  await p.goto(url+'/admin');
+  await p.locator('#login').waitFor();
+  await p.evaluate(async()=>{
+   isAdmin=true;await v81LoadAdmin();admin();
+   const old=studentRpc;
+   const stamp='2026-12-19T03:16:00Z';
+   studentRpc=async(name,args)=>{
+    if(name==='studio_teacher_names')return [{id:'t1',name:'An'}];
+    if(name==='studio_teacher_class')return {total:1,rooms:[],rows:[{id:'t1',name:'An',classes:'10A',pos:1,started:12,submitted:11,week_ms:0,active:false}],errors:[],slow:[],idle:1};
+    if(name==='studio_teacher_profile')return {answers:[],attempts:[{attempt_id:'a0',started:stamp,submitted:stamp,score:75},{attempt_id:'b',started:stamp}],sections:[]};
+    if(name==='studio_admin_student_history')return Array.from({length:11},(_,i)=>({
+     attempt_id:'a'+i,saved_at:stamp,result:{track:i===10?'hsg':'vn',mode:'quick',verification:'server_snapshot',answers:{0:'A',1:[true,true,true,false]},scores:{0:1,1:.5},
+     questions:[{grade:10,type:'mc',q:'Câu minh họa',answer:'A',choices:['A','B','C','D'],why:'Lời giải mẫu'},{grade:10,type:'tf',q:'Đúng hay sai?',answer:[true,true,true,true],statements:['Một','Hai','Ba','Bốn'],why:'Bốn ý đúng'}]}
+    })).slice(args.p_offset,args.p_offset+10);
+    return old(name,args);
+   };
+   v73Query=async()=>[];showAdminView('analytics');
+  });
+  await p.locator('[data-profile=t1]').click();
+  await p.locator('[data-profile-tab=papers]').click();
+  for(const selector of ['.tp-papers','#admin-records']){
+   if(selector==='#admin-records'){
+    await p.evaluate(async()=>{showAdminView('students');document.querySelector('#admin-records').closest('details').open=true;await rosterView(document.querySelector('#student-list'));});
+    const more=p.locator('.roster-more');
+    if(await more.count()){
+     assert.ok(await more.locator('[data-delete-student]').isHidden());
+     await more.locator('summary').click();
+     assert.ok(await more.locator('[data-unlock-student]').isVisible());
+    }
+    await p.locator('[data-go="admin-records:t1:0"]').click();
+   }
+   const panel=p.locator(selector);
+   await panel.locator('.record-open').first().waitFor();
+   assert.equal(await panel.locator('.record-open').count(),10);
+   assert.match(await panel.locator('.record-score').first().innerText(),/75%/);
+   if(selector==='.tp-papers')assert.match(await panel.locator('.record-other').textContent(),/Chưa nộp/);
+   await panel.locator('.record-open').first().click();
+   const q=panel.locator('[data-record-question="1"]');
+   await q.waitFor();
+   assert.match(await q.getAttribute('aria-label'),/Đúng một phần/);
+   for(const width of [360,390,844,1366]){
+    await p.setViewportSize({width,height:844});
+    assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+   }
+   await q.click();
+   await p.locator('dialog[open]').getByText('Bốn ý đúng').waitFor();
+   await p.keyboard.press('Escape');
+   await panel.locator('[data-record-page="2"]').click();
+   assert.equal(await panel.locator('.record-open').count(),1);
+   await panel.locator('[data-key=track]').selectOption('vn');
+   assert.equal(await panel.locator('.record-open').count(),10);
+   await panel.locator('[data-key=track]').selectOption('hsg');
+   assert.match(await panel.locator('.record-open').innerText(),/HSG/);
+   await p.setViewportSize({width:390,height:844});
+  }
+  assert.deepEqual(errors,[]);
+  console.log('PASS shared teacher history, filter, paging, partial score and inspection');
+ }finally{await p.close();}
+};

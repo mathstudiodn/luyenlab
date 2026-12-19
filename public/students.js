@@ -155,7 +155,7 @@ document.addEventListener('click',async e=>{
  if(!confirm('Xóa vĩnh viễn học sinh '+b.dataset.studentName+'? Tài khoản, phiên đăng nhập, lịch sử làm bài và bài được giao của học sinh này sẽ bị xóa. Không thể hoàn tác.'))return;
  b.disabled=true;
  try{const deleted=await studentRpc('studio_delete_student',{p_student:b.dataset.deleteStudent});if(!deleted)throw Error('Không tìm thấy học sinh.');
- ++adminRequest;++wsAnalyticsRequest;adminRecords=[];adminReview=null;const host=document.querySelector('#admin-records');if(host)host.innerHTML='';
+ ++wsAnalyticsRequest;const host=document.querySelector('#admin-records');if(host)host.innerHTML='';
  const analysis=document.querySelector('#ws-analytics');if(analysis)analysis.innerHTML='';
  document.querySelector('#pin-result').textContent='Đã xóa học sinh.';
  await listStudents();
