@@ -57,7 +57,23 @@ function v8Similarity(a,b){
  const opt=q=>[...(q.choices||[]),...(q.statements||[])].map(norm).sort().join('|');
  return opt(a)||opt(b)? .85*text+.15*(opt(a)===opt(b)?1:jac(gram(opt(a)),gram(opt(b)))):text;
 }
-function v8Library(){return '<section class="panel"><h2>Thư viện nguồn đề và bộ sưu tập</h2><p>Nguồn hiện có được lấy từ ngân hàng, không cần nhập lại.</p><div class="ws-form-grid"><label>Tìm nguồn<input id="v8-source-search" placeholder="Tên nguồn, mã đề…"></label><label>Trạng thái<select id="v8-source-status"><option value="">Tất cả</option><option value="published">Xuất bản</option><option value="draft">Nháp</option></select></label></div><button data-v8-sources>Thống kê nguồn</button><div id="v8-sources"></div><hr><form id="v8-collection-create"><label>Tên bộ sưu tập<input name="name" required maxlength="120"></label><label>Mô tả<input name="description" maxlength="500"></label><button class="primary">Tạo bộ sưu tập</button></form><button data-v8-collections>Tải bộ sưu tập</button><div id="v8-collections" role="status"></div></section>';}
+function v8Library(){
+ return `<section class="source-library">
+ <section class="panel"><div class="lib-head"><h2>Nguồn đề</h2><button data-v8-sources title="Làm mới nguồn" aria-label="Làm mới nguồn" class="row-icon">${rowIcon('swap')}</button></div>
+ <div class="lib-search"><label>Tìm nguồn<input type="search" id="v8-source-search" placeholder="Tên nguồn hoặc mã đề"></label>
+ <label>Trạng thái<select id="v8-source-status"><option value="">Tất cả</option><option value="published">Xuất bản</option><option value="draft">Nháp</option></select></label></div>
+ <div id="v8-sources" role="status"></div></section>
+ <section class="panel"><div class="lib-head"><h2>Bộ sưu tập</h2><button data-v8-collections class="row-icon" title="Làm mới bộ sưu tập" aria-label="Làm mới bộ sưu tập">${rowIcon('swap')}</button></div>
+ <details><summary>Tạo bộ sưu tập</summary><form id="v8-collection-create"><label>Tên bộ sưu tập<input name="name" required maxlength="120"></label><label>Mô tả<input name="description" maxlength="500"></label><button class="primary">Tạo bộ sưu tập</button></form></details>
+ <div id="v8-collections" role="status"></div></section></section>`;
+}
+function paintSources(){
+ const rows=v8SourceRows();
+ document.querySelector('#v8-sources').innerHTML=rows.length?
+ '<p class="muted">'+rows.length+' nguồn · '+rows.reduce((n,r)=>n+r[1],0)+' câu</p><div class="source-scroll">'+
+ rows.map(([name,count])=>`<button class="source-item" data-v8-source-open="${esc(name)}" title="Xem trong ngân hàng"><span>${esc(name||'Chưa có nguồn')}</span><small>${count} câu</small>${rowIcon('view')}</button>`).join('')+'</div>':'<p>Không tìm thấy nguồn phù hợp.</p>';
+}
+document.addEventListener('input',e=>{if(isAdmin&&e.target.matches('#v8-source-search,#v8-source-status'))paintSources();});
 function v8SourceRows(){const q=document.querySelector('#v8-source-search').value.toLowerCase(),status=document.querySelector('#v8-source-status').value,m=new Map();
  for(const x of bank){if(status&&x.status!==status)continue;const s=x.source||'';if(!s.toLowerCase().includes(q))continue;m.set(s,(m.get(s)||0)+1);}
  return [...m].sort((a,b)=>b[1]-a[1]);}
@@ -68,14 +84,22 @@ function v8MatrixRows(f){return [...f.querySelectorAll('.ws-matrix-row')].map(ro
 function v8Download(name,rows){const csv=rows.map(row=>row.map(x=>'"'+String(x??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
 function v8Diagnostic(pool,count=12){const groups=new Map();for(const q of pool){const k=q.catalog_id||q.topic;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(q);}const queues=[...groups.values()].map(a=>pick(a,a.length)),out=[];while(out.length<count&&queues.some(a=>a.length))for(const a of queues){if(out.length>=count)break;if(a.length)out.push(a.shift());}return out;}
 function v8Plan(records,scope){const s=scopeSummary(records,scope),all=catalogLeaves().filter(l=>questionScope(l)===scope.replace(/^en/,'vn')),seen=new Map(s.skills.map(g=>[g.id,g]));return all.map(l=>({id:l.id,label:l.path,...(seen.get(l.id)||{total:0,accuracy:null})})).sort((a,b)=>(a.total<3?1:0)-(b.total<3?1:0)||(a.accuracy??100)-(b.accuracy??100));}
-async function v8RenderCollections(){const h=document.querySelector('#v8-collections');const rows=await v8Collections();h.innerHTML=rows.map(c=>'<article class="ws-hit"><strong>'+esc(c.name)+'</strong><p>'+esc(c.description||'')+' · '+c.question_ids.length+' câu</p><button data-v8-open-collection="'+c.id+'">Mở</button> <button data-v8-remove-collection="'+c.id+'">Xóa bộ sưu tập</button></article>').join('')||'Chưa có bộ sưu tập.';}
-document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='v8-collection-create'||!isAdmin)return;e.preventDefault();const h=document.querySelector('#v8-collections'),b=e.submitter;b.disabled=true;try{await v73Write(db.from('studio_v8_collections').insert({name:f.elements.name.value.trim(),description:f.elements.description.value.trim()}));f.reset();await v8RenderCollections();}catch(err){h.textContent=err.message;}finally{b.disabled=false;}});
+async function v8RenderCollections(){
+ const host=document.querySelector('#v8-collections');
+ host.textContent='Đang tải…';
+ const rows=await v8Collections();
+ if(!host.isConnected)return;
+ host.innerHTML=rows.map(c=>`<article class="lib-item"><div><strong>${esc(c.name)}</strong><small>${c.question_ids.length} câu</small>${c.description?'<p>'+esc(c.description)+'</p>':''}</div>
+ <button class="row-icon" data-v8-open-collection="${esc(c.id)}" title="Mở bộ sưu tập" aria-label="Mở ${esc(c.name)}">${rowIcon('view')}</button>
+ <button class="row-icon" data-v8-remove-collection="${esc(c.id)}" title="Xóa bộ sưu tập" aria-label="Xóa ${esc(c.name)}">${rowIcon('trash')}</button></article>`).join('')||'<p>Chưa có bộ sưu tập. Sau khi tạo, thầy có thể thêm câu hỏi từ ngân hàng.</p>';
+}
+document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='v8-collection-create'||!isAdmin)return;e.preventDefault();const h=document.querySelector('#v8-collections'),b=e.submitter;b.disabled=true;try{await v73Write(db.from('studio_v8_collections').insert({name:f.elements.name.value.trim(),description:f.elements.description.value.trim()}));f.reset();f.closest("details").open=false;await v8RenderCollections();}catch(err){h.textContent=err.message;}finally{b.disabled=false;}});
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-v8-sources],[data-v8-source-open],[data-v8-collections],[data-v8-open-collection],[data-v8-remove-collection],[data-v8-bank-source],[data-v8-bank-collection],[data-v8-quality],[data-v8-matrix-check],[data-v8-matrix-export],[data-v8-study]');if(!b)return;
  const adminAction=!b.hasAttribute('data-v8-study');if(adminAction&&!isAdmin||!adminAction&&(!studentSession||isAdmin))return;
  b.disabled=true;let h=null;
  try{
- if(b.hasAttribute('data-v8-sources')){h=document.querySelector('#v8-sources');h.innerHTML='<div class="table-wrap"><table><thead><tr><th>Nguồn</th><th>Số câu</th><th></th></tr></thead><tbody>'+v8SourceRows().map(([s,n])=>'<tr><td>'+esc(s||'Chưa có nguồn')+'</td><td>'+n+'</td><td><button data-v8-source-open="'+esc(s)+'">Xem</button></td></tr>').join('')+'</tbody></table></div>';}
+ if(b.hasAttribute('data-v8-sources'))paintSources();
  else if(b.hasAttribute('data-v8-source-open')){bankFilters.source=b.dataset.v8SourceOpen||'__missing__';bankFilters.status=document.querySelector('#v8-source-status').value;bankFilters.search='';bankFilters.topic='';bankFilters.lesson='';bankFilters.difficulty='';bankFilters.ai=false;bankSelection.clear();bankPage=1;showAdminView('bank');renderSavedBank();}
  else if(b.hasAttribute('data-v8-collections')){h=document.querySelector('#v8-collections');await v8RenderCollections();}
  else if(b.dataset.v8RemoveCollection){if(confirm('Xóa bộ sưu tập? Không xóa câu hỏi.')){await v73Write(db.from('studio_v8_collections').delete().eq('id',b.dataset.v8RemoveCollection));await v8RenderCollections();}}

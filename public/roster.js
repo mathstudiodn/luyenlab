@@ -276,3 +276,23 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape')for(const d of document.querySelectorAll('.roster-more[open]')){d.open=false;d.querySelector('summary').focus();}
 });
+
+// Long-lived teacher tabs keep the old script even when a new build is live.
+let lastVersionCheck=0;
+async function checkTeacherBuild(){
+ const shell=document.querySelector('.ws-content');
+ if(!shell||!isAdmin||Date.now()-lastVersionCheck<60000)return;
+ lastVersionCheck=Date.now();
+ try{
+  const {build}=await (await fetch('/version.json',{cache:'no-store'})).json();
+  const current=document.querySelector('meta[name="tmath-build"]')?.content.split(' ').pop();
+  if(!shell.isConnected||!current||!/^[0-9a-f]{16}$/.test(build)||current===build||shell.querySelector('.update-notice'))return;
+  const notice=document.createElement('div');
+  notice.className='panel update-notice';
+  notice.setAttribute('role','status');
+  notice.innerHTML='Có phiên bản mới. Thầy hãy lưu nội dung đang soạn trước khi tải lại. <button type="button">Tải lại trang</button>';
+  notice.querySelector('button').onclick=()=>location.reload();
+  shell.prepend(notice);
+ }catch{/* Keep the current workspace available offline. */}
+}
+if(typeof window!=='undefined')window.addEventListener('focus',checkTeacherBuild);

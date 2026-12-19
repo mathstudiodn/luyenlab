@@ -143,6 +143,10 @@ function showAdminView(key){
   const pane=app.querySelector('[data-view="'+key+'"]');if(!pane)return;
   const detail=pane.querySelector(':scope > details');if(detail)detail.open=true;
   if(key==='savedexams')void loadPapers();
+  if(key==='v8library'){
+    pane.querySelector('[data-v8-sources]').click();
+    pane.querySelector('[data-v8-collections]').click();
+  }
   if(key==='reports')void loadReports(pane);
   if(key==='analytics')void openTeacherClass(pane.querySelector('#ws-analytics'));
 }

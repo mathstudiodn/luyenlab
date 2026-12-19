@@ -49,15 +49,27 @@ module.exports=async function weeklyBrowser(browser,url){
     await p.locator('[data-go="weekly-errors"]').first().click();
     await p.locator('#weekly-main details summary').first().click();
     await p.getByText(/Câu đã ngừng xuất bản/).waitFor();
-    await p.evaluate(()=>go('home'));
+    assert.equal(await p.locator('.study-grid button').count(),10);
     await p.locator('[data-go=ranking]').click();
     await p.locator('.podium').waitFor();
     await p.locator('#rank-period').selectOption('paper');
     await p.locator('#rank-paper').waitFor();
     assert.equal(await p.locator('.podium div').count(),3);
-    await p.evaluate(()=>go('home'));
+    assert.equal(await p.locator('.study-grid button').count(),10);
     await p.locator('[data-go=badges]').click();
-    await p.locator('.medals').waitFor();
+    await p.locator('#ws-student-output .medals').waitFor();
+    assert.ok(await p.locator('.no-medals').evaluate(el=>el.clientWidth===el.parentElement.clientWidth));
+    await p.locator('.study-grid [data-go=skills]').click();
+    await p.locator('#ws-student-output .sk-view').waitFor();
+    await p.locator('.study-grid [data-go=records]').click();
+    await p.locator('#ws-student-output #history-panel').waitFor();
+    await p.evaluate(()=>{loadBank=async()=>{};v8LoadTranslations=async()=>{};});
+    for(const [button,content] of [['v8-study=diagnostic','#v8-start-diagnostic'],['v8-study=plan','#v8-study-content'],['ws-student=adaptive','[data-ws-adaptive]'],['ws-student=assignments','[data-ws-refresh]']]){
+      await p.locator('.study-grid [data-'+button+']').click();
+      await p.locator('#ws-student-output '+content).first().waitFor();
+      assert.equal(await p.locator('.study-grid [aria-pressed=true]').count(),1);
+    }
+    assert.equal(new URL(p.url()).pathname,'/');
     assert.deepEqual(errors,[]);
     console.log('PASS weekly plan, goals, home course counts and mistake review on mobile');
   }finally{await context.close();}

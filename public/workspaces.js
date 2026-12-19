@@ -3,8 +3,8 @@ const workspaceGroups=[
  ['questions','Quản lý câu hỏi','Ngân hàng câu hỏi',[['overview','Tổng quan'],['bank','Ngân hàng'],['v8library','Nguồn & bộ sưu tập'],['editor','Soạn câu hỏi'],['tex','Nhập TeX / Word'],['pdf','Nhập PDF'],['catalog','Danh mục']]],
  ['exams','Quản lý đề','Thiết kế đề',[['examstudio','Tạo đề & giao bài'],['savedexams','Đề đã lưu']]],
  ['teacher','Quản lý lớp','Giảng dạy',[['students','Học sinh'],['classes','Lớp học & tiến độ'],['grading','Chấm bài tự luận']]],
- ['analytics','Kết quả học tập','Phân tích',[['analytics','Năng lực học sinh'],['v8quality','Chất lượng câu hỏi'],['coverage','Độ phủ'],['reports','Báo lỗi & chất lượng']]],
- ['admin','Quản trị','Quản trị',[['settings','Cài đặt AI'],['backup','Sao lưu ngân hàng']]]
+ ['analytics','Kết quả học tập','Phân tích',[['analytics','Năng lực học sinh'],['v8quality','Chất lượng câu hỏi'],['coverage','Độ phủ']]],
+ ['admin','Quản trị','Quản trị',[['settings','Cài đặt AI'],['backup','Sao lưu ngân hàng'],['reports','Báo lỗi & chất lượng']]]
 ];
 const wsTabs=Object.fromEntries(workspaceGroups.flatMap(g=>g[3]));
 function compactWorkspaceNav(){
@@ -63,6 +63,31 @@ function studentWorkspace(){
 async function wsRpc(name,args){return studentRpc(name,args);}
 document.addEventListener('change',e=>{if(e.target.id==='ws-page'&&isAdmin)showAdminView(e.target.value);if(e.target.id==='ws-switch'&&isAdmin){const g=workspaceGroups.find(g=>g[0]===e.target.value);if(g)showAdminView(g[3][0][0]);}});
 let wsAnalyticsRequest=0,wsStudentRequest=0;
+// Replace the output node so detached requests cannot paint over another feature.
+function studyPane(key){
+ const grid=app.querySelector('.study-grid'),old=app.querySelector('#ws-student-output');
+ if(!grid||!old||!studentSession||isAdmin)return null;
+ const current=[...grid.querySelectorAll('button')].find(b=>Object.values(b.dataset).includes(key));
+ if(!current)return null;
+ ++wsStudentRequest;++studentPageRequest;
+ const panel=old.cloneNode(false);
+ old.replaceWith(panel);
+ for(const b of grid.querySelectorAll('button')){
+  b.setAttribute('aria-pressed',String(b===current));
+  b.setAttribute('aria-controls',panel.id);
+ }
+ panel.textContent='Đang tải…';
+ panel.scrollIntoView({block:'nearest'});
+ return panel;
+}
+function studyDraw(panel,key,html){
+ if(!panel)return draw(studentTabs(key)+html);
+ if(panel.isConnected){panel.innerHTML=html;panel.scrollIntoView({block:'nearest'});}
+}
+document.addEventListener('click',event=>{
+ const button=event.target.closest('.study-grid button:not([data-go])');
+ if(button)studyPane(button.dataset.v8Study||button.dataset.wsStudent);
+},true);
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-ws-student],[data-ws-analytics],[data-ws-assignment],[data-ws-student-id]');if(!b)return;b.disabled=true;const host=document.querySelector(b.hasAttribute('data-ws-student')||b.hasAttribute('data-ws-assignment')?'#ws-student-output':'#ws-analytics');if(!host){b.disabled=false;return;}try{
  if(b.hasAttribute('data-ws-analytics')&&isAdmin){++wsAnalyticsRequest;await rosterView(host,true);}
  else if(b.dataset.wsStudentId&&isAdmin){await viewStudentHistory(b,host);}

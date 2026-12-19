@@ -16,3 +16,5 @@ console.log('PASS: workspace groups, duplicate similarity, exact quota, shortage
 assert.equal(get("generateWorkspaceExam(pool,{mode:'multi',track:'vn',grade:12,rows:[{leaf:'weak',Easy:1,Medium:0,Hard:0},{leaf:'strong',Easy:0,Medium:1,Hard:1}]}).length"),3);
 assert.throws(()=>get("generateWorkspaceExam(pool,{mode:'multi',track:'vn',grade:12,rows:[{leaf:'weak',Easy:1,Medium:0,Hard:0},{leaf:'weak',Easy:1,Medium:0,Hard:0}]})"),/khác nhau/);
 console.log('PASS: matrix multiple skills and duplicate skill rejection');
+assert.equal(get("workspaceGroups.find(g=>g[3].some(([key])=>key==='reports'))[0]"),'admin');
+assert.equal(get("workspaceGroups.flatMap(g=>g[3]).filter(([key])=>key==='reports').length"),1);

@@ -260,7 +260,7 @@ function weeklyGoalForm(route,goal){
     say('Số tuần','Weeks')+'<input name="weeks" type="number" min="1" max="104" value="'+esc(goal?.weeks)+'" required></label><label>'+
     say('Giờ mỗi tuần','Hours/week')+'<input name="hours" type="number" min="5" max="20" value="'+esc(goal?.hours)+'" required></label><button class="primary">'+say('Lưu mục tiêu','Save goal')+'</button></form>';
 }
-async function weeklyGo(action){
+async function weeklyGo(action,pane=null){
   const [key,requested,id,kind]=action.split(':'),session=studentSession;
   const route=Object.hasOwn(weeklyTracks,requested)?requested:'vn';
   if(key==='weekly-info'){
@@ -283,7 +283,7 @@ async function weeklyGo(action){
   if(key==='weekly-do')return trainSkill(id,route,kind);
   page=key;track=route==='vietmath'?'vn':route;v8English=route==='vietmath';
   const errors=key==='weekly-errors';
-  draw(studentTabs(key)+'<section class="panel weekly-view"><h1>'+(errors?say('Sổ lỗi sai','Mistake notebook'):say('Kế hoạch tuần','Weekly plan'))+'</h1>'+
+  studyDraw(pane,key,'<section class="panel weekly-view"><h1>'+(errors?say('Sổ lỗi sai','Mistake notebook'):say('Kế hoạch tuần','Weekly plan'))+'</h1>'+
     weeklyChooser(route,key)+'<div id="weekly-main">'+say('Đang tải…','Loading…')+'</div><p role="status" id="weekly-status"></p></section>');
   const host=document.getElementById('weekly-main'),notice=document.getElementById('weekly-status');
   const rpc=p_goal=>studentRpc('studio_weekly_goal',{p_token:session.token,p_track:route,p_goal});
