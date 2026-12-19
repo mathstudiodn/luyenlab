@@ -36,6 +36,7 @@ function weeklyIsExam(row){return row.mode==='timed'&&['exam','assignment'].incl
 // The ranking works without a score model. Explicit teacher configuration is
 // required before displaying scaled scores, gains or a forecast.
 function weeklyModel(route,settings,rows=[]){
+  if(route==='hsg')return null;
   const satMath=route==='sat',model=settings[satMath?'sat':'vn10'];
   if(!satMath&&model?.source==='vnWeights')return weeklyVnModel(model,rows);
   if(!model||!model.perQuestion||!Number.isInteger(model.total)||model.total<1)return null;
@@ -118,7 +119,7 @@ function weeklyMistakes(rows){
   }
   return [...missed.values()].map(r=>({...r,fixed:latest.get(r.question_id).correct}));
 }
-const weeklyTracks={vn:'THPT',vietmath:'VietMath',sat:'SAT Math'};
+const weeklyTracks={vn:'THPT',vietmath:'VietMath',sat:'SAT Math',hsg:'HSG'};
 function weeklyChooser(route,action){
   return '<div class="actions">'+Object.entries(weeklyTracks).map(([id,title])=>btn(title,action+':'+id,route===id?'primary':'')).join('')+'</div>';
 }
@@ -193,7 +194,7 @@ function weeklyPlan(route,rows,goal,settings,names,sessions){
     '</p><p>'+say('Thời gian lấy từ bài học và ít nhất 8 câu có bấm giờ, gồm xem lại. Thiếu mẫu dùng số phút học và luyện trong cấu hình','Uses lesson time and at least 8 active questions, including review. Otherwise uses configured lesson and practice minutes')+' ('+settings.lessonMinutes+' + '+settings.practiceMinutes+').</p></details>';
 }
 async function weeklyPool(route){
-  const base=route==='sat'?'sat':'vn';
+  const base=route==='vietmath'?'vn':route;
   await Promise.all([loadCatalog(),loadBank({summary:true,route:base}),route==='vietmath'?v8LoadTranslations(true):null]);
   return (route==='vietmath'?v8TranslatedPool(liveQuestions(true)):liveQuestions()).filter(q=>q.track===base);
 }
@@ -202,7 +203,7 @@ async function weeklyBegin(route,questions,host,session){
   const hydrated=await v81Hydrate(questions);
   if(host.isConnected&&session===studentSession){
     const previous=track,previousLanguage=v8English;
-    track=route==='sat'?'sat':'vn';v8English=route==='vietmath';
+    track=route==='vietmath'?'vn':route;v8English=route==='vietmath';
     if(!beginQuick(hydrated)){track=previous;v8English=previousLanguage;}
   }
 }
@@ -280,7 +281,7 @@ async function weeklyGo(action){
   }
   if(!session)return go('student');
   if(key==='weekly-do')return trainSkill(id,route,kind);
-  page=key;track=route==='sat'?'sat':'vn';v8English=route==='vietmath';
+  page=key;track=route==='vietmath'?'vn':route;v8English=route==='vietmath';
   const errors=key==='weekly-errors';
   draw(studentTabs(key)+'<section class="panel weekly-view"><h1>'+(errors?say('Sổ lỗi sai','Mistake notebook'):say('Kế hoạch tuần','Weekly plan'))+'</h1>'+
     weeklyChooser(route,key)+'<div id="weekly-main">'+say('Đang tải…','Loading…')+'</div><p role="status" id="weekly-status"></p></section>');

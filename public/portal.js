@@ -35,13 +35,13 @@ function historyPanel(){
   const value=(q,k)=>String(k==='skill'?q.catalog_id??'':q[k]??'');
   const matches=(q,n)=>keys.slice(0,n).every(k=>!recordFilters[k]||value(q,k)===recordFilters[k]);
   const filters=keys.map((k,i)=>{
-    if(k==='grade'&&recordFilters.track!=='vn'){recordFilters.grade='';return '';}
+    if(k==='grade'&&!['vn','hsg'].includes(recordFilters.track)){recordFilters.grade='';return '';}
     const values=[...new Set(flat.filter(q=>matches(q,i)).map(q=>value(q,k)).filter(Boolean))].sort();
     if(!values.includes(recordFilters[k]))recordFilters[k]='';
-    return '<label>'+['Lộ trình','Lớp','Chương / chủ đề','Bài / kỹ năng'][i]+'<select data-record-filter="'+k+'"><option value="">Tất cả</option>'+values.map(v=>'<option value="'+esc(v)+'" '+(recordFilters[k]===v?'selected':'')+'>'+esc(k==='track'?(v==='sat'?'SAT':'Toán'):k==='skill'?names.get(v)||v:v)+'</option>').join('')+'</select></label>';
+    return '<label>'+['Lộ trình','Lớp','Chương / chủ đề','Bài / kỹ năng'][i]+'<select data-record-filter="'+k+'"><option value="">Tất cả</option>'+values.map(v=>'<option value="'+esc(v)+'" '+(recordFilters[k]===v?'selected':'')+'>'+esc(k==='track'?(v==='sat'?'SAT':v==='hsg'?'HSG':'Toán'):k==='skill'?names.get(v)||v:v)+'</option>').join('')+'</select></label>';
   }).join('');
   const rows=history.flatMap((r,i)=>r.questions.some(q=>matches({...q,track:r.track},4))?[{r,i}]:[]);
-  return '<h2>Kết quả đã lưu</h2><div class="bank-filters">'+filters+'</div><p>'+rows.length+' lượt làm phù hợp</p>'+rows.map(({r,i})=>'<p>'+btn((r.track==='sat'?'SAT Math':'Toán')+' · '+(r.mode==='quick'?'Luyện nhanh':'Thi thử')+' · '+new Date(r.date).toLocaleString('vi-VN')+' · '+accuracyText(r),'result:'+i)+'</p>').join('')+(rows.length?progressTable(rows.map(x=>x.r)):'');
+  return '<h2>Kết quả đã lưu</h2><div class="bank-filters">'+filters+'</div><p>'+rows.length+' lượt làm phù hợp</p>'+rows.map(({r,i})=>'<p>'+btn((r.track==='sat'?'SAT Math':r.track==='hsg'?'HSG':'Toán')+' · '+(r.mode==='quick'?'Luyện nhanh':'Thi thử')+' · '+new Date(r.date).toLocaleString('vi-VN')+' · '+accuracyText(r),'result:'+i)+'</p>').join('')+(rows.length?progressTable(rows.map(x=>x.r)):'');
 }
 async function studentRecords(){
   page='student';track='vn';

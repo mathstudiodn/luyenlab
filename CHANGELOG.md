@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- PR-F đưa HSG vào ngân hàng, danh mục, luyện tập, giao bài và nhật ký chung. Xem docs/hsg.md trước khi triển khai.
+- Xem trước và sửa từng câu khi nhập cả bốn lộ trình. Huy hiệu Master theo kỹ năng đã vững.
 - Khôi phục giao diện giáo viên khi thẻ cũ trỏ đến tệp đã thay đổi sau triển khai. Báo riêng lỗi xác minh quyền, tải giao diện, danh mục và ngân hàng.
 - HSG có luyện nhanh, thi thử tính giờ, lọc theo bài và đề gốc, lịch sử riêng. Cần chạy supabase/hsg-practice.sql sau hsg-bank.sql và v83.sql.
 - Nhập HSG hiển thị ngay câu hỏi, đáp án và lời giải trong màn hình nhập chung. Cho phép duyệt nhiều bản nháp đã chọn.

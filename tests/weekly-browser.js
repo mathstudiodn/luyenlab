@@ -9,7 +9,7 @@ module.exports=async function weeklyBrowser(browser,url){
     await p.route(/^https:/,r=>r.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'application/json'},body:'[]'}));
     await p.goto(url);
     await p.locator('.weekly-start').waitFor();
-    assert.equal(await p.locator('[data-go^="weekly-trial:"]').count(),3);
+    assert.equal(await p.locator('[data-go^="weekly-trial:"]').count(),4);
     await p.evaluate(async()=>{
       studentSession={id:'sample',token:'mock'};
       const leaf=catalogLeaves().find(l=>l.track==='vn');

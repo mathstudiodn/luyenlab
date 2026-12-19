@@ -4,7 +4,7 @@ const teacherColumns={
   name:'Họ và tên',birth_year:'Năm sinh',started:'Đã bắt đầu',submitted:'Bài đã nộp',
   average:'Điểm TB (%)',best:'Cao nhất (%)',last_at:'Gần nhất',week_ms:'Giờ học 7 ngày',weakest:'Kỹ năng yếu nhất'
 };
-const teacherTracks={vn:'THPT',sat:'SAT Math',vietmath:'VietMath'};
+const teacherTracks={hsg:'HSG',vn:'THPT',sat:'SAT Math',vietmath:'VietMath'};
 const teacherTabs={summary:'Tổng quan',skills:'Kỹ năng',papers:'Bài đã làm',timing:'Thời gian',errors:'Lỗi sai'};
 function teacherDate(value){
   return value?new Date(value).toLocaleString('vi-VN',{dateStyle:'short',timeStyle:'short'}):'—';
@@ -24,7 +24,7 @@ async function teacherDraft(trackName,id,student,room){
   if(!pool.length)throw Error('Chưa có câu đã xuất bản cho kỹ năng này.');
   if(!isAdmin||adminView!=='analytics')return;
   wsDraft=pick(pool,Math.min(10,pool.length));
-  wsDraftTrack=trackName==='sat'?'sat':'vn';
+  wsDraftTrack=trackName==='vietmath'?'vn':trackName;
   wsDraftLanguage=trackName==='vietmath'?'en':'vi';
   wsSavedId=null;
   showAdminView('examstudio');

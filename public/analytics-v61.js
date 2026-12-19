@@ -1,9 +1,9 @@
 // Scope history by actual question metadata; never mix SAT and THPT grades.
-const learningScopes=[['sat','SAT Math'],['vn10','Toán · Lớp 10'],['vn11','Toán · Lớp 11'],['vn12','Toán · Lớp 12'],['en10','VietMath · Lớp 10'],['en11','VietMath · Lớp 11'],['en12','VietMath · Lớp 12']];
+const learningScopes=[['hsg','HSG'],['sat','SAT Math'],['vn10','Toán · Lớp 10'],['vn11','Toán · Lớp 11'],['vn12','Toán · Lớp 12'],['en10','VietMath · Lớp 10'],['en11','VietMath · Lớp 11'],['en12','VietMath · Lớp 12']];
 function questionScope(q,r={},leaves=[]){
  const leaf=leaves.find(l=>l.id===q.catalog_id);
  const route=q.track||r.track||leaf?.track;
- if(route==='sat')return 'sat';
+ if(route==='sat'||route==='hsg')return route;
  if(route!=='vn')return '';
  const grade=Number(q.grade??leaf?.grade);
  return [10,11,12].includes(grade)?((q.language==='en'||r.language==='en')?'en':'vn')+grade:'';
@@ -64,7 +64,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.learningScope){scopedProfile(host,data.records,b.dataset.learningScope,data.mode,data.size,1);return;}if(b.dataset.mistakePage){scopedProfile(host,data.records,data.scope,data.mode,data.size,Number(b.dataset.mistakePage));return;}
  if(!studentSession||isAdmin)return;
  const scope=b.dataset.retryScope,s=scopeSummary(data.records,scope),qs=[...new Map([...s.samples].reverse().map(x=>[x.q.id||canonicalQuestion(x.q),x.correct?null:x.q])).values()].filter(Boolean).slice(0,10);
- if(!qs.length)return;const previous=track;track=scope==='sat'?'sat':'vn';orgBeginScoped(qs,previous);
+ if(!qs.length)return;const previous=track;track=scope==='hsg'?'hsg':scope==='sat'?'sat':'vn';orgBeginScoped(qs,previous);
 });
 function orgBeginScoped(qs,previous){beginQuick(qs);if(run?.questions!==qs)track=previous;}
 
