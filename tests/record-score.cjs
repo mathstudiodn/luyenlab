@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');
+const source=require('node:fs').readFileSync('public/teacher-profile.js','utf8');
+const score=new Function(source.slice(source.indexOf('function teacherRecordPercent'),source.indexOf('function teacherDate'))+'return teacherRecordPercent')();
+const result={verification:'server_snapshot',scores:{0:1,1:.5}};
+assert.equal(score(result),75);
+assert.equal(score({...result,verification:'unverified_legacy'}),null);
+assert.equal(score(result,{score:0}),0);
+assert.equal(score({...result,scores:{}}),null);
+assert.equal(score({...result,scores:{0:1,1:1,2:0}}),66.7);
+console.log('PASS teacher partial credit, zero, rounding and unverified attempts');

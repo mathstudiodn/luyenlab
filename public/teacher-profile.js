@@ -6,6 +6,12 @@ const teacherColumns={
 };
 const teacherTracks={hsg:'HSG',vn:'THPT',sat:'SAT Math',vietmath:'VietMath'};
 const teacherTabs={summary:'Tổng quan',skills:'Kỹ năng',papers:'Bài đã làm',timing:'Thời gian',errors:'Lỗi sai'};
+function teacherRecordPercent(result,attempt){
+  if(Number.isFinite(attempt?.score))return attempt.score;
+  if(!['server_snapshot','server_current_version'].includes(result.verification))return null;
+  const scores=Object.values(result.scores||{}).filter(v=>Number.isFinite(v)&&v>=0&&v<=1);
+  return scores.length?Number((100*scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1)):null;
+}
 function teacherDate(value){
   return value?new Date(value).toLocaleString('vi-VN',{dateStyle:'short',timeStyle:'short'}):'—';
 }
@@ -75,8 +81,7 @@ function teacherSummary(row,detail,labels){
 function teacherDetails(tab,row,detail,route,labels,questions){
   const answers=detail.answers.filter(a=>a.track===route);
   if(tab==='skills')return skillPanel(answers,{readOnly:true,route});
-  if(tab==='papers')return '<button data-papers>Chi tiết bài tự luyện</button><div class="tp-papers"></div>'+
-    teacherTable(['Bắt đầu','Nộp','Điểm (%)'],detail.attempts.map(a=>'<tr><th scope="row">'+teacherDate(a.started)+'</th><td>'+teacherDate(a.submitted)+'</td><td>'+(a.score??'—')+'</td></tr>'));
+  if(tab==='papers')return '<section class="tp-papers"></section>';
   if(tab==='timing')return '<h3>Trung vị mỗi câu</h3>'+(['timed','free'].map(mode=>skillTiming(answers,mode)).join('')||'Chưa đủ mẫu.')+
     '<h3>Thời gian các phần · mọi lộ trình</h3>'+teacherTable(['Bắt đầu','Phần','Hoạt động','Giới hạn','Còn lại','Bỏ trống'],detail.sections.map(s=>'<tr><th scope="row">'+teacherDate(s.started_at)+'</th><td>'+esc(s.section_id)+'</td><td>'+skillDuration(s.active_ms)+'</td><td>'+(s.limit_sec==null?'—':s.limit_sec+' s')+'</td><td>'+(s.time_left_sec==null?'—':s.time_left_sec+' s')+'</td><td>'+s.unanswered_at_end+'</td></tr>'));
   if(tab==='errors'){
@@ -127,6 +132,7 @@ async function openTeacherClass(host){
       '<div class="tp-metrics">'+['started','submitted','average','best'].map(k=>'<div><small>'+teacherColumns[k]+'</small><strong>'+(row[k]??'—')+'</strong></div>').join('')+'</div>'+
       '<div class="actions">'+Object.entries(teacherTabs).map(([k,v])=>'<button data-profile-tab="'+k+'" aria-pressed="'+(k===state.tab)+'">'+v+'</button>').join('')+'</div></div>'+
       routeSelect+teacherDetails(state.tab,row,detail,route,labels,questions);
+    if(state.tab==='papers')void showStudentRecords(row.id,0,profile.querySelector('.tp-papers'),detail.attempts);
     profile.scrollTop=0;
   }
   async function show(row,tab='summary'){
@@ -205,16 +211,7 @@ async function openTeacherClass(host){
         const skill=selected.matrix.filter(s=>s.n>=SKILL.MIN_SAMPLE&&s.rate<SKILL.SOLID)[Number(d.coach)];
         await teacherDraft(skill.track,skill.skill,selected.id);
       }else if(d.group!==undefined)await teacherDraft(page.weak.track,page.weak.skill_id,null,state.room);
-      else if(d.papers!==undefined){
-        const output=get('.tp-papers');
-        const rows=await studentRpc('studio_admin_student_history',{p_student:selected.id,p_offset:Number(d.papers)});
-        if(!output.isConnected||!live())return;
-        output.innerHTML=rows.map(r=>'<details><summary>'+teacherDate(r.saved_at)+' · '+esc(accuracyText(r.result))+'</summary>'+
-          r.result.questions.map((q,i)=>'<p>'+richText(q.q)+'</p><p>Đã trả lời · '+esc(String(r.result.answers?.[i]??'—'))+'</p>').join('')+'</details>').join('')||'Chưa có bài.';
-        button.dataset.papers=String(Number(d.papers)+10);
-        button.textContent=rows.length===10?'Xem 10 bài tiếp theo':'Quay lại bài mới nhất';
-        if(rows.length!==10)button.dataset.papers='0';
-      }else if(d.remove!==undefined){
+      else if(d.remove!==undefined){
         const ids=[...list.querySelectorAll('[data-select]:checked')].map(x=>x.dataset.select);
         if(!ids.length||!confirm('Xóa vĩnh viễn '+ids.length+' học sinh, bài giao và kết quả?\n'+page.rows.filter(r=>ids.includes(r.id)).map(rosterLabel).join('\n')))return;
         button.disabled=true;

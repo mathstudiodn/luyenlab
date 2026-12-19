@@ -1063,8 +1063,6 @@ async function go(action){
 if(key==='records'){await studentRecords();return;}
 if(key==='inspect'){inspectAnswer(reviewResult,Number(arg));return;}
 if(key==='admin-records'){await showStudentRecords(arg,Number(extra)||0);return;}
-if(key==='admin-review'){showAdminReview(Number(arg));return;}
-if(key==='admin-inspect'&&isAdmin){inspectAnswer(adminReview,Number(arg));return;}
 if(key==='recognize'&&isAdmin){recognizeIntoEditor(document.querySelector('#question-form'));return;}if(key==='bank-preview'&&isAdmin){const q=bank.find(row=>row.id===arg);if(q)fullPreview(q);return;}if(key==='preview-editor'){previewEditor();return;}
 if(key==='bank-note'&&isAdmin){editBankNote(arg);return;}
 if(key==='versions'&&isAdmin){await questionVersions(arg);return;}

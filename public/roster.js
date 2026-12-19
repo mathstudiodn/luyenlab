@@ -139,7 +139,7 @@ document.addEventListener('change',async e=>{
 });
 
 function refreshRoster(){
-  ++adminRequest;++wsAnalyticsRequest;adminRecords=[];adminReview=null;
+  ++wsAnalyticsRequest;
   document.querySelector('#admin-records')?.replaceChildren();
   document.querySelector('#ws-analytics')?.replaceChildren();
   document.querySelector('#v73-class-list')?.replaceChildren();
@@ -189,9 +189,10 @@ async function rosterView(host,analytics=false){
     list.innerHTML=visible.map(s=>{
       const name=esc(rosterLabel(s)),id=esc(s.id);
       const actions=analytics?'<button aria-pressed="false" data-ws-student-id="'+id+'">'+name+'</button>':
-        '<button data-year-id="'+id+'" data-year="'+(s.birth_year||'')+'">Sửa năm sinh</button>'+btn('Xem kết quả','admin-records:'+id+':0')+btn('Cấp lại PIN','reset-pin:'+id)+
+        btn('Xem kết quả','admin-records:'+id+':0')+btn('Cấp lại PIN','reset-pin:'+id)+
+        '<details class="roster-more"><summary aria-label="Thao tác khác cho '+name+'">Thêm ⋯</summary><div><button data-year-id="'+id+'" data-year="'+(s.birth_year||'')+'">Sửa năm sinh</button>'+
         '<button type="button" data-unlock-student="'+id+'" data-name="'+name+'">Mở khóa đăng nhập</button>'+
-        '<button class="danger-outline" data-delete-student="'+id+'" data-student-name="'+name+'">Xóa học sinh</button>';
+        '<button class="danger-outline" data-delete-student="'+id+'" data-student-name="'+name+'">Xóa học sinh</button></div></details>';
       return '<li><div><label><input type="checkbox" value="'+id+'"> '+name+'</label><div>'+esc(s.classes||'Chưa xếp lớp')+' · '+id.slice(-8)+'</div></div><div class="actions">'+actions+'</div></li>';
     }).join('')||'<li>Không có học sinh phù hợp.</li>';
     sync();
