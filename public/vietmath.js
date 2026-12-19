@@ -17,7 +17,7 @@ function vmOutline(){
   return '<details class="panel"><summary>VietMath · Lớp 10–12</summary>'+
     catalog.grades.map(g=>'<details><summary>Lớp '+esc(g.grade)+'</summary>'+
       g.chapters.map(c=>'<details><summary>'+esc(c.name)+'</summary><ul>'+
-        c.lessons.map(l=>'<li>'+esc(l.name)+'</li>').join('')+'</ul></details>').join('')+'</details>').join('')+'</details>';
+        c.lessons.map(l=>'<li data-outline-id="vm:'+esc(l.id)+'">'+esc(l.name)+'</li>').join('')+'</ul></details>').join('')+'</details>').join('')+'</details>';
 }
 function vmSettings(html){
   const replacements=[

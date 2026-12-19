@@ -26,11 +26,11 @@ function formatIcon(key){
     return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">'+starts.map((x,i)=>'<path d="M'+x+' '+(5+i*4.5)+'H'+ends[i]+'"/>').join('')+'</svg>';
   }
   if(key==='clearAlign')return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 10h18M3 15h9M3 20h9M15 15l6 6M21 15l-6 6"/></svg>';
-  return {bold:'<b>B</b>',italic:'<i>I</i>',underline:'<u>U</u>',normal:'Tx'}[key];
+  return {bold:'<b>B</b>',italic:'<i>I</i>',underline:'<u>U</u>',normal:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 14 14 3l7 7-10 11H9zM7 10l7 7m-4 4h12"/></svg>' }[key];
 }
-function formatBar(){
+function formatBar(target='q'){
   const button=key=>'<button type="button" data-format-prompt="'+key+'" title="'+formatLabels[key]+'" aria-label="'+formatLabels[key]+'" '+(['normal','clearAlign'].includes(key)?'':'aria-pressed="false"')+'>'+formatIcon(key)+'</button>';
-  return '<div class="format-bar" role="toolbar" aria-label="Định dạng đề bài"><div role="group" aria-label="Kiểu chữ">'+formatInline.map(button).join('')+'</div><div role="group" aria-label="Căn lề">'+formatAlign.map(button).join('')+button('clearAlign')+'</div><div role="group" aria-label="Xóa định dạng">'+button('normal')+'</div></div>';
+  return '<div class="format-bar" role="toolbar" data-field="'+target+'" aria-label="Định dạng '+(target==='q'?'đề bài':'lời giải')+'"><div role="group" aria-label="Kiểu chữ">'+formatInline.map(button).join('')+'</div><div role="group" aria-label="Căn lề">'+formatAlign.map(button).join('')+button('clearAlign')+'</div><div role="group" aria-label="Xóa định dạng">'+button('normal')+'</div></div>';
 }
 function formatRange(field){
   let start=field.selectionStart,end=field.selectionEnd;
@@ -45,15 +45,15 @@ function formatRange(field){
 }
 function formatActive(text,key){return text.includes('[['+key+']]')&&text.includes('[[/'+key+']]');}
 function syncFormat(field){
-  if(!field?.matches('#question-form [name=q]'))return;
+  if(!field?.matches('#question-form :is([name=q],[name=why])'))return;
   const {text}=formatRange(field);const alignment=formatAlign.find(k=>formatActive(text,k));
-  field.form.querySelectorAll('[data-format-prompt][aria-pressed]').forEach(b=>{const k=b.dataset.formatPrompt;b.setAttribute('aria-pressed',String(formatAlign.includes(k)?alignment===k:formatActive(text,k)));});
+  field.form.querySelectorAll('[data-field="'+field.name+'"] [data-format-prompt][aria-pressed]').forEach(b=>{const k=b.dataset.formatPrompt;b.setAttribute('aria-pressed',String(formatAlign.includes(k)?alignment===k:formatActive(text,k)));});
 }
 document.addEventListener('pointerdown',event=>{if(event.target.closest('[data-format-prompt]'))event.preventDefault();});
 for(const name of ['select','input','keyup','focusin','pointerup'])document.addEventListener(name,event=>syncFormat(event.target));
 document.addEventListener('click',event=>{
   const button=event.target.closest('[data-format-prompt]');if(!button)return;
-  const key=button.dataset.formatPrompt,field=button.closest('form')?.elements.q;if(!field)return;
+  const key=button.dataset.formatPrompt,field=button.closest('form')?.elements[button.closest('.format-bar').dataset.field];if(!field)return;
   const {start,end,text}=formatRange(field);if(!text)return;
   const remove=(value,keys)=>value.replace(new RegExp('\\[\\[/?(?:'+keys.join('|')+')\\]\\]','g'),'');
   let next=text;
@@ -75,7 +75,7 @@ function subjectScope(name,items){
   for(const [key,label] of [['track','Lộ trình'],['grade','Lớp'],['topic','Chương / chủ đề'],['catalog_id','Tên bài / kỹ năng']]){
     if(key==='grade'&&!['vn','vietmath','hsg'].includes(state.track)){state.grade='';continue;}
     const names=new Map(catalogLeaves().map(l=>[l.id,state.track==='vietmath'?vmLeaf(l).name:l.name]));
-    const values=key==='track'?(name==='bank'?['vn','vietmath','sat','hsg']:['bank','reports','adminRecords','profileRecords','coverage'].includes(name)?['vn','vietmath','sat','hsg']:['vn','sat','hsg']):key==='grade'?['10','11','12']:[...new Set(rows.map(r=>String(r[key]??'')).filter(Boolean))];
+    const values=key==='track'?(name==='bank'?['vn','vietmath','sat','hsg']:['catalog','bank','reports','adminRecords','profileRecords','coverage'].includes(name)?['vn','vietmath','sat','hsg']:['vn','sat','hsg']):key==='grade'?['10','11','12']:[...new Set(rows.map(r=>String(r[key]??'')).filter(Boolean))];
     if(!values.includes(state[key]))state[key]='';
     selects.push('<label>'+label+'<select data-scope="'+name+'" data-key="'+key+'"><option value="">Tất cả</option>'+values.map(v=>'<option value="'+esc(v)+'" '+(state[key]===v?'selected':'')+'>'+esc(key==='track'?(v==='vn'?'THPT':v==='vietmath'?'VietMath':v==='hsg'?'Học sinh giỏi (HSG)':'SAT'):key==='catalog_id'?names.get(v)||v:v)+'</option>').join('')+'</select></label>');
     if(state[key])rows=rows.filter(r=>String(r[key])===state[key]);
@@ -87,8 +87,8 @@ function scopeMatch(name,row){
   return Object.entries(subjectScopes.get(name)||{}).every(([k,v])=>!v||String(row?.[k])===v);
 }
 function filterOutline(){
-  const leaves=catalogLeaves().map(l=>({...l,catalog_id:l.id})),scope=subjectScope('catalog',leaves);
-  const ids=new Set(scope.rows.map(l=>l.id)),root=document.querySelector('#catalog-outline');
+  const leaves=[...catalogLeaves(),...vmCatalog()].map(l=>({...l,catalog_id:l.id})),scope=subjectScope('catalog',leaves);
+  const ids=new Set(scope.rows.map(l=>(l.track==='vietmath'?'vm:':'')+l.id)),root=document.querySelector('#catalog-outline');
   if(!root)return;
   document.querySelector('#catalog-filters').innerHTML=scope.html;
   const active=Object.values(subjectScopes.get('catalog')).some(Boolean);

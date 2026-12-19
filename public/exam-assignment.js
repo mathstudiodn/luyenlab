@@ -58,7 +58,7 @@ function showTimedDraft(form,plan){
   };
   const host=form.parentElement;
   host.querySelector('h3').textContent=(plan.kind==='sat_timed'?'SAT Math':'THPT')+' · '+plan.sections.length+' × '+form.elements.minutes.value+' phút · '+wsDraft.length+' câu'+(plan.hard?' · thích ứng (xấp xỉ)':' · cố định');
-  for(const el of host.querySelectorAll('[data-draft-up],[data-draft-down],[data-draft-replace]'))el.remove();
+  for(const el of host.querySelectorAll('[data-draft-up],[data-draft-down]'))el.remove();
   form.querySelector('button.primary').textContent='Giao đề tính giờ';
 }
 function timedPayload(plan,payload,custom){

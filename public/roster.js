@@ -189,10 +189,12 @@ async function rosterView(host,analytics=false){
     list.innerHTML=visible.map(s=>{
       const name=esc(rosterLabel(s)),id=esc(s.id);
       const actions=analytics?'<button aria-pressed="false" data-ws-student-id="'+id+'">'+name+'</button>':
-        btn('Xem kết quả','admin-records:'+id+':0')+btn('Cấp lại PIN','reset-pin:'+id)+
-        '<details class="roster-more"><summary aria-label="Thao tác khác cho '+name+'">Thêm ⋯</summary><div><button data-year-id="'+id+'" data-year="'+(s.birth_year||'')+'">Sửa năm sinh</button>'+
-        '<button type="button" data-unlock-student="'+id+'" data-name="'+name+'">Mở khóa đăng nhập</button>'+
-        '<button class="danger-outline" data-delete-student="'+id+'" data-student-name="'+name+'">Xóa học sinh</button></div></details>';
+        '<button class="row-icon" aria-label="Xem kết quả" title="Xem kết quả" aria-expanded="false" data-go="admin-records:'+id+':0">'+rowIcon('view')+'</button>'+
+        '<button class="row-icon" title="Sửa năm sinh" aria-label="Sửa năm sinh" data-year-id="'+id+'" data-year="'+(s.birth_year||'')+'">'+rowIcon('edit')+'</button>'+
+        '<button class="row-icon" title="Xóa học sinh" aria-label="Xóa học sinh" data-delete-student="'+id+'" data-student-name="'+name+'">'+rowIcon('trash')+'</button>'+
+        '<details class="roster-more"><summary title="Xem thêm" aria-label="Thao tác khác cho '+name+'">'+rowIcon('more')+'</summary><div>'+
+        '<button data-go="reset-pin:'+id+'">'+rowIcon('pin')+' Cấp lại PIN</button>'+
+        '<button type="button" data-unlock-student="'+id+'" data-name="'+name+'">'+rowIcon('unlock')+' Mở khóa đăng nhập</button></div></details>';
       return '<li><div><label><input type="checkbox" value="'+id+'"> '+name+'</label><div>'+esc(s.classes||'Chưa xếp lớp')+' · '+id.slice(-8)+'</div></div><div class="actions">'+actions+'</div></li>';
     }).join('')||'<li>Không có học sinh phù hợp.</li>';
     sync();
@@ -254,4 +256,23 @@ document.addEventListener('click',async event=>{
   }catch(err){
     alert(err.code==='PGRST202'?'Cần chạy supabase/unlock-student.sql trước.':err.message);
   }finally{button.disabled=false;}
+});
+
+function rowIcon(key){
+ const paths={
+ swap:'M20 8a9 9 0 0 0-16 1M20 3v6h-6M4 16a9 9 0 0 0 16-1M4 21v-6h6',
+ view:'M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0',
+ edit:'M4 16 16 4l4 4L8 20l-5 1zM13 7l4 4',
+ trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
+ pin:'M14 14a6 6 0 1 0-4-4L2 18v4h4v-3h3z',
+ unlock:'M7 10V7a5 5 0 0 1 10 0M5 10h14v11H5zM12 14v3',
+ more:'M4 12h.1M12 12h.1M20 12h.1'
+ };
+ return '<svg aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+(key==='more'?4:1.8)+'" viewBox="0 0 24 24"><path d="'+paths[key]+'"/></svg>';
+}
+document.addEventListener('click',e=>{
+ for(const d of document.querySelectorAll('.roster-more[open]'))if(!d.contains(e.target)||e.target.closest('button'))d.open=false;
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')for(const d of document.querySelectorAll('.roster-more[open]')){d.open=false;d.querySelector('summary').focus();}
 });

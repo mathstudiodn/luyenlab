@@ -7,7 +7,7 @@ function examReference(kind,format,count,parts=1){
   return count*2+' phút (ước tính 2 phút/câu)';
 }
 function deletePaperButton(id,kind){
-  return `<button type="button" data-delete-paper="${esc(id)}" data-kind="${kind}">Xóa đề</button>`;
+  return `<button type="button" data-delete-paper="${esc(id)}" data-kind="${kind}" title="Xóa đề" aria-label="Xóa đề" class="row-icon">${rowIcon('trash')}</button>`;
 }
 function libraryRow(r){
   const draft=r.kind==='draft',count=r.count_per_part*r.parts;
@@ -18,13 +18,14 @@ function libraryRow(r){
   return `<article class="paper-row"><div><small>${draft?'Đề mẫu · Lưu '+examTime(r.created_at):'Đã giao · '+examTime(r.created_at)}</small>
     <h3>${esc(r.title)}</h3><p>${count} câu · ${r.minutes?'Thời lượng '+(r.parts>1?r.parts+' × ':'')+r.minutes+' phút':'Chưa đặt thời lượng'} · Tham khảo ${examReference(r.plan_kind||r.kind,r.format_key,count,r.parts)}</p>
     <p>Mở ${examTime(r.opens)} · Đóng ${examTime(r.closes)}</p></div>
-    <div class="paper-controls"><button data-paper="${esc(r.id)}" data-kind="${draft?'draft':'batch'}">Sửa</button>${deletePaperButton(r.id,draft?'draft':'batch')}</div>
+    <div class="paper-controls"><button data-paper="${esc(r.id)}" data-kind="${draft?'draft':'batch'}" title="Sửa" aria-label="Sửa" class="row-icon">${rowIcon('edit')}</button>${deletePaperButton(r.id,draft?'draft':'batch')}</div>
     ${results?'<details open><summary>Kết quả từng học sinh</summary><div class="paper-scroll"><table><thead><tr>'+['Học sinh','Điểm','Giao','Mở','Đóng','Thời lượng','Bắt đầu','Nộp','Thời gian từ mở bài làm đến nộp'].map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+results+'</tbody></table></div></details>':''}</article>`;
 }
 async function loadPapers(){
   const host=document.querySelector('#ws-saved-exams');
   host.textContent='Đang tải đề…';
-  try{host.innerHTML=(await libraryRpc('list')).map(libraryRow).join('')||'Chưa có đề đã lưu.';}
+  try{const rows=await libraryRpc('list'),drafts=rows.filter(r=>r.kind==='draft'),sent=rows.filter(r=>r.kind!=='draft');
+    host.innerHTML=sent.map(libraryRow).join('')+(drafts.length?'<details '+(sent.length?'':'open')+'><summary>Đề mẫu ('+drafts.length+')</summary>'+drafts.map(libraryRow).join('')+'</details>':'')||'Chưa có đề đã lưu.';}
   catch(e){host.textContent=e.message;}
 }
 function recipientBox(key,label){
@@ -60,7 +61,7 @@ async function renderDraft(host,plan=null,saved=null){
     <div class="actions">${batch?'':'<button type="button" data-ws-save-exam>Lưu đề</button>'}<button type="submit" class="primary" disabled>${batch?'Lưu thay đổi':'Giao bài'}</button>
     ${saved?deletePaperButton(wsSavedId,batch?'batch':'draft'):''}
     ${saved?'<button type="button" data-admin-tab="savedexams">Quay lại</button>':''}</div></form>
-    <p id="ws-assign-status" role="status"></p><button type="button" data-print-draft>In đề không kèm đáp án</button><div id="ws-draft-list">${draftListHtml()}</div>`;
+    <p id="ws-assign-status" role="status"></p><button type="button" data-print-draft>In đề không kèm đáp án</button><div id="ws-draft-list">${draftListHtml(!!batch)}</div>`;
   const f=host.querySelector('#ws-assign'),e=f.elements;
   if(plan){
     showTimedDraft(f,plan);
@@ -111,10 +112,13 @@ document.addEventListener('click',async event=>{
       if(!b.form.reportValidity())return;
       const data=paperData(b.form);
       if(b.form.timedPlan)data.plan=timedPayload(b.form.timedPlan,{p_minutes:data.minutes},!!b.form.elements.custom.checked).p_plan;
-      wsSavedId=await libraryRpc('save',wsSavedId,data);
+      wsSavedId=wsSavedId&&b.form.dataset.modified
+        ?await wsRpc('studio_change_draft',{p_id:wsSavedId,p_data:data})
+        :await libraryRpc('save',wsSavedId,data);
+      delete b.form.dataset.modified;
       if(!b.form.querySelector('[data-delete-paper]'))b.insertAdjacentHTML('afterend',deletePaperButton(wsSavedId,'draft'));
       notice.textContent='Đã lưu đề và lịch dự kiến.';
-      if(!b.form.timedPlan)document.querySelector('#ws-draft-list').innerHTML=draftListHtml();return;
+      return;
     }
     const saved=await libraryRpc(b.dataset.kind,b.dataset.paper);
     if(!saved||adminView!=='savedexams')return;

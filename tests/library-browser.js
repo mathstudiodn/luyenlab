@@ -14,10 +14,25 @@ module.exports=async function checkLibrary(page){
       return realStudentRpc(name,args);
     };
     showAdminView('examstudio');wsDraftTrack='vn';wsDraftLanguage='vi';wsSavedId=null;
-    wsDraft=[{id:'question',q:'Tính 1 + 1',type:'mc',choices:['1','2'],topic:'Đại số',difficulty:'Easy'}];
+    wsDraft=[{id:'question',q:'Tính 1 + 1',type:'mc',choices:['1','2'],answer:'2',topic:'Đại số',difficulty:'Easy'}];
     await renderDraft(document.querySelector('#ws-exam-result'));
   });
   const form=page.locator('#ws-assign');
+  assert.match(await page.locator('#ws-draft-list .key-yes').innerText(),/2/);
+  assert.ok(await page.locator('#ws-draft-list [data-draft-replace]').isVisible());
+  await page.evaluate(()=>{
+    window.libraryBank=bank;
+    bank=[{...wsDraft[0],id:'replacement',status:'published',q:'Tính 1 + 2',choices:['2','3'],answer:'3'}];
+    const f=document.querySelector('#ws-assign');
+    f.timedPlan={sections:[{questions:wsDraft.slice()}],hard:wsDraft.slice()};
+  });
+  await page.locator('#ws-draft-list [data-draft-replace]').click();
+  assert.match(await page.locator('#ws-draft-list .key-yes').innerText(),/3/);
+  assert.deepEqual(await page.evaluate(()=>{
+    const f=document.querySelector('#ws-assign'),plan=f.timedPlan;
+    delete f.timedPlan;bank=window.libraryBank;delete window.libraryBank;
+    return [wsDraft[0].id,plan.sections[0].questions[0].id,plan.hard[0].id];
+  }),Array(3).fill('replacement'));
   for(const box of await form.locator('.recipient').all()){
     const input=box.locator('.pick-list input').first();
     assert.ok((await input.boundingBox()).x-(await box.boundingBox()).x<40);
