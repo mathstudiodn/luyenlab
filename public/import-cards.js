@@ -21,7 +21,7 @@ function editedImport(f,content){
 function importContent(q){
  const options=q.type==='tf'?q.statements:q.choices;
  return '<small>'+esc(q.source||'')+'</small><div class="question-content">'+richText(q.q)+'</div>'+questionFigure(q)+
- options.map((x,i)=>{
+ (options||[]).map((x,i)=>{
   const correct=q.type==='tf'?q.answer?.[i]:x===q.answer;
   const label=correct?'✓ Đúng':q.type==='tf'?(correct===false?'✕ Sai':'Chưa rõ'):'';
   return '<div class="hsg-option '+(correct?'key-yes':q.type==='tf'&&correct===false?'key-no':'')+'"><b>'+'ABCD'[i]+'.</b> '+richText(x)+(label?' <strong>'+label+'</strong>':'')+'</div>';

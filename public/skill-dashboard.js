@@ -77,20 +77,25 @@ async function skillHistory(id,session){
   }
   return answers;
 }
-async function showSkills(){
+async function showSkills(badges=false){
   const session=studentSession;
   if(!session)return go('student');
   page='skills';track='vn';v8English=false;
-  draw(studentTabs('skills')+'<section class="panel sk-panel"><h2>'+say('Phân tích kỹ năng','Skill analysis')+'</h2><div id="skill-results" role="status">'+say('Đang tải…','Loading…')+'</div></section>');
+  draw(studentTabs('skills')+'<section class="panel sk-panel"><h2>'+(badges?'Huy hiệu':say('Phân tích kỹ năng','Skill analysis'))+'</h2><div id="skill-results" role="status">'+say('Đang tải…','Loading…')+'</div></section>');
   const host=document.querySelector('#skill-results');
   try{
-    const [answers,sessions]=await Promise.all([skillHistory(null,session),journalSessions(),loadCatalog()]);
+    const [answers,sessions]=await Promise.all([skillHistory(null,session),badges?[]:journalSessions(),loadCatalog()]);
     if(!host.isConnected||studentSession!==session)return;
-    host.innerHTML='<label>'+say('Lộ trình','Course')+'<select><option value="vn">THPT</option><option value="vietmath">VietMath · Tiếng Anh</option><option value="sat">SAT Math</option><option value="hsg">HSG</option></select></label>'+skillStudyHours(sessions)+'<div class="sk-view"></div>';
+    host.innerHTML='<label>'+say('Lộ trình','Course')+'<select><option value="vn">THPT</option><option value="vietmath">VietMath · Tiếng Anh</option><option value="sat">SAT Math</option><option value="hsg">HSG</option></select></label>'+(badges?'':skillStudyHours(sessions))+'<div class="sk-view"></div>';
     const select=host.querySelector('select'),view=host.querySelector('.sk-view');
     select.value=skillRoute(answers[0]||{})||'vn';
     select.onchange=()=>{
       const route=select.value,rows=answers.filter(a=>skillRoute(a)===route);
+      if(badges){
+        const labels=new Map((route==='vietmath'?vmCatalog():catalogLeaves()).map(l=>[l.id,l.name]));
+        const earned=[...skillsByLeaf(rows)].map(([id,g])=>skillBadge(route,labels.get(id),g)).join('');
+        view.innerHTML='<p>Từ 8 lượt trong 40 lượt gần nhất · Đồng 80% · Bạc 85% · Vàng 90% · Bạch kim 95%</p><div class="medals">'+(earned||'Chưa đạt huy hiệu ở lộ trình này.')+'</div>';return;
+      }
       view.innerHTML=rows.length?skillPanel(rows,{route}):`<p>${say('Hãy nộp bài đầu tiên để xem phân tích từ kết quả thật.','Submit your first attempt for personal insights.')}</p>${btn(say('Luyện ngay','Practice'),route,'primary')} <button class="sk-demo">${say('Xem dữ liệu minh họa','Show sample data')}</button>`;
       const demo=view.querySelector('.sk-demo');
       if(demo)demo.onclick=()=>{
@@ -104,7 +109,7 @@ async function showSkills(){
         view.innerHTML='<h3>'+say('Dữ liệu minh họa · Không phải kết quả của bạn','Demo only · Not your results')+'</h3>'+skillPanel(sample,{readOnly:true,route});
       };
     };
-    select.onchange();
+    select.onchange();if(badges)return;
     // Reference values are optional. Personal medians remain available without them.
     const ids=[...new Set(answers.map(a=>a.question_id).filter(Boolean))],expected=new Map();
     try{
@@ -167,5 +172,31 @@ function skillBadge(route,name,group){
  const symbol=/hình|geometry|góc|tam giác/i.test(name)?'△':/xác suất|thống kê|data/i.test(name)?'Σ':/hàm|function/i.test(name)?'ƒ':/số|đại số|algebra/i.test(name)?'x²':'✦';
  const label={vn:'THPT',sat:'SAT',vietmath:'VietMath',hsg:'HSG'}[route];
  if(!label)return '';
- return '<span class="skill-master" title="Đúng từ 80% với ít nhất 8 lượt trong 40 lượt gần nhất"><b aria-hidden="true">'+symbol+'</b> Master · '+label+'<span class="sr-only"> '+esc(name)+'</span></span>';
+ const tier=group.rate>=.95?'Bạch kim':group.rate>=.9?'Vàng':group.rate>=.85?'Bạc':'Đồng';
+ return '<span data-tier="'+tier+'" class="skill-master" title="Đúng từ 80% với ít nhất 8 lượt trong 40 lượt gần nhất"><b aria-hidden="true">'+symbol+'</b> Master · '+label+' · '+tier+'<span class="sr-only"> '+esc(name)+'</span></span>';
+}
+
+async function showRanking(){
+ const session=studentSession;
+ if(!session||isAdmin)return;
+ page='student';
+ draw(studentTabs('ranking')+'<section class="panel"><h2>Bảng xếp hạng</h2><div class="actions"><label>Lớp<select id="rank-class"></select></label><label>Thời gian<select id="rank-period"><option value="week">Tuần này</option><option value="month">Tháng này</option><option value="paper">Theo bài được giao</option></select></label><label hidden>Bài giao<select id="rank-paper"></select></label></div><p>Trung bình điểm phần trăm các bài giao đã nộp đủ các phần. Nếu bằng điểm, ưu tiên bạn nộp sớm hơn.</p><div id="rank-top" role="status"></div></section>');
+ const room=document.querySelector('#rank-class'),period=document.querySelector('#rank-period'),paper=document.querySelector('#rank-paper'),top=document.querySelector('#rank-top');
+ let request=0;
+ async function refresh(){
+  const id=++request;
+  paper.parentElement.hidden=period.value!=='paper';
+  if(period.value==='paper'&&!paper.value){top.textContent='Chưa có bài giao.';return;}
+  top.textContent='Đang tải…';
+  try{
+   const data=await studentRpc('studio_podium',{p_token:session.token,p_class:room.value||null,p_period:period.value,p_batch:paper.value||null});
+   if(id!==request||!top.isConnected||studentSession!==session)return;
+   if(!data.rooms?.length){top.textContent='Em chưa được xếp lớp.';return;}
+   if(!room.length)for(const r of data.rooms)room.add(new Option(r.name,r.id));
+   if(!paper.length)for(const p of data.papers||[])paper.add(new Option(p.title,p.id));
+   top.innerHTML=data.top?.length?'<div class="podium">'+data.top.map((w,i)=>'<div><b>'+[1,2,3][i]+'</b>'+esc(w.name)+'<br>'+Number(w.score)+'%</div>').join('')+'</div>':'Chưa có bài nộp đủ điều kiện.';
+  }catch{if(id===request)top.textContent='Chưa tải được bảng xếp hạng. Em thử lại sau nhé.';}
+ }
+ room.onchange=period.onchange=paper.onchange=refresh;
+ await refresh();
 }

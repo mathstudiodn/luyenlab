@@ -28,9 +28,9 @@ module.exports=async function profileRecords(browser,url){
   for(const selector of ['.tp-papers','#admin-records']){
    if(selector==='#admin-records'){
     await p.evaluate(async()=>{showAdminView('students');document.querySelector('#admin-records').closest('details').open=true;await rosterView(document.querySelector('#student-list'));});
-    const more=p.locator('.roster-more');
+    const more=p.locator('#student-list .roster-more');
     if(await more.count()){
-     assert.ok(await more.locator('[data-delete-student]').isHidden());
+     assert.ok(await more.locator('[data-unlock-student]').isHidden());
      await more.locator('summary').click();
      assert.ok(await more.locator('[data-unlock-student]').isVisible());
     }
@@ -38,6 +38,7 @@ module.exports=async function profileRecords(browser,url){
    }
    const panel=p.locator(selector);
    await panel.locator('.record-open').first().waitFor();
+   if(selector==='#admin-records'){assert.equal(await panel.locator('.record-open').count(),3);await panel.locator('.record-more').click();}
    assert.equal(await panel.locator('.record-open').count(),10);
    assert.match(await panel.locator('.record-score').first().innerText(),/75%/);
    if(selector==='.tp-papers')assert.match(await panel.locator('.record-other').textContent(),/Chưa nộp/);
@@ -60,6 +61,15 @@ module.exports=async function profileRecords(browser,url){
    assert.match(await panel.locator('.record-open').innerText(),/HSG/);
    await p.setViewportSize({width:390,height:844});
   }
+  await p.evaluate(()=>showAdminView('editor'));
+  const editor=p.locator('#question-form'),why=editor.locator('[name=why]');
+  await why.fill('Lời giải');await why.selectText();
+  await editor.locator('[data-field=why] [data-format-prompt=bold]').click();
+  assert.equal(await why.inputValue(),'[[bold]]Lời giải[[/bold]]');
+  assert.equal((await why.boundingBox()).height,(await editor.locator('[name=q]').boundingBox()).height);
+  await p.evaluate(()=>showAdminView('catalog'));
+  await p.locator('[data-scope=catalog][data-key=track]').selectOption('vietmath');
+  assert.ok(await p.locator('#catalog-outline [data-outline-id^="vm:"]:not([hidden])').count());
   assert.deepEqual(errors,[]);
   console.log('PASS shared teacher history, filter, paging, partial score and inspection');
  }finally{await p.close();}

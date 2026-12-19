@@ -49,7 +49,7 @@ const teacherParts={
  'students.js':partition(readJS('students.js'),['studentAdminPanel','listStudents','issuePin']),
  'v73.js':teacherBlock('v73.js','async function v73Write','function v73DraftKey'),
  'v8.js':teacherBlock('v8.js','const v8ImportMedia','function v8Diagnostic'),
- 'workspaces.js':partition(readJS('workspaces.js'),['compactWorkspaceNav','workspaceNav','syncWorkspace','workspaceOverview','qualityPanel','examStudio','generateWorkspaceExam','savedExamsPanel','analyticsPanel','matrixRow','matrixTotals','draftListHtml','printPracticePaper']),
+ 'workspaces.js':partition(readJS('workspaces.js'),['compactWorkspaceNav','workspaceNav','syncWorkspace','workspaceOverview','examStudio','generateWorkspaceExam','savedExamsPanel','analyticsPanel','matrixRow','matrixTotals','draftListHtml','printPracticePaper']),
  'v7.js':partition(readJS('v7.js'),['v7PDF','v7Grading','v7AI'])
 };
 const weeklyParts=partition(readJS('weekly.js'),['weeklyChooser','weeklyStart','weeklyCounts']);

@@ -2,6 +2,9 @@
 
 ## Chưa phát hành
 
+- Quản lý bài từ soạn đề đến trả kết quả. Xem ba bài gần nhất ngay trong danh sách lớp, đổi câu trong đề mẫu, tách mẫu khỏi bài giao và lọc lượt đã xóa.
+- Không gian học tập gồm mười mục, kết quả theo lộ trình, huy hiệu và bảng xếp hạng theo lớp. Chạy supabase/classroom.sql sau assignment-controls.sql và teacher-profile.sql.
+- supabase/regrade.sql chấm lại các lượt đủ điều kiện khi sửa đáp án tự động, đồng bộ điểm và nhật ký.
 - Dùng chung bộ lọc, điểm và bản đồ câu hỏi cho Bài đã làm trong Quản lý lớp và Năng lực học sinh. Tách lượt chưa nộp, tránh lặp kết quả.
 - PR-F đưa HSG vào ngân hàng, danh mục, luyện tập, giao bài và nhật ký chung. Xem docs/hsg.md trước khi triển khai.
 - Xem trước và sửa từng câu khi nhập cả bốn lộ trình. Huy hiệu Master theo kỹ năng đã vững.

@@ -17,6 +17,7 @@ module.exports=async function weeklyBrowser(browser,url){
       const rpc=studentRpc;
       studentRpc=async(name,args)=>name==='studio_weekly_goal'?(args.p_goal?{...args.p_goal,updated_at:new Date().toISOString()}:null)
         :name==='studio_v6_assignments'?[]:name==='studio_v7_list'?[1,2,3,4].map(i=>({id:String(i),count:12,title:'Bài '+i,minutes:30,issued_at:new Date().toISOString(),opens:new Date().toISOString(),closes:new Date(Date.now()+(i===4?-8*86400000:i*78000000)).toISOString(),submitted:i===3?'done':null}))
+        :name==='studio_podium'?{rooms:[{name:'A',id:'a'}],papers:[{id:'b',title:'Test'}],top:[{name:'A',score:99},{name:'B',score:90},{name:'C',score:85}]}
         :name==='studio_course_counts'?[{route:'vn',lessons:4,questions:20}]
         :name==='studio_my_answers'?[row]:name==='studio_due_reviews'?[{...row,box:1}]:name==='studio_my_sessions'?[]:rpc(name,args);
       loadCatalog=async()=>{};
@@ -28,11 +29,12 @@ module.exports=async function weeklyBrowser(browser,url){
     await p.getByText('4 bài · 20 câu').waitFor();
     await p.getByText('Đến hạn hôm nay: 1').waitFor();
     assert.equal(await p.locator('.hero [data-go="student"]').count(),0);
-    assert.equal(await p.locator('.ws-student nav button').count(),4);
+    assert.equal(await p.locator('.ws-student nav button').count(),10);
     assert.equal(await p.locator('.home-task').count(),3);
     await p.locator('.hero [data-go="student-guide"]').click();
     await p.locator('dialog[open] h2').waitFor();
     await p.keyboard.press('Escape');
+    await p.locator(".ws-student details summary").first().click();
     await p.locator('[data-v7-student="timed"]').click();
     await p.locator('#ws-student-output').getByText('Bài 4',{exact:true}).waitFor();
     await p.locator('.ws-student [data-go="weekly"]').click();
@@ -47,6 +49,15 @@ module.exports=async function weeklyBrowser(browser,url){
     await p.locator('[data-go="weekly-errors"]').first().click();
     await p.locator('#weekly-main details summary').first().click();
     await p.getByText(/Câu đã ngừng xuất bản/).waitFor();
+    await p.evaluate(()=>go('home'));
+    await p.locator('[data-go=ranking]').click();
+    await p.locator('.podium').waitFor();
+    await p.locator('#rank-period').selectOption('paper');
+    await p.locator('#rank-paper').waitFor();
+    assert.equal(await p.locator('.podium div').count(),3);
+    await p.evaluate(()=>go('home'));
+    await p.locator('[data-go=badges]').click();
+    await p.locator('.medals').waitFor();
     assert.deepEqual(errors,[]);
     console.log('PASS weekly plan, goals, home course counts and mistake review on mobile');
   }finally{await context.close();}
