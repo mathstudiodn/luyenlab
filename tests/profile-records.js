@@ -27,6 +27,7 @@ module.exports=async function profileRecords(browser,url){
   await p.locator('[data-profile-tab=papers]').click();
   for(const selector of ['.tp-papers','#admin-records']){
    if(selector==='#admin-records'){
+    await p.setViewportSize({width:1366,height:768});
     await p.evaluate(async()=>{showAdminView('students');document.querySelector('#admin-records').closest('details').open=true;await rosterView(document.querySelector('#student-list'));});
     const more=p.locator('#student-list .roster-more');
     if(await more.count()){
@@ -34,7 +35,10 @@ module.exports=async function profileRecords(browser,url){
      await more.locator('summary').click();
      assert.ok(await more.locator('[data-unlock-student]').isVisible());
     }
-    await p.locator('[data-go="admin-records:t1:0"]').click();
+    const eye=p.locator('[data-go="admin-records:t1:0"]');
+    assert.equal(await eye.locator('svg').count(),1);
+    await eye.click();
+    assert.equal(await p.locator('#student-list li > #admin-records').count(),1);
    }
    const panel=p.locator(selector);
    await panel.locator('.record-open').first().waitFor();
@@ -61,6 +65,10 @@ module.exports=async function profileRecords(browser,url){
    assert.match(await panel.locator('.record-open').innerText(),/HSG/);
    await p.setViewportSize({width:390,height:844});
   }
+  await p.evaluate(()=>{bank=[{source:'Đề A',status:'published'},{source:'Đề B',status:'draft'}];showAdminView('v8library');});
+  await p.locator('#v8-source-search').fill('Đề B');
+  assert.equal(await p.locator('.source-item').count(),1);
+  assert.match(await p.locator('.source-item').innerText(),/Đề B/);
   await p.evaluate(()=>showAdminView('editor'));
   const editor=p.locator('#question-form'),why=editor.locator('[name=why]');
   await why.fill('Lời giải');await why.selectText();
@@ -68,6 +76,7 @@ module.exports=async function profileRecords(browser,url){
   assert.equal(await why.inputValue(),'[[bold]]Lời giải[[/bold]]');
   assert.equal((await why.boundingBox()).height,(await editor.locator('[name=q]').boundingBox()).height);
   await p.evaluate(()=>showAdminView('catalog'));
+  assert.equal(await p.locator('#catalog-outline > details').count(),4);
   await p.locator('[data-scope=catalog][data-key=track]').selectOption('vietmath');
   assert.ok(await p.locator('#catalog-outline [data-outline-id^="vm:"]:not([hidden])').count());
   assert.deepEqual(errors,[]);

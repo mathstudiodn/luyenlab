@@ -236,3 +236,29 @@ body[data-page=hsg] .panel>.eyebrow{color:inherit}
 #skill-results .sk-list th{vertical-align:top;text-align:left}
 #skill-results .sk-list .actions{gap:6px;margin-top:8px}
 #skill-results .sk-list button{padding:6px 10px}
+
+.source-library{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+.source-library>.panel{margin:0;min-width:0}
+.lib-head,.lib-item{display:flex;align-items:center;justify-content:space-between}
+.lib-head h2,.lib-item p{margin:0}
+.lib-search{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,35%);gap:12px}
+.lib-search :is(input,select){min-width:0;width:100%;height:44px}
+.source-scroll{max-height:62vh;overflow:auto}
+.ws-content .source-library button.source-item{display:grid;min-height:44px;grid-template-columns:1fr auto 22px;align-items:center;gap:12px;width:100%;border:none;border-radius:0;border-block-start:1px solid var(--line);background:transparent;color:inherit;text-align:left;white-space:normal;padding:14px 8px}
+.source-item span,.lib-item>div{min-width:0;overflow-wrap:anywhere}
+.source-library small{display:block;font-weight:500;white-space:nowrap;opacity:.8}
+.lib-item{padding:14px 0;border-top:1px solid var(--line)}
+.lib-item>div{flex:1}
+.lib-item p{margin-top:6px}
+.lib-item button{flex-shrink:0}
+#v8-collection-create{display:grid;gap:12px;margin:12px 0}
+#catalog-outline>details{margin:10px 0;padding:0 14px;border:1px solid var(--line);border-radius:12px}
+#catalog-outline>details>summary{font-weight:700;padding:14px 0}
+#catalog-outline details details{padding-inline-start:12px}
+.medals .no-medals{grid-column:1/-1;margin:0}
+#ws-student-output{scroll-margin-block:16px;min-width:0}
+#student-list li>.actions{display:flex;align-items:center;flex-wrap:nowrap}
+#student-list li>.actions>.row-icon{flex:0 0 44px}
+@media(max-width:960px){.source-library{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.lib-search{grid-template-columns:1fr}}
+@media(hover:hover){.ws-content .source-library button.source-item:hover{background:#679ada22}}

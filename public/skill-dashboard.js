@@ -77,11 +77,11 @@ async function skillHistory(id,session){
   }
   return answers;
 }
-async function showSkills(badges=false){
+async function showSkills(badges=false,pane=null){
   const session=studentSession;
   if(!session)return go('student');
   page='skills';track='vn';v8English=false;
-  draw(studentTabs('skills')+'<section class="panel sk-panel"><h2>'+(badges?'Huy hiệu':say('Phân tích kỹ năng','Skill analysis'))+'</h2><div id="skill-results" role="status">'+say('Đang tải…','Loading…')+'</div></section>');
+  studyDraw(pane,'skills','<section class="panel sk-panel"><h2>'+(badges?'Huy hiệu':say('Phân tích kỹ năng','Skill analysis'))+'</h2><div id="skill-results" role="status">'+say('Đang tải…','Loading…')+'</div></section>');
   const host=document.querySelector('#skill-results');
   try{
     const [answers,sessions]=await Promise.all([skillHistory(null,session),badges?[]:journalSessions(),loadCatalog()]);
@@ -94,7 +94,7 @@ async function showSkills(badges=false){
       if(badges){
         const labels=new Map((route==='vietmath'?vmCatalog():catalogLeaves()).map(l=>[l.id,l.name]));
         const earned=[...skillsByLeaf(rows)].map(([id,g])=>skillBadge(route,labels.get(id),g)).join('');
-        view.innerHTML='<p>Từ 8 lượt trong 40 lượt gần nhất · Đồng 80% · Bạc 85% · Vàng 90% · Bạch kim 95%</p><div class="medals">'+(earned||'Chưa đạt huy hiệu ở lộ trình này.')+'</div>';return;
+        view.innerHTML='<p>Từ 8 lượt trong 40 lượt gần nhất · Đồng 80% · Bạc 85% · Vàng 90% · Bạch kim 95%</p><div class="medals">'+(earned||'<p class="no-medals">Chưa đạt huy hiệu ở lộ trình này.</p>')+'</div>';return;
       }
       view.innerHTML=rows.length?skillPanel(rows,{route}):`<p>${say('Hãy nộp bài đầu tiên để xem phân tích từ kết quả thật.','Submit your first attempt for personal insights.')}</p>${btn(say('Luyện ngay','Practice'),route,'primary')} <button class="sk-demo">${say('Xem dữ liệu minh họa','Show sample data')}</button>`;
       const demo=view.querySelector('.sk-demo');
@@ -176,11 +176,11 @@ function skillBadge(route,name,group){
  return '<span data-tier="'+tier+'" class="skill-master" title="Đúng từ 80% với ít nhất 8 lượt trong 40 lượt gần nhất"><b aria-hidden="true">'+symbol+'</b> Master · '+label+' · '+tier+'<span class="sr-only"> '+esc(name)+'</span></span>';
 }
 
-async function showRanking(){
+async function showRanking(pane=null){
  const session=studentSession;
  if(!session||isAdmin)return;
  page='student';
- draw(studentTabs('ranking')+'<section class="panel"><h2>Bảng xếp hạng</h2><div class="actions"><label>Lớp<select id="rank-class"></select></label><label>Thời gian<select id="rank-period"><option value="week">Tuần này</option><option value="month">Tháng này</option><option value="paper">Theo bài được giao</option></select></label><label hidden>Bài giao<select id="rank-paper"></select></label></div><p>Trung bình điểm phần trăm các bài giao đã nộp đủ các phần. Nếu bằng điểm, ưu tiên bạn nộp sớm hơn.</p><div id="rank-top" role="status"></div></section>');
+ studyDraw(pane,'ranking','<section class="panel"><h2>Bảng xếp hạng</h2><div class="actions"><label>Lớp<select id="rank-class"></select></label><label>Thời gian<select id="rank-period"><option value="week">Tuần này</option><option value="month">Tháng này</option><option value="paper">Theo bài được giao</option></select></label><label hidden>Bài giao<select id="rank-paper"></select></label></div><p>Trung bình điểm phần trăm các bài giao đã nộp đủ các phần. Nếu bằng điểm, ưu tiên bạn nộp sớm hơn.</p><div id="rank-top" role="status"></div></section>');
  const room=document.querySelector('#rank-class'),period=document.querySelector('#rank-period'),paper=document.querySelector('#rank-paper'),top=document.querySelector('#rank-top');
  let request=0;
  async function refresh(){

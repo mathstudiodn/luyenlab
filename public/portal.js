@@ -44,11 +44,11 @@ function historyPanel(){
   const rows=history.flatMap((r,i)=>r.questions.some(q=>matches({...q,track:route(r)},4))?[{r,i}]:[]);
   return '<h2>Kết quả đã lưu</h2><div class="bank-filters">'+filters+'</div><p>'+rows.length+' lượt làm phù hợp</p>'+rows.map(({r,i})=>'<p>'+btn((r.track==='sat'?'SAT Math':r.track==='hsg'?'HSG':route(r)==='vietmath'?'VietMath':'THPT')+' · '+(r.assignmentId?'Bài được giao · '+esc(r.title||''):r.mode==='quick'?'Luyện nhanh':'Thi thử')+' · '+new Date(r.date).toLocaleString('vi-VN')+' · '+accuracyText(r),'result:'+i)+'</p>').join('')+(rows.length?progressTable(rows.map(x=>x.r)):'');
 }
-async function studentRecords(){
+async function studentRecords(pane=null){
   page='student';track='vn';
   if(!studentSession){await openStudent();return;}
   const req=++studentPageRequest,session=studentSession;
-  draw(studentTabs('records')+'<p role="status">Đang tải kết quả…</p>');
+  studyDraw(pane,'records','<p role="status">Đang tải kết quả…</p>');
   try{
     await loadCatalog();
     const all=[];
@@ -58,11 +58,11 @@ async function studentRecords(){
       all.push(...rows);if(rows.length<10)break;
     }
     history=[...new Map(all.map(x=>[x.attempt_id,x])).values()].map(x=>({...x.result,date:new Date(x.saved_at).getTime()}));
-    draw('<h1>'+esc(session.name)+'</h1>'+studentTabs('records')+'<section class="panel" id="history-panel">'+historyPanel()+'</section>');
+    studyDraw(pane,'records','<section class="panel" id="history-panel">'+historyPanel()+'</section>');
   }catch(e){
     if(page!=='student'||req!==studentPageRequest)return;
     if(e.code==='28000'){setStudentSession(null);history=[];await openStudent();return;}
-    draw(studentTabs('records')+'<p>Không tải được lịch sử.</p>'+btn('Thử lại','records'));
+    studyDraw(pane,'records','<p>Không tải được lịch sử.</p>'+btn('Thử lại','records'));
   }
 }
 const stateLabels={pending:['Chờ chấm','Pending grading'],empty:['Chưa làm','Unanswered'],started:['Đang làm dở','Incomplete'],done:['Đã làm','Answered'],correct:['Đúng','Correct'],partial:['Đúng một phần','Partial credit'],wrong:['Sai','Incorrect']};

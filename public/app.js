@@ -71,12 +71,13 @@ async function writeCatalog(tree){
 }
 function catalogAdmin(){
   const scope=subjectScope('catalog',[...catalogLeaves(),...vmCatalog()].map(l=>({...l,catalog_id:l.id})));
-  const outline=[...catalog.grades,...(catalog.hsg||[])].map((g,i)=>{
-   const h=i>=catalog.grades.length,k=h?'hsg,'+(i-catalog.grades.length):i;
-   return '<details><summary>'+(h?'HSG · ':'')+esc(g.name)+'</summary>'+btn('Bỏ lớp','catalog-delete:'+k)+g.chapters.map((c,j)=>'<details><summary>'+esc(c.name)+'</summary>'+btn('Bỏ chương','catalog-delete:'+k+','+j)+'<ul>'+c.lessons.map((l,n)=>'<li data-outline-id="'+esc(l.id)+'">'+esc(l.name)+' '+btn('Bỏ bài','catalog-delete:'+k+','+j+','+n)+'</li>').join('')+'</ul></details>').join('')+'</details>';
-  }).join('')
-    +catalog.domains.map((d,i)=>'<details><summary>'+esc(d.name)+'</summary><ul>'+d.skills.map((s,j)=>'<li data-outline-id="'+esc(s.id)+'">'+esc(s.name)+' '+btn('Bỏ skill','catalog-delete:sat,'+i+','+j)+'</li>').join('')+'</ul></details>').join('');
-  return '<details class="panel"><summary>Quản lý danh mục lớp, chương, bài và skill</summary><div class="split"><div><form id="catalog-manual"><h3>Thêm thủ công</h3><label>Lộ trình <select name="track"><option value="vn">THPT</option><option value="vietmath">VietMath</option><option value="sat">SAT</option><option value="hsg">Học sinh giỏi (HSG)</option></select></label><p data-catalog-track="vietmath" hidden>VietMath dùng chung mã bài với THPT. Thêm bài trong THPT để cập nhật cả hai danh mục.</p><div data-catalog-track="vn"><label>Khối <select name="grade"><option>10</option><option>11</option><option>12</option></select></label><label>Tên lớp <input name="className" maxlength="240" list="catalog-classes"></label><datalist id="catalog-classes">'+optionsFor(catalog.grades,g=>g.name,g=>g.name)+'</datalist><label>Tên chương <input name="chapter" maxlength="240" list="catalog-chapters"></label><datalist id="catalog-chapters">'+optionsFor([...new Set(catalog.grades.flatMap(g=>g.chapters.map(c=>c.name)))],x=>x,x=>x)+'</datalist><label>Tên bài <input name="lesson" maxlength="240"></label></div><div data-catalog-track="sat" hidden><label>Domain <select name="domain">'+optionsFor(catalog.domains,d=>d.name,d=>d.name)+'</select></label><label>Tên skill <input name="skill" maxlength="240"></label></div><button class="primary">Thêm vào danh mục</button></form><form id="catalog-file"><h3>Nhập danh mục từ tệp</h3><p><a href="templates/mau-danh-muc.json" download>Tải mẫu JSON</a> · <a href="templates/danh-muc-day-du.json" download>Tải danh mục đầy đủ (JSON)</a> · <button type="button" data-export-ai-catalog>Xuất 4 lộ trình hiện tại</button></p><label>Tệp JSON <input name="file" type="file" accept=".json" required></label><button>Gộp danh mục THPT và SAT</button></form></div><div><div id="catalog-filters">'+scope.html+'</div><div id="catalog-outline">'+outline+vmOutline()+'</div></div></div></details>';
+  const grades=(rows,h)=>rows.map((g,i)=>{
+   const k=h?'hsg,'+i:i;
+   return '<details><summary>'+esc(g.name)+'</summary>'+btn('Bỏ lớp','catalog-delete:'+k)+g.chapters.map((c,j)=>'<details><summary>'+esc(c.name)+'</summary>'+btn('Bỏ chương','catalog-delete:'+k+','+j)+'<ul>'+c.lessons.map((l,n)=>'<li data-outline-id="'+esc(l.id)+'">'+esc(l.name)+' '+btn('Bỏ bài','catalog-delete:'+k+','+j+','+n)+'</li>').join('')+'</ul></details>').join('')+'</details>';
+  }).join('');
+  const group=(title,body)=>'<details><summary>'+title+'</summary>'+body+'</details>';
+  const outline=group('THPT',grades(catalog.grades,false))+group('Học sinh giỏi',grades(catalog.hsg||[],true))+group('SAT',catalog.domains.map((d,i)=>'<details><summary>'+esc(d.name)+'</summary><ul>'+d.skills.map((s,j)=>'<li data-outline-id="'+esc(s.id)+'">'+esc(s.name)+' '+btn('Bỏ skill','catalog-delete:sat,'+i+','+j)+'</li>').join('')+'</ul></details>').join(''));
+  return '<details class="panel"><summary>Quản lý danh mục lớp, chương, bài và skill</summary><div class="split"><div><form id="catalog-manual"><h3>Thêm thủ công</h3><label>Lộ trình <select name="track"><option value="vn">THPT</option><option value="vietmath">VietMath</option><option value="sat">SAT</option><option value="hsg">Học sinh giỏi (HSG)</option></select></label><p data-catalog-track="vietmath" hidden>VietMath dùng chung mã bài với THPT. Thêm bài trong THPT để cập nhật cả hai danh mục.</p><div data-catalog-track="vn"><label>Khối <select name="grade"><option>10</option><option>11</option><option>12</option></select></label><label>Tên lớp <input name="className" maxlength="240" list="catalog-classes"></label><datalist id="catalog-classes">'+optionsFor(catalog.grades,g=>g.name,g=>g.name)+'</datalist><label>Tên chương <input name="chapter" maxlength="240" list="catalog-chapters"></label><datalist id="catalog-chapters">'+optionsFor([...new Set(catalog.grades.flatMap(g=>g.chapters.map(c=>c.name)))],x=>x,x=>x)+'</datalist><label>Tên bài <input name="lesson" maxlength="240"></label></div><div data-catalog-track="sat" hidden><label>Domain <select name="domain">'+optionsFor(catalog.domains,d=>d.name,d=>d.name)+'</select></label><label>Tên skill <input name="skill" maxlength="240"></label></div><button class="primary">Thêm vào danh mục</button></form><form id="catalog-file"><h3>Nhập danh mục từ tệp</h3><p><a href="templates/mau-danh-muc.json" download>Tải mẫu JSON</a> · <a href="templates/danh-muc-day-du.json" download>Tải danh mục đầy đủ (JSON)</a> · <button type="button" data-export-ai-catalog>Xuất 4 lộ trình hiện tại</button></p><label>Tệp JSON <input name="file" type="file" accept=".json" required></label><button>Gộp danh mục THPT và SAT</button></form></div><div><div id="catalog-filters">'+scope.html+'</div><div id="catalog-outline">'+outline+vmOutline(true)+'</div></div></div></details>';
 }
 function importChapterKey(leaf){return JSON.stringify([leaf.track,leaf.grade,leaf.topic]);}
 function importChapterOptions(items=catalogLeaves(),english=false){
@@ -938,7 +939,7 @@ function adminWorkspace(){
   draw('<div class="ws-shell">'+workspaceNav()+'<section class="ws-content"><div class="ws-heading"><div><small>TMath / Không gian làm việc</small><h1 id="ws-title">Quản lý câu hỏi</h1></div>'+btn('Đăng xuất','logout')+'</div><p id="catalog-status" role="status">'+esc(catalogNotice)+'</p>'+Object.entries(panels).map(([key,html])=>'<div data-view="'+key+'" hidden>'+html+'</div>').join('')+'</section></div>');
   showAdminView(adminView);wsExamSync(document.querySelector('#ws-exam'));
   fields();
-  renderSavedBank();filterOutline();
+  renderSavedBank();filterOutline();void checkTeacherBuild();
 }
 app.addEventListener('submit',event=>{if(isAdmin)void adminImport(event);});
 app.addEventListener('submit',studentForms);
@@ -1063,8 +1064,11 @@ async function go(action){
    persist();void checkpointTask(run);clearInterval(v7Timer);v7Session=null;run=read('studio-run',null);
   }
  }
- navigatePath(action);const [key,arg,extra]=action.split(':');if(key==='clear-search'&&isAdmin){bankSearchInput=bankFilters.search='';bankSelection.clear();renderSavedBank();return;}
-if(key==='records'){await studentRecords();return;}
+ const [key,arg,extra]=action.split(':');
+ const pane=['records','skills','weekly','weekly-errors','badges','ranking'].includes(key)?studyPane(key):null;
+ if(!pane)navigatePath(action);
+ if(key==='clear-search'&&isAdmin){bankSearchInput=bankFilters.search='';bankSelection.clear();renderSavedBank();return;}
+if(key==='records'){await studentRecords(pane);return;}
 if(key==='inspect'){inspectAnswer(reviewResult,Number(arg));return;}
 if(key==='admin-records'){await showStudentRecords(arg,Number(extra)||0);return;}
 if(key==='recognize'&&isAdmin){recognizeIntoEditor(document.querySelector('#question-form'));return;}if(key==='bank-preview'&&isAdmin){const q=bank.find(row=>row.id===arg);if(q)fullPreview(q);return;}if(key==='preview-editor'){previewEditor();return;}
@@ -1089,11 +1093,11 @@ if(key==='privacy-delete'||key==='privacy-export')return privacyAction(key==='pr
 if(['skills','badges','ranking'].includes(key)||key.startsWith('weekly')){
  const session=studentSession;
  try{await loadLearning();}catch(e){alert(e.message);return;}
- if(session!==studentSession)return;
+ if(session!==studentSession||pane&&!pane.isConnected)return;
 }
-if(key==='ranking')return showRanking();
-if(key==='skills'||key==='badges')return showSkills(key==='badges');
-if(key.startsWith('weekly'))return weeklyGo(action);
+if(key==='ranking')return showRanking(pane);
+if(key==='skills'||key==='badges')return showSkills(key==='badges',pane);
+if(key.startsWith('weekly'))return weeklyGo(action,pane);
 if(key==='intro'){
   page='intro';
   draw(btn('Trang chủ','home')+`<section class="panel">
