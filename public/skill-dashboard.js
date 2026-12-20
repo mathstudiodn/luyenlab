@@ -86,7 +86,7 @@ async function showSkills(badges=false,pane=null){
   try{
     const [answers,sessions]=await Promise.all([skillHistory(null,session),badges?[]:journalSessions(),loadCatalog()]);
     if(!host.isConnected||studentSession!==session)return;
-    host.innerHTML='<label>'+say('Lộ trình','Course')+'<select><option value="vn">THPT</option><option value="vietmath">VietMath · Tiếng Anh</option><option value="sat">SAT Math</option><option value="hsg">HSG</option></select></label>'+(badges?'':skillStudyHours(sessions))+'<div class="sk-view"></div>';
+    host.innerHTML='<label>'+say('Lộ trình','Course')+'<select>'+trackOptions()+'</select></label>'+(badges?'':skillStudyHours(sessions))+'<div class="sk-view"></div>';
     const select=host.querySelector('select'),view=host.querySelector('.sk-view');
     select.value=skillRoute(answers[0]||{})||'vn';
     select.onchange=()=>{
@@ -170,7 +170,7 @@ document.addEventListener('click',event=>{
 function skillBadge(route,name,group){
  if(!name||group.state!=='solid')return '';
  const symbol=/hình|geometry|góc|tam giác/i.test(name)?'△':/xác suất|thống kê|data/i.test(name)?'Σ':/hàm|function/i.test(name)?'ƒ':/số|đại số|algebra/i.test(name)?'x²':'✦';
- const label={vn:'THPT',sat:'SAT',vietmath:'VietMath',hsg:'HSG'}[route];
+ const label=trackLabels[route];
  if(!label)return '';
  const tier=group.rate>=.95?'Bạch kim':group.rate>=.9?'Vàng':group.rate>=.85?'Bạc':'Đồng';
  return '<span data-tier="'+tier+'" class="skill-master" title="Đúng từ 80% với ít nhất 8 lượt trong 40 lượt gần nhất"><b aria-hidden="true">'+symbol+'</b> Master · '+label+' · '+tier+'<span class="sr-only"> '+esc(name)+'</span></span>';
@@ -187,7 +187,7 @@ async function showRanking(pane=null){
   const id=++request;
   paper.parentElement.hidden=period.value!=='paper';
   if(period.value==='paper'&&!paper.value){top.textContent='Chưa có bài giao.';return;}
-  top.textContent='Đang tải…';
+  top.textContent=uiLoading();
   try{
    const data=await studentRpc('studio_podium',{p_token:session.token,p_class:room.value||null,p_period:period.value,p_batch:paper.value||null});
    if(id!==request||!top.isConnected||studentSession!==session)return;

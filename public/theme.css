@@ -6,3 +6,18 @@
   --depth:0 3px 8px #10284906,0 12px 32px #10284905;
   --grid:linear-gradient(#ffffff0a 1px,transparent 1px),linear-gradient(90deg,#ffffff0a 1px,transparent 1px);
 }
+
+:root {
+  --accent:#2563eb;
+  --navy-text:#172b4d;
+  --neutral-soft:#f8fafc;
+  --neutral-border:#cbd5e1;
+  --accent-tint:#dbeafe;
+  --neutral-dark:#0f172a;
+  --neutral-line:#e2e8f0;
+  --accent-light:#bddaff;
+  --neutral-muted:#64748b;
+  --accent-strong:#1d4ed8;
+  --neutral-medium:#94a3b8;
+  --neutral-text:#475569;
+}

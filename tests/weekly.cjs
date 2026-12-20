@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const context=vm.createContext({vnFormats:{45:{mc:12,tf:2,short:4},94:{mc:12,tf:2,short:4,essay:4}},vnWeights:{mc:3,tf:4,short:3},say:vi=>vi,btn:()=>'',esc:String});
-for(const name of ['skill-engine','weekly'])vm.runInContext(fs.readFileSync('public/'+name+'.js','utf8'),context);
+for(const name of ['routes','skill-engine','weekly'])vm.runInContext(fs.readFileSync('public/'+name+'.js','utf8'),context);
 const config=require('../public/weekly-models.json');
 const {weeklyModel,weeklyRank,weeklyExams,weeklyMistakes,weeklySchedule,weeklyForecast,weeklyPlan}=context;
 assert.equal(weeklyModel('sat',config),null);

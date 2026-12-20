@@ -77,7 +77,7 @@ function catalogAdmin(){
   }).join('');
   const group=(title,body)=>'<details><summary>'+title+'</summary>'+body+'</details>';
   const outline=group('THPT',grades(catalog.grades,false))+group('Học sinh giỏi',grades(catalog.hsg||[],true))+group('SAT',catalog.domains.map((d,i)=>'<details><summary>'+esc(d.name)+'</summary><ul>'+d.skills.map((s,j)=>'<li data-outline-id="'+esc(s.id)+'">'+esc(s.name)+' '+btn('Bỏ skill','catalog-delete:sat,'+i+','+j)+'</li>').join('')+'</ul></details>').join(''));
-  return '<details class="panel"><summary>Quản lý danh mục lớp, chương, bài và skill</summary><div class="split"><div><form id="catalog-manual"><h3>Thêm thủ công</h3><label>Lộ trình <select name="track"><option value="vn">THPT</option><option value="vietmath">VietMath</option><option value="sat">SAT</option><option value="hsg">Học sinh giỏi (HSG)</option></select></label><p data-catalog-track="vietmath" hidden>VietMath dùng chung mã bài với THPT. Thêm bài trong THPT để cập nhật cả hai danh mục.</p><div data-catalog-track="vn"><label>Khối <select name="grade"><option>10</option><option>11</option><option>12</option></select></label><label>Tên lớp <input name="className" maxlength="240" list="catalog-classes"></label><datalist id="catalog-classes">'+optionsFor(catalog.grades,g=>g.name,g=>g.name)+'</datalist><label>Tên chương <input name="chapter" maxlength="240" list="catalog-chapters"></label><datalist id="catalog-chapters">'+optionsFor([...new Set(catalog.grades.flatMap(g=>g.chapters.map(c=>c.name)))],x=>x,x=>x)+'</datalist><label>Tên bài <input name="lesson" maxlength="240"></label></div><div data-catalog-track="sat" hidden><label>Domain <select name="domain">'+optionsFor(catalog.domains,d=>d.name,d=>d.name)+'</select></label><label>Tên skill <input name="skill" maxlength="240"></label></div><button class="primary">Thêm vào danh mục</button></form><form id="catalog-file"><h3>Nhập danh mục từ tệp</h3><p><a href="templates/mau-danh-muc.json" download>Tải mẫu JSON</a> · <a href="templates/danh-muc-day-du.json" download>Tải danh mục đầy đủ (JSON)</a> · <button type="button" data-export-ai-catalog>Xuất 4 lộ trình hiện tại</button></p><label>Tệp JSON <input name="file" type="file" accept=".json" required></label><button>Gộp danh mục THPT và SAT</button></form></div><div><div id="catalog-filters">'+scope.html+'</div><div id="catalog-outline">'+outline+vmOutline(true)+'</div></div></div></details>';
+  return '<details class="panel"><summary>Quản lý danh mục lớp, chương, bài và skill</summary><div class="split"><div><form id="catalog-manual"><h3>Thêm thủ công</h3><label>Lộ trình <select name="track">'+trackOptions()+'</select></label><p data-catalog-track="vietmath" hidden>VietMath dùng chung mã bài với THPT. Thêm bài trong THPT để cập nhật cả hai danh mục.</p><div data-catalog-track="vn"><label>Khối <select name="grade"><option>10</option><option>11</option><option>12</option></select></label><label>Tên lớp <input name="className" maxlength="240" list="catalog-classes"></label><datalist id="catalog-classes">'+optionsFor(catalog.grades,g=>g.name,g=>g.name)+'</datalist><label>Tên chương <input name="chapter" maxlength="240" list="catalog-chapters"></label><datalist id="catalog-chapters">'+optionsFor([...new Set(catalog.grades.flatMap(g=>g.chapters.map(c=>c.name)))],x=>x,x=>x)+'</datalist><label>Tên bài <input name="lesson" maxlength="240"></label></div><div data-catalog-track="sat" hidden><label>Domain <select name="domain">'+optionsFor(catalog.domains,d=>d.name,d=>d.name)+'</select></label><label>Tên skill <input name="skill" maxlength="240"></label></div><button class="primary">Thêm vào danh mục</button></form><form id="catalog-file"><h3>Nhập danh mục từ tệp</h3><p><a href="templates/mau-danh-muc.json" download>Tải mẫu JSON</a> · <a href="templates/danh-muc-day-du.json" download>Tải danh mục đầy đủ (JSON)</a> · <button type="button" data-export-ai-catalog>Xuất 4 lộ trình hiện tại</button></p><label>Tệp JSON <input name="file" type="file" accept=".json" required></label><button>Gộp danh mục THPT và SAT</button></form></div><div><div id="catalog-filters">'+scope.html+'</div><div id="catalog-outline">'+outline+vmOutline(true)+'</div></div></div></details>';
 }
 function importChapterKey(leaf){return JSON.stringify([leaf.track,leaf.grade,leaf.topic]);}
 function importChapterOptions(items=catalogLeaves(),english=false){
@@ -90,7 +90,7 @@ function importSkills(form){
   form.elements.leaf.disabled=!choices.length;
 }
 function texAdmin(){
-  return '<details class="panel"><summary>Nhập câu hỏi từ LaTeX hoặc Word</summary><p><a href="templates/mau-cau-hoi.tex" download>Tải mẫu TeX có phân loại</a> · <a href="templates/mau-tex-co-anh.zip" download>Mẫu TeX + ảnh (ZIP)</a> · <a href="templates/mau-cau-hoi.docx" download>Tải mẫu Word có phân loại</a> · <button type="button" data-export-ai-catalog>Danh mục hiện tại cho ChatGPT</button> · <a href="templates/huong-dan-chatgpt.txt" download>Prompt ChatGPT</a></p><p>VietMath dùng chung mẫu. Chọn VietMath cho tệp tiếng Anh hoặc đặt track là vietmath trong dòng TMATH. <a href="templates/vietmath.json" download>Tải danh mục tiếng Anh</a></p><p>Cả bốn lộ trình dùng chung mẫu. Chọn HSG để phân loại câu theo danh mục HSG.</p><form id="tex-import"><div class="import-fields"><label>Lộ trình <select name="track"><option value="">Tất cả</option><option value="vn">THPT</option><option value="vietmath">VietMath</option><option value="sat">SAT</option><option value="hsg">Học sinh giỏi (HSG)</option></select></label><label hidden>Lớp <select name="grade"><option value="">Tất cả</option><option>10</option><option>11</option><option>12</option></select></label><label>Chương / chủ đề <select name="chapter"><option value="">Chọn chương / chủ đề</option>'+importChapterOptions()+'</select></label><label>Bài / kỹ năng <select name="leaf" disabled><option value="">Chọn chương trước</option></select></label><label>Mức độ <select name="difficulty"><option value="">Chưa chọn</option><option value="Easy">Dễ</option><option value="Medium">Trung bình</option><option value="Hard">Khó</option></select></label></div><label>Tệp .tex, .docx hoặc ZIP TeX + ảnh <input name="file" type="file" accept=".tex,.docx,.zip" required></label><button>Xem trước</button></form><div id="tex-preview"></div></details>';
+  return '<details class="panel"><summary>Nhập câu hỏi từ LaTeX hoặc Word</summary><p><a href="templates/mau-cau-hoi.tex" download>Tải mẫu TeX có phân loại</a> · <a href="templates/mau-tex-co-anh.zip" download>Mẫu TeX + ảnh (ZIP)</a> · <a href="templates/mau-cau-hoi.docx" download>Tải mẫu Word có phân loại</a> · <button type="button" data-export-ai-catalog>Danh mục hiện tại cho ChatGPT</button> · <a href="templates/huong-dan-chatgpt.txt" download>Prompt ChatGPT</a></p><p>VietMath dùng chung mẫu. Chọn VietMath cho tệp tiếng Anh hoặc đặt track là vietmath trong dòng TMATH. <a href="templates/vietmath.json" download>Tải danh mục tiếng Anh</a></p><p>Cả bốn lộ trình dùng chung mẫu. Chọn HSG để phân loại câu theo danh mục HSG.</p><form id="tex-import"><div class="import-fields"><label>Lộ trình <select name="track"><option value="">Tất cả</option>'+trackOptions()+'</select></label><label hidden>Lớp <select name="grade"><option value="">Tất cả</option><option>10</option><option>11</option><option>12</option></select></label><label>Chương / chủ đề <select name="chapter"><option value="">Chọn chương / chủ đề</option>'+importChapterOptions()+'</select></label><label>Bài / kỹ năng <select name="leaf" disabled><option value="">Chọn chương trước</option></select></label><label>Mức độ <select name="difficulty"><option value="">Chưa chọn</option><option value="Easy">Dễ</option><option value="Medium">Trung bình</option><option value="Hard">Khó</option></select></label></div><label>Tệp .tex, .docx hoặc ZIP TeX + ảnh <input name="file" type="file" accept=".tex,.docx,.zip" required></label><button>Xem trước</button></form><div id="tex-preview"></div></details>';
 }
 let catalogNotice='';
 async function adminImport(event){
@@ -358,26 +358,26 @@ function home(){
   <section class="tracks routes" aria-label="Lộ trình ôn tập">
     <article class="card">
       <div class="route-meta"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 27 16 5l12 22ZM16 5v22M16 23h4v4"/></svg>Lớp 10–12</div>
-      <h2>Toán THPT</h2>
+      <h2>${trackLabels.vn}</h2>
       <p>Luyện theo từng chương và bài học trong chương trình phổ thông.${studentSession?' Thi thử 45 hoặc 90 phút.':''}</p>
       <small data-weekly-count="vn"></small>
       ${btn('Chọn nội dung THPT','vn','primary')}
     </article>
     <article class="card">
       <div class="route-meta"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 7q7-3 13 2 6-5 13-2v19q-7-3-13 1-6-4-13-1ZM16 9v18"/></svg>Toán tiếng Anh</div>
-      <h2>VietMath</h2>
+      <h2>${trackLabels.vietmath}</h2>
       <p>Luyện Toán lớp 10–12 bằng tiếng Anh với ngân hàng câu hỏi riêng.</p>
       <small data-weekly-count="vietmath"></small>
       ${btn('Mở VietMath','vietmath','primary')}
     </article>
     <article class="card">
       <div class="route-meta"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 4v23h23M9 21l6-7 4 3 9-11m-7 0h7v7"/></svg>Digital SAT</div>
-      <h2>SAT Math</h2>
+      <h2>${trackLabels.sat}</h2>
       <p>Luyện Toán SAT theo chủ đề và kỹ năng.${studentSession?' Thi thử hai phần, mỗi phần 22 câu.':''}</p>
       <small data-weekly-count="sat"></small>
       ${btn('Luyện SAT','sat','primary')}
     </article>
-    <article class="card"><div class="route-meta"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 29 13 24 28H8L3 13Z M16 3 8 28 29 13H3L24 28Z"/></svg>Lớp 10–12</div><h2>Học sinh giỏi</h2><p>Toán nâng cao và bồi dưỡng đội tuyển theo chương, bài.</p><small data-weekly-count="hsg"></small>${btn('Luyện tập HSG','hsg','primary')}</article>
+    <article class="card"><div class="route-meta"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 29 13 24 28H8L3 13Z M16 3 8 28 29 13H3L24 28Z"/></svg>Lớp 10–12</div><h2>${trackLabels.hsg}</h2><p>Toán nâng cao và bồi dưỡng đội tuyển theo chương, bài.</p><small data-weekly-count="hsg"></small>${btn('Luyện tập HSG','hsg','primary')}</article>
   </section>${studentSession?'':weeklyStart()}${studentSession?studentWorkspace():isAdmin?'<section class="panel"><h2>Không gian giáo viên</h2>'+btn('Quản lý lớp và đề','admin','primary')+'</section>':''}`);
   updateOfflineStatus();
   void weeklyCounts();
@@ -386,8 +386,8 @@ function home(){
 function setup(){
   const hsg=track==='hsg';
   if(hsg&&duration===190)duration=45;
-  const practiceTitle = '<div class="practice-heading"><span class="eyebrow">'+(hsg?'Học sinh giỏi':v8English?'VietMath':sat()?'Digital SAT':'Toán THPT')+'</span><h1>'+say('Thiết lập bài luyện','Practice settings')+'</h1></div>';
-  const routePicker='<label>'+say('Lộ trình','Track')+' <select data-practice-track><option value="vn" '+(!hsg&&!sat()&&!v8English?'selected':'')+'>THPT</option><option value="vietmath" '+(v8English?'selected':'')+'>VietMath</option><option value="sat" '+(sat()?'selected':'')+'>SAT Math</option><option value="hsg" '+(hsg?'selected':'')+'>HSG</option></select></label>';
+  const practiceTitle = '<div class="practice-heading"><span class="eyebrow">'+trackLabels[hsg?'hsg':v8English?'vietmath':sat()?'sat':'vn']+'</span><h1>'+say('Thiết lập bài luyện','Practice settings')+'</h1></div>';
+  const routePicker='<label>'+say('Lộ trình','Track')+' <select data-practice-track>'+trackOptions(hsg?'hsg':v8English?'vietmath':sat()?'sat':'vn')+'</select></label>';
   const classList=hsg?catalog.hsg||[]:db?catalog.grades:Object.keys(topics).map(k=>({grade:Number(k),name:'Lớp '+k}));
   const current=classList.find(g=>g.name===selectedClass)??classList.find(g=>g.grade===grade)??classList[0];
   selectedClass=current?.name??'';
@@ -797,7 +797,7 @@ function questionEditor(){
       <p class="muted">Với Word, đặt từng phương án và dòng Lời giải ở đầu dòng riêng. Với LaTeX, có thể dán trực tiếp đoạn ex_test.</p>
       <button type="button" data-go="recognize">Nhận diện</button><p role="status" id="recognize-status"></p></section>
     <div class="ai-panel"><button type="button" data-ai-editor>AI gợi ý</button><p data-ai-editor-status role="status"></p></div><div class="editor-settings">
-      <label>Lộ trình <select name="track"><option value="">Chưa chọn</option><option value="vn">THPT</option><option value="vietmath">VietMath</option><option value="sat">SAT</option><option value="hsg">Học sinh giỏi (HSG)</option></select></label>
+      <label>Lộ trình <select name="track"><option value="">Chưa chọn</option>${trackOptions()}</select></label>
       <label>Khối lớp <select name="grade"><option value="">Chưa chọn</option><option>10</option><option>11</option><option>12</option></select></label>
       <label>Mức độ <select name="difficulty"><option value="">Chưa chọn</option><option value="Easy">Dễ</option><option value="Medium">Trung bình</option><option value="Hard">Khó</option></select></label>
       <label>Dạng câu <select name="type"><option value="mc">Nhiều lựa chọn</option><option value="tf">Đúng/Sai</option><option value="short">Trả lời ngắn</option><option value="essay">Tự luận</option></select></label>
@@ -947,8 +947,8 @@ app.addEventListener('change',e=>{if(e.target.dataset.truth!==undefined&&run&&pa
 if(e.target.name==='file'&&e.target.files.length)queueMicrotask(()=>f.requestSubmit());
 if(['track','grade'].includes(e.target.name)){
 
-  f.elements.grade.parentElement.hidden=!['vn','vietmath','hsg'].includes(f.elements.track.value);
-  if(!['vn','vietmath','hsg'].includes(f.elements.track.value))f.elements.grade.value='';
+  f.elements.grade.parentElement.hidden=!gradeTracks.includes(f.elements.track.value);
+  if(!gradeTracks.includes(f.elements.track.value))f.elements.grade.value='';
   const items=catalogLeaves().filter(l=>(!f.elements.track.value||(f.elements.track.value==='vietmath'?'vn':f.elements.track.value)===l.track)&&(!f.elements.grade.value||String(l.grade)===f.elements.grade.value));
   f.elements.chapter.innerHTML='<option value="">Chọn chương / chủ đề</option>'+importChapterOptions(items,f.elements.track.value==='vietmath');
 }
@@ -1084,7 +1084,7 @@ if(run?.mode==='quick'&&page==='exam'){
 
 if(action==='student-guide')return popup(`<h2>Hướng dẫn sử dụng web</h2>
   <ol><li><b>Làm bài thầy giao</b><p>Ngay dưới lời chào, kiểm tra số câu, thời lượng và hạn nộp. Chọn Làm bài khi đã sẵn sàng. Đồng hồ vẫn chạy khi em rời trang.</p></li>
-  <li><b>Tìm lại bài cũ</b><p>Trong Không gian học tập, mở Bài tập có thời gian để xem cả những bài hết hạn hơn 7 ngày.</p></li>
+  <li><b>Tìm lại bài cũ</b><p>Trong Không gian học tập, mở Bài tập được giao để xem cả những bài hết hạn hơn 7 ngày.</p></li>
   <li><b>Tự luyện</b><p>Chọn THPT, VietMath hoặc SAT, rồi chọn chủ đề muốn ôn. Nếu còn bài dở, chọn Tiếp tục bài đang làm ở đầu trang.</p></li>
   <li><b>Xem lại bài</b><p>Trong Không gian học tập, mở Kết quả, Phân tích kỹ năng, Kế hoạch tuần hoặc Sổ lỗi sai để chọn nội dung ôn tiếp.</p></li></ol>
   <p>Nhớ đăng xuất nếu em dùng máy chung.</p>`);
@@ -1105,13 +1105,13 @@ if(key==='intro'){
     <h1>Chọn kỹ năng bạn muốn cải thiện</h1>
     <p>Chọn một chương hoặc kỹ năng để luyện nhanh. Sau khi nộp bài, xem lời giải từng câu và chọn “Luyện điểm yếu” để luyện thêm kỹ năng có điểm thấp nhất.</p>
     <h2>Thử ngay không cần tài khoản</h2>
-    <div class="actions">${btn('THPT · Tiếng Việt','vn','primary')}${btn('VietMath · Tiếng Anh','vietmath')}${btn('SAT Math','sat')}</div>
+    <div class="actions">${trackIds.map(id=>btn(trackLabels[id],id,id==='vn'?'primary':'')).join('')}</div>
     <p class="muted">Bài làm của khách không lưu vào lịch sử. Đăng nhập bằng tài khoản học sinh để thi thử và theo dõi tiến bộ.</p>
     ${btn('Đăng nhập học sinh','student')}
   </section>`);
   return;
 }
-if(key==='home'){page='home';track='vn';v8English=false;home();return;}if(['vn','sat','vietmath','hsg'].includes(key)){page='setup';v8English=key==='vietmath';track=v8English?'vn':key;const route=track;draw('<p role="status">'+(sat()?'Đang tải bài luyện…':'Đang tải bài luyện…')+'</p>'+btn('Trang chủ','home'));try{await Promise.all([loadCatalog(),loadBank({summary:true,route})]);if(v8English)await v8LoadTranslations(true);}catch(error){if(page==='setup'&&track===route)draw('<p>'+esc(error.message)+'</p>'+btn('Thử lại',key)+btn('Trang chủ','home'));return;}if(page==='setup'&&track===route)setup();return;}if(key==='catalog-delete'){await deleteCatalog(arg);return;}if(['student','studentwork','practice'].includes(key)){if(isAdmin){alert('Vui lòng đăng xuất Admin trước khi đăng nhập học sinh.');return;}await openStudent(Number(arg)||0);return;}
+if(key==='home'){page='home';track='vn';v8English=false;home();return;}if(trackIds.includes(key)){page='setup';v8English=key==='vietmath';track=v8English?'vn':key;const route=track;draw('<p role="status">'+(sat()?'Đang tải bài luyện…':'Đang tải bài luyện…')+'</p>'+btn('Trang chủ','home'));try{await Promise.all([loadCatalog(),loadBank({summary:true,route})]);if(v8English)await v8LoadTranslations(true);}catch(error){if(page==='setup'&&track===route)draw('<p>'+esc(error.message)+'</p>'+btn('Thử lại',key)+btn('Trang chủ','home'));return;}if(page==='setup'&&track===route)setup();return;}if(key==='catalog-delete'){await deleteCatalog(arg);return;}if(['student','studentwork','practice'].includes(key)){if(isAdmin){alert('Vui lòng đăng xuất Admin trước khi đăng nhập học sinh.');return;}await openStudent(Number(arg)||0);return;}
 if(key==='student-logout'){
   if(!studentSession){await go('home');return;}
   try{await studentRpc('studio_student_logout',{p_token:studentSession.token});}

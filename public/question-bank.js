@@ -40,7 +40,7 @@ function internalQuestionId(q,leaf){
 
 function scopeIndex(leaves){return {ids:new Map(leaves.map(l=>[l.id,l])),topics:new Set(leaves.map(l=>JSON.stringify([l.track,Number(l.grade??0),l.topic])))};}
 function scopeMetadataIssue(q,leaves,index=scopeIndex(leaves)){
-  if(!q||!['vn','sat','hsg'].includes(q.track))return 'Lộ trình không hợp lệ';
+  if(!q||!bankTracks.includes(q.track))return 'Lộ trình không hợp lệ';
   if(q.track!=='sat'&&![10,11,12].includes(Number(q.grade)))return 'Khối lớp không hợp lệ';
   if(q.track==='sat'&&(!['mc','short'].includes(q.type)||q.grade!=null&&q.grade!==''&&Number(q.grade)!==0))return 'Loại câu hoặc lớp không phù hợp SAT';
   if(q.catalog_id){

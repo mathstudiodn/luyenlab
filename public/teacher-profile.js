@@ -4,7 +4,6 @@ const teacherColumns={
   name:'Họ và tên',birth_year:'Năm sinh',started:'Đã bắt đầu',submitted:'Bài đã nộp',
   average:'Điểm TB (%)',best:'Cao nhất (%)',last_at:'Gần nhất',week_ms:'Giờ học 7 ngày',weakest:'Kỹ năng yếu nhất'
 };
-const teacherTracks={hsg:'HSG',vn:'THPT',sat:'SAT Math',vietmath:'VietMath'};
 const teacherTabs={summary:'Tổng quan',skills:'Kỹ năng',papers:'Bài đã làm',timing:'Thời gian',errors:'Lỗi sai'};
 function teacherRecordPercent(result,attempt){
   if(Number.isFinite(attempt?.score))return attempt.score;
@@ -19,7 +18,7 @@ function teacherTable(headers,rows){
   return '<div class="tp-scroll" tabindex="0"><table><thead><tr>'+headers.map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
 }
 function teacherAssignmentLabel(track,id,labels){
-  return (teacherTracks[track]||'')+' · '+(labels.get(id)||id||'Chưa phân loại');
+  return (trackLabels[track]||'')+' · '+(labels.get(id)||id||'Chưa phân loại');
 }
 async function teacherDraft(trackName,id,student,room){
   let pool=scopeEligibleBank(bank).filter(q=>q.status==='published'&&q.catalog_id===id&&q.type!=='essay');
@@ -126,9 +125,9 @@ async function openTeacherClass(host){
   }
   function renderDetail(){
     const row=selected;
-    const routeSelect=['skills','timing','errors'].includes(state.tab)?'<label>Lộ trình <select data-route>'+Object.entries(teacherTracks).map(([k,v])=>'<option value="'+k+'" '+(k===route?'selected':'')+'>'+v+'</option>').join('')+'</select></label>':'';
+    const routeSelect=['skills','timing','errors'].includes(state.tab)?'<label>Lộ trình <select data-route>'+trackOptions(route)+'</select></label>':'';
     profile.innerHTML='<div class="tp-head"><div class="actions"><button data-back>Quay lại</button><button data-step="-1" '+(row.pos<=1?'disabled':'')+'>Học sinh trước</button><button data-step="1" '+(row.pos>=page.total?'disabled':'')+'>Học sinh sau</button><button data-print>In hồ sơ</button></div>'+
-      '<h3>'+esc(rosterLabel(row))+'</h3><p>Năm sinh · '+(row.birth_year||'Chưa cập nhật')+' &nbsp; Lớp · '+esc(row.classes||'Chưa xếp lớp')+' · '+esc([...new Set(detail.answers.map(a=>teacherTracks[a.track]))].join(', ')||'Chưa rõ lộ trình')+'</p>'+
+      '<h3>'+esc(rosterLabel(row))+'</h3><p>Năm sinh · '+(row.birth_year||'Chưa cập nhật')+' &nbsp; Lớp · '+esc(row.classes||'Chưa xếp lớp')+' · '+esc([...new Set(detail.answers.map(a=>trackLabels[a.track]))].join(', ')||'Chưa rõ lộ trình')+'</p>'+
       '<div class="tp-metrics">'+['started','submitted','average','best'].map(k=>'<div><small>'+teacherColumns[k]+'</small><strong>'+(row[k]??'—')+'</strong></div>').join('')+'</div>'+
       '<div class="actions">'+Object.entries(teacherTabs).map(([k,v])=>'<button data-profile-tab="'+k+'" aria-pressed="'+(k===state.tab)+'">'+v+'</button>').join('')+'</div></div>'+
       routeSelect+teacherDetails(state.tab,row,detail,route,labels,questions);

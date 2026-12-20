@@ -97,7 +97,7 @@ function studentAdminPanel(){
 async function listStudents(){
   const target=document.querySelector('#student-list');
   if(!isAdmin||!target)return;
-  target.textContent='Đang tải…';
+  target.textContent=uiLoading();
   try{
     await rosterView(target);
   }catch(err){target.textContent='Không tải được danh sách. '+err.message;}

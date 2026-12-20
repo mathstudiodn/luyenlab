@@ -3,11 +3,11 @@ function assignmentOptions(){
   const coverage=satCoverage(bank);
   return `<label>Loại bài giao<select name="kind">
     <option value="practice">Luyện tập</option><option value="vn_timed">Thi thử THPT tính giờ</option>
-    <option value="sat_timed">SAT Math tính giờ</option></select></label>
+    <option value="sat_timed">SAT tính giờ</option></select></label>
     <fieldset hidden data-format="vn_timed"><legend>Thi thử THPT</legend>
     <label>Định dạng<select name="formatKey">${Object.entries(vnFormats).map(([key,f])=>'<option value="'+key+'">'+(key==='190'?'Tốt nghiệp · ':'')+vnLimits[key]/60+' phút · '+Object.values(f).join('/')+'</option>').join('')}</select></label>
     <label>Phạm vi tốt nghiệp<select name="cutoff">${graduationChapters().map(c=>'<option value="'+esc(c.key)+'">'+esc(c.name+' · '+c.chapter)+'</option>').join('')}</select></label></fieldset>
-    <fieldset hidden data-format="sat_timed"><legend>SAT Math</legend>
+    <fieldset hidden data-format="sat_timed"><legend>SAT</legend>
     <label>Phần<select name="satSection"><option value="">Cả hai module</option><option value="1">Module 1</option><option value="2">Module 2</option></select></label>
     <label><input type="checkbox" name="experimental" checked> Kèm ${satBlueprint.experimental} câu thử nghiệm không tính điểm mỗi module</label>
     <label><input type="checkbox" name="adaptive" checked> Thích ứng khi giao cả hai module (xấp xỉ) · bỏ chọn để giao đề cố định</label>
@@ -57,7 +57,7 @@ function showTimedDraft(form,plan){
     if(!form.elements.custom.checked)form.elements.minutes.value=plan.sections[0].limit_sec/60;
   };
   const host=form.parentElement;
-  host.querySelector('h3').textContent=(plan.kind==='sat_timed'?'SAT Math':'THPT')+' · '+plan.sections.length+' × '+form.elements.minutes.value+' phút · '+wsDraft.length+' câu'+(plan.hard?' · thích ứng (xấp xỉ)':' · cố định');
+  host.querySelector('h3').textContent=(plan.kind==='sat_timed'?'SAT':'THPT')+' · '+plan.sections.length+' × '+form.elements.minutes.value+' phút · '+wsDraft.length+' câu'+(plan.hard?' · thích ứng (xấp xỉ)':' · cố định');
   for(const el of host.querySelectorAll('[data-draft-up],[data-draft-down]'))el.remove();
   form.querySelector('button.primary').textContent='Giao đề tính giờ';
 }

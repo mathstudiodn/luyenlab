@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const source=fs.readFileSync('public/app.js','utf8');
 const ctx=vm.createContext({track:'vn',tfCredit:(n,r)=>(r==='equal'?[0,.25,.5,.75,1]:[0,.1,.25,.5,1])[n]});
-for(const file of ['public/question-bank.js','public/short-keys.js'])vm.runInContext(fs.readFileSync(file,'utf8'),ctx);
+for(const file of ['public/routes.js','public/question-bank.js','public/short-keys.js'])vm.runInContext(fs.readFileSync(file,'utf8'),ctx);
 vm.runInContext(source.slice(source.indexOf('function answered('),source.indexOf('function choiceControls(')),ctx);
 const run=s=>vm.runInContext(s,ctx);
 for(const value of ['0','-2,5','12,3','1.5','-123'])assert.ok(run('vnResponse('+JSON.stringify(value)+')'));

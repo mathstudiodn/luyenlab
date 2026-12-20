@@ -27,7 +27,7 @@ execFileSync('tar',['-xzf','scripts/tikzjax-1.6.0.tgz','-C','dist/vendor/tikzjax
 
 // Maintain classic global scope across the two bundles. Do not mangle shared identifiers.
 const adminFiles=['import-cards.js','assignment-admin.js','roster.js','teacher-profile.js','exam-assignment.js','exam-library.js','question-quality.js','imports.js','tikz.js','bank-notes.js','import-review.js','recognition.js','vendor/jszip.min.js','ocr.js','classification.js'];
-const coreFiles=['hsg.js','mathjax-config.js','vietmath.js','catalog-seed.js','question-bank.js','short-keys.js','students.js','tables.js','media.js','learning.js','portal.js','presentation.js','sat-tools.js','workspaces.js','analytics-v61.js','v7.js','v73.js','v8.js','exam-formats.js','journal.js','skill-engine.js','weekly.js','privacy.js','app.js','mobile-exam.js'];
+const coreFiles=['routes.js','ui.js','hsg.js','mathjax-config.js','vietmath.js','catalog-seed.js','question-bank.js','short-keys.js','students.js','tables.js','media.js','learning.js','portal.js','presentation.js','sat-tools.js','workspaces.js','analytics-v61.js','v7.js','v73.js','v8.js','exam-formats.js','journal.js','skill-engine.js','weekly.js','privacy.js','app.js','mobile-exam.js'];
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,16);
 mkdirSync('dist/assets',{recursive:true});
 function asset(name,extension,contents){const filename=name+'.'+hash(contents)+'.'+extension;writeFileSync('dist/assets/'+filename,contents);return '/assets/'+filename;}
@@ -52,11 +52,10 @@ const teacherParts={
  'v7.js':partition(readJS('v7.js'),['v7PDF','v7Grading','v7AI'])
 };
 const weeklyParts=partition(readJS('weekly.js'),['weeklyChooser','weeklyStart','weeklyCounts']);
-const trackDeclaration=weeklyParts.rest.match(/^const weeklyTracks=.*$/m)[0];
 const journalParts=readJS('journal.js').split('\n');
 const reportReaders=journalParts.filter(l=>/^const journal(Answers|Sessions)=/.test(l));
-const learning=asset('learning','js',transformSync([...reportReaders,readJS('skill-dashboard.js'),weeklyParts.rest.replace(trackDeclaration,'')].join('\n;\n'),{target:'es2022',minifyWhitespace:true,minifySyntax:true}).code);
-const lazyCore={'weekly.js':trackDeclaration+weeklyParts.selected,
+const learning=asset('learning','js',transformSync([...reportReaders,readJS('skill-dashboard.js'),weeklyParts.rest].join('\n;\n'),{target:'es2022',minifyWhitespace:true,minifySyntax:true}).code);
+const lazyCore={'weekly.js':weeklyParts.selected,
  'journal.js':journalParts.filter(l=>!reportReaders.includes(l)).join('\n')};
 function bundle(name,files){const source=files.map(file=>teacherParts[file]?.rest??lazyCore[file]??(file==='vietmath.js'?'const vietmathPaths='+readFileSync('public/templates/vietmath.json','utf8')+';'+readFileSync('public/vietmath.js','utf8'):file==='app.js'?appParts.rest:file==='imports.js'?importParts.rest:readFileSync('public/'+file,'utf8'))).join('\n;\n')+'\n;'+(name==='admin'?[appParts.selected,...Object.values(teacherParts).map(p=>p.selected)].join('\n;\n'):importParts.selected);return asset(name,'js',transformSync(source,{loader:'js',target:'es2022',minifyWhitespace:true,minifySyntax:true,minifyIdentifiers:false,legalComments:'inline'}).code);}
 const admin=bundle('admin',adminFiles),core=bundle('student',coreFiles);
@@ -112,3 +111,8 @@ const calcCsp="default-src 'none'; base-uri 'none'; object-src 'none'; form-acti
 const headers='/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Strict-Transport-Security: max-age=31536000\n  Content-Security-Policy: '+csp+'\n  Cache-Control: no-cache, must-revalidate\n'+['/assets/*','/vendor/mathjax-3.2.2/*','/vendor/supabase-2.49.1/*'].map(path=>path+'\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n').join('')+['/calculator','/calculator/','/calculator/index.html'].map(path=>path+'\n  ! Content-Security-Policy\n  Content-Security-Policy: '+calcCsp+'\n  ! X-Frame-Options\n  X-Frame-Options: SAMEORIGIN\n').join('');
 writeFileSync('dist/_headers',headers);
 console.log('TMath 8.3.1:',buildId,core,admin,css);
+
+// Separate static reference, built from the shared UI without the TMath runtime.
+const guide=asset('styleguide','js',['routes.js','ui.js','styleguide.js'].map(readJS).join('\n;\n'));
+mkdirSync('dist/styleguide',{recursive:true});
+writeFileSync('dist/styleguide/index.html',`<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Thành phần giao diện TMath</title><link rel="stylesheet" href="${css}"><script defer src="${guide}"></script><main class="ui-guide"></main></html>`);

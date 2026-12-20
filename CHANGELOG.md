@@ -1,6 +1,7 @@
 # Lịch sử thay đổi
 
 ## Chưa phát hành
+- Dùng chung tên lộ trình, bộ chọn, tiêu đề và dòng kết quả. Lọc bài được giao theo loại, chuyển sao lưu cục bộ sang Kết quả bài đã làm và bổ sung trang mẫu /styleguide.
 
 - Tách Bài tập được giao và Kết quả bài đã làm, dùng chung bộ lọc và bản đồ câu hỏi. Thêm Theo dõi lớp với Top 3 tuần, tháng và thống kê từng học sinh. Áp dụng supabase/class-outcomes.sql sau classroom.sql.
 - Mở các mục học tập ngay dưới lưới trang chủ. Xem kết quả ngay trong dòng học sinh trên máy tính, gom danh mục theo bốn lộ trình, tự tải nguồn và bộ sưu tập, chuyển Báo lỗi & chất lượng sang Quản trị.

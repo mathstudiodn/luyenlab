@@ -5,7 +5,7 @@ function sourceMetadata(raw,leaves){
  if(!hits.length)return {raw,meta:null,leaf:null};
  if(hits.length!==1)throw Error('Mỗi câu chỉ có một dòng TMATH.');
  let meta;try{meta=JSON.parse(hits[0][1]);}catch{throw Error('Metadata TMATH không phải JSON hợp lệ.');}
- if(!meta||!['vn','sat','vietmath','hsg'].includes(meta.track)||!['mc','tf','short','essay'].includes(meta.type)||(!['Easy','Medium','Hard'].includes(meta.difficulty)&&!(meta.track==='hsg'&&[1,2,3,4,5].includes(meta.level)))||typeof meta.path!=='string'||(meta.track!=='sat'&&![10,11,12].includes(meta.grade))||(meta.track==='sat'&&meta.grade!==null))throw Error('Metadata TMATH thiếu hoặc sai track, grade, path, type, difficulty.');
+ if(!meta||!trackIds.includes(meta.track)||!['mc','tf','short','essay'].includes(meta.type)||(!['Easy','Medium','Hard'].includes(meta.difficulty)&&!(meta.track==='hsg'&&[1,2,3,4,5].includes(meta.level)))||typeof meta.path!=='string'||(meta.track!=='sat'&&![10,11,12].includes(meta.grade))||(meta.track==='sat'&&meta.grade!==null))throw Error('Metadata TMATH thiếu hoặc sai track, grade, path, type, difficulty.');
  const matches=leaves.filter(l=>l.track===(meta.track==='vietmath'?'vn':meta.track)&&(l.grade??null)===meta.grade&&(meta.track==='vietmath'?vmLeaf(l).path:l.path).normalize('NFC')===meta.path.normalize('NFC'));
  return {raw:raw.replace(pattern,''),meta,leaf:matches.length===1?matches[0]:null};
 }

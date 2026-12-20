@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const ctx=vm.createContext({});vm.runInContext(fs.readFileSync('public/imports.js','utf8')+'\n'+fs.readFileSync('public/tables.js','utf8'),ctx);
+const ctx=vm.createContext({});vm.runInContext(fs.readFileSync('public/routes.js','utf8')+';'+fs.readFileSync('public/imports.js','utf8')+'\n'+fs.readFileSync('public/tables.js','utf8'),ctx);
 const {parseQuestionTable:parse,tableSerialize:serialize,markdownQuestionTable:markdown,renderTableHTML:render,tableMarkdown:toMarkdown}=ctx;
 const tex=String.raw`\begin{tabular}{|c|c|c|c|c|}
 \hline
