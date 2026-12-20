@@ -16,7 +16,7 @@ module.exports=async function weeklyBrowser(browser,url){
       const row={skill_id:leaf.id,track:'vn',question_id:'a',correct:false,answered_at:'2026-04-01'};
       const rpc=studentRpc;
       studentRpc=async(name,args)=>name==='studio_weekly_goal'?(args.p_goal?{...args.p_goal,updated_at:new Date().toISOString()}:null)
-        :name==='studio_v6_assignments'?[]:name==='studio_v7_list'?[1,2,3,4].map(i=>({id:String(i),count:12,title:'Bài '+i,minutes:30,issued_at:new Date().toISOString(),opens:new Date().toISOString(),closes:new Date(Date.now()+(i===4?-8*86400000:i*78000000)).toISOString(),submitted:i===3?'done':null}))
+        :name==='studio_v6_assignments'?[]:name==='studio_v7_list'?[1,2,3,4].map(i=>({id:String(i),kind:i===1?'practice':'vn_timed',count:12,title:'Bài '+i,minutes:30,issued_at:new Date().toISOString(),opens:new Date().toISOString(),closes:new Date(Date.now()+(i===4?-8*86400000:i*78000000)).toISOString(),submitted:i===3?'done':null}))
         :name==='studio_podium'?{rooms:[{name:'A',id:'a'}],papers:[{id:'b',title:'Test'}],top:[{name:'A',score:99},{name:'B',score:90},{name:'C',score:85}]}
         :name==='studio_course_counts'?[{route:'vn',lessons:4,questions:20}]
         :name==='studio_my_answers'?[row]:name==='studio_due_reviews'?[{...row,box:1}]:name==='studio_my_sessions'?[]:rpc(name,args);
@@ -34,9 +34,16 @@ module.exports=async function weeklyBrowser(browser,url){
     await p.locator('.hero [data-go="student-guide"]').click();
     await p.locator('dialog[open] h2').waitFor();
     await p.keyboard.press('Escape');
-    await p.locator(".ws-student details summary").first().click();
-    await p.locator('[data-v7-student="timed"]').click();
-    await p.locator('#ws-student-output').getByText('Bài 4',{exact:true}).waitFor();
+    assert.equal(await p.locator('[data-v7-student]').count(),0);
+    await p.locator('[data-ws-student="assignments"]').click();
+    const kind=p.locator('[data-assignment-kind]');
+    await kind.selectOption('timed');
+    await p.locator('.record-open').filter({hasText:'Bài 4'}).waitFor();
+    assert.equal(await p.locator('.record-open').count(),3);
+    await kind.selectOption('practice');
+    assert.equal(await p.locator('.record-open').count(),1);
+    await kind.selectOption('');
+    assert.equal(await p.locator('.record-open').count(),4);
     await p.locator('.ws-student [data-go="weekly"]').click();
     const form=p.locator('.weekly-goal');
     await form.locator('[name="target"]').fill('9');
@@ -77,6 +84,13 @@ module.exports=async function weeklyBrowser(browser,url){
     for(const [selector,route] of [['data-go=records','vn'],['data-ws-student=assignments','hsg']]){
      await p.locator('.study-grid ['+selector+']').click();
      await p.locator('.record-open').waitFor();
+     assert.equal(await p.locator('[data-v73-export-local]').count(),route==='vn'?1:0);
+     if(route==="vn"){
+      const download=p.waitForEvent("download");
+      await p.locator("[data-v73-export-local]").click();
+      assert.equal((await download).suggestedFilename(),"TMath-bai-lam-cuc-bo.json");
+     }
+     assert.deepEqual(await p.locator('#ws-student-output [data-key=track] option').allTextContents(),['Tất cả','THPT','VietMath','SAT','HSG']);
      assert.equal(await p.locator('.record-open').count(),1);
      await p.locator('#ws-student-output [data-key=track]').selectOption('sat');
      assert.equal(await p.locator('.record-open').count(),0);

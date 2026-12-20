@@ -1,5 +1,5 @@
 // Scope history by actual question metadata; never mix SAT and THPT grades.
-const learningScopes=[['hsg','HSG'],['sat','SAT Math'],['vn10','Toán · Lớp 10'],['vn11','Toán · Lớp 11'],['vn12','Toán · Lớp 12'],['en10','VietMath · Lớp 10'],['en11','VietMath · Lớp 11'],['en12','VietMath · Lớp 12']];
+const learningScopes=[['hsg','HSG'],['sat','SAT'],['vn10','THPT · Lớp 10'],['vn11','THPT · Lớp 11'],['vn12','THPT · Lớp 12'],['en10','VietMath · Lớp 10'],['en11','VietMath · Lớp 11'],['en12','VietMath · Lớp 12']];
 function questionScope(q,r={},leaves=[]){
  const leaf=leaves.find(l=>l.id===q.catalog_id);
  const route=q.track||r.track||leaf?.track;

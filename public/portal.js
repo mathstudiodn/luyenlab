@@ -27,7 +27,6 @@ async function verifyExam(){
   }catch{alert('Không xác minh được phiên thi thử. Kiểm tra kết nối và thử lại.');}
   return false;
 }
-const recordTracks={hsg:'HSG',vn:'THPT',sat:'SAT',vietmath:'VietMath'};
 function recordRoute(r){
  const first=r.questions?.[0]||{};
  return vmScopeRow({...first,track:first.track||r.track,language:first.language||r.language}).track;
@@ -46,14 +45,14 @@ function recordList(host,rows,assigned){
  host.classList.add('record-history');
  const scopeName=assigned?'studentAssignments':'studentPractice';
  subjectScopes.delete(scopeName);
- host.innerHTML='<div class="record-filters"></div><p class="record-count" tabindex="-1" role="status"></p><div class="record-list"></div><div class="record-pages actions"></div>';
+ host.innerHTML='<div class="record-header">'+uiHeading(assigned?'Bài tập được giao':'Kết quả bài đã làm')+
+  (assigned?'<button data-ws-refresh>↻ Làm mới</button>':'')+'</div>'+(assigned?assignmentFilter():'')+'<div class="record-filters"></div><p class="record-count" tabindex="-1" role="status"></p><div class="record-list"></div><div class="record-pages actions"></div>';
+ if(assigned)host.querySelector('[data-assignment-kind]').onchange=()=>filterRecordRows(host);
  const list=host.querySelector('.record-list');
  host.historyData={scopeName,rows:rows.map(({r,title,route,stamp,status},i)=>{
   const items=r?.questions?.map(q=>({...q,track:route}))||[{track:route}];
-  const html='<article class="record-card"><button class="record-open" data-review-row="'+i+'" aria-expanded="false"><span><strong>'+
-    esc([recordTracks[route],title].filter(Boolean).join(' · '))+'</strong><small>'+esc(stamp)+'</small></span><span class="record-score">'+esc(status||recordMark(r))+'</span><span aria-hidden="true">⌄</span></button>'+
-    '<div class="record-body" hidden></div></article>';
-  return {items,html};
+  const html=recordCard(i,[trackLabels[route],title].filter(Boolean).join(' · '),stamp,status||recordMark(r));
+  return {items,html,kind:rows[i].kind};
  })};
  filterRecordRows(host);
  list.onclick=e=>{
@@ -102,11 +101,11 @@ async function studentAssignments(host,session){
   const action=complete?'<p>Chưa tải được chi tiết bài nộp.</p>':first.legacy?'<button data-ws-assignment="'+esc(first.id)+'">Luyện tập</button>':timedTaskCard(last);
   const stamp=(meta?.count||first.count)+' câu'+(first.legacy?'':' · '+(first.total_minutes||first.minutes)+' phút · Hạn '+recordDate(first.closes))+
     (r?' · Nộp '+recordDate(last.submitted||r.date):'');
-  return {r,title:first.title,route,stamp,status:r?'':status,action,info:{started:first.started}};
+  return {r,kind:first.legacy||first.kind==='practice'?'practice':'timed',title:first.title,route,stamp,status:r?'':status,action,info:{started:first.started}};
  });
- host.innerHTML=(!index?'<p>Chưa tải đủ thông tin lộ trình. Em có thể làm mới danh sách.</p>':'')+'<button data-ws-refresh>↻ Làm mới</button><div class="assigned-list"></div>';
- host.querySelector('[data-ws-refresh]').onclick=()=>document.querySelector('[data-ws-student=assignments]').click();
+ host.innerHTML=(!index?'<p>Chưa tải đủ thông tin lộ trình. Em có thể làm mới danh sách.</p>':'')+'<div class="assigned-list panel"></div>';
  recordList(host.querySelector('.assigned-list'),rows,true);
+ host.querySelector('[data-ws-refresh]').onclick=()=>document.querySelector('[data-ws-student=assignments]').click();
 }
 async function studentRecords(pane=null){
   page='student';track='vn';
@@ -122,14 +121,14 @@ async function studentRecords(pane=null){
       all.push(...rows);if(rows.length<10)break;
     }
     history=[...new Map(all.map(x=>[x.attempt_id,x])).values()].filter(x=>!x.result.assignmentId&&x.result.mode!=='assignment').map(x=>({...x.result,date:new Date(x.saved_at).getTime()}));
-    studyDraw(pane,'records','<section class="panel" id="history-panel"></section>');
+    studyDraw(pane,'records','<section class="panel" id="history-panel"></section>'+localBackup());
     recordList(document.querySelector('#history-panel'),history.map(r=>({r,route:recordRoute(r),
      title:r.mode==='quick'?'Luyện nhanh':'Thi thử',stamp:'Nộp '+recordDate(r.date)+' · '+r.questions.length+' câu',
      info:{started:r.started||r.start}})),false);
   }catch(e){
     if(page!=='student'||req!==studentPageRequest)return;
     if(e.code==='28000'){setStudentSession(null);history=[];await openStudent();return;}
-    studyDraw(pane,'records','<p>Không tải được lịch sử.</p>'+btn('Thử lại','records'));
+    studyDraw(pane,'records','<p>Không tải được lịch sử.</p>'+btn('Thử lại','records')+localBackup());
   }
 }
 const stateLabels={pending:['Chờ chấm','Pending grading'],empty:['Chưa làm','Unanswered'],started:['Đang làm dở','Incomplete'],done:['Đã làm','Answered'],correct:['Đúng','Correct'],partial:['Đúng một phần','Partial credit'],wrong:['Sai','Incorrect']};
@@ -195,12 +194,10 @@ async function showStudentRecords(id,offset,container=null,attempts=[]){
     const items=r.questions.map(q=>({...q,track:q.track||r.track,language:q.language||r.language}));
     const route=vmScopeRow(items[0]||r).track;
     const mode=r.assignmentId?'Bài được giao':r.mode==='quick'?'Luyện nhanh':'Thi thử';
-    const title=(teacherTracks[route]||'Toán')+' · '+mode+(r.assignmentId&&r.title?' · '+r.title:'');
+    const title=(trackLabels[route]||'Toán')+' · '+mode+(r.assignmentId&&r.title?' · '+r.title:'');
     const percent=teacherRecordPercent(r,info);
-    const html='<article class="record-card"><button class="record-open" data-review-row="'+i+'" aria-expanded="false">'+
-     '<span><strong>'+esc(title)+'</strong><small>Nộp '+teacherDate(x.saved_at)+' · '+r.questions.length+' câu</small></span>'+
-     '<span class="record-score">'+(percent==null?'Chưa có điểm':'Điểm '+percent.toLocaleString('vi-VN')+'%')+'</span><span aria-hidden="true">⌄</span></button>'+
-     '<div class="record-body" hidden></div></article>';
+    const html=recordCard(i,title,'Nộp '+teacherDate(x.saved_at)+' · '+r.questions.length+' câu',
+     percent==null?'Chưa có điểm':'Điểm '+percent.toLocaleString('vi-VN')+'%');
     rows.push({r,items,html,info});
    }
    if(batch.length<10||(!container&&!offset))break;

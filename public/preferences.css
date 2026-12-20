@@ -1,7 +1,7 @@
 .math-status {
   position:fixed; z-index:100; top:12px; left:50%; transform:translateX(-50%);
   width:max-content; max-width:92vw; padding:10px 16px;
-  border-radius:12px; background:#102849; color:white; box-shadow:0 3px 16px #0003;
+  border-radius:12px; background:var(--blue-deep); color:white; box-shadow:0 3px 16px #0003;
 }
 .math-status button {margin-left:6px}
 @media (any-pointer:coarse) {
@@ -43,14 +43,14 @@
   body .routes button.primary,body .route-meta {color:#c3deff}
   body .routes button.primary {background:var(--blue-soft)}
   @media (hover:hover) {body .routes button.primary:hover:not(:disabled) {background:#285999;color:white}}
-  .ws-sidebar .admin-nav button[aria-pressed=true] {background:#cde3ff;color:#102849}
+  .ws-sidebar .admin-nav button[aria-pressed=true] {background:#cde3ff;color:var(--blue-deep)}
   body .ws-sidebar .admin-nav button[aria-pressed=false] {background:transparent;color:#e6f0ff}
   body :is(.question-map,.palette) :is(.correct,.done),body .correct {background:#164734;color:#d6ffeb}
   body :is(.question-map,.palette) .wrong,body .wrong {background:#672638;color:#ffe6ef}
   body .blank {background:#253957;color:var(--ink)}
   body[data-page=exam] #sat-tools:not([hidden]) {background:var(--paper)}
   body .danger-outline,body .admin-icon.icon-remove {color:#ffb9b9}
-  .choice-button[aria-pressed=true] .choice-letter {background:#102849}
+  .choice-button[aria-pressed=true] .choice-letter {background:var(--blue-deep)}
   body :is(.figure,img.figure,.sheet-image) {background:white;color:#132944}
   body :is(.session-state,#app>p[role=status]) {background:#493418;color:#ffeac7}
   @media (hover:hover) {
@@ -137,7 +137,7 @@
 .home-task.soon{--tone:#a33212;--wash:#ffede0}
 .home-task.new{--tone:#1554b2;--wash:#e5f0ff}
 .home-task.done{--tone:#096444;--wash:#dcf8e9}
-.home-task.closed{--tone:#475569;--wash:#edf0f5}
+.home-task.closed{--tone:var(--neutral-text);--wash:#edf0f5}
 .home-task strong{display:inline-block;font-size:.82rem;color:var(--tone);background:var(--wash);padding:4px 10px;border-radius:16px}
 .home-task h3{margin:8px 0 4px}
 .home-task p{margin:0;font-size:.94rem}
@@ -196,8 +196,8 @@ body[data-page=hsg] .panel>.eyebrow{color:inherit}
 #tex-save fieldset{min-width:0}
 #tex-save textarea{min-height:88px;width:100%}
 #tex-save [data-edit-import]{margin-left:auto;min-height:44px}
-.skill-master{display:inline-flex;gap:7px;align-items:center;max-width:100%;margin:6px;padding:5px 12px 5px 5px;border:1px solid #bc963c;background:#102849;color:#ffdb87;border-radius:30px;font-size:.8rem}
-.skill-master b{border-radius:50%;background:#ffdb87;color:#102849;min-width:26px;text-align:center;line-height:26px}
+.skill-master{display:inline-flex;gap:7px;align-items:center;max-width:100%;margin:6px;padding:5px 12px 5px 5px;border:1px solid #bc963c;background:var(--blue-deep);color:#ffdb87;border-radius:30px;font-size:.8rem}
+.skill-master b{border-radius:50%;background:#ffdb87;color:var(--blue-deep);min-width:26px;text-align:center;line-height:26px}
 .skill-master .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 #question-form textarea:is([name=q],[name=why]){min-height:15rem;height:15rem}
@@ -275,3 +275,15 @@ body[data-page=hsg] .panel>.eyebrow{color:inherit}
 #ws-student-output .record-open{width:100%;text-align:left;white-space:normal}
 #ws-student-output .record-body .map-numbers button{padding:4px}
 @media(max-width:1050px){.class-podium{grid-template-columns:minmax(0,1fr)}}
+.ui-heading,#ws-student-output .panel>h2,.ws-content>.panel>h2 {
+ font-size:clamp(1.12rem,2vw,1.35rem);line-height:1.35;letter-spacing:-.02em;margin:0 0 1rem;color:var(--ink)
+}
+.record-history .bank-filters label,.local-backup{display:grid;gap:.4rem;text-align:left;justify-items:start;align-content:start}
+.record-header{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem}
+.record-header .ui-heading{margin:0}
+
+.local-backup{border-top:1px solid var(--line);padding-top:1rem;margin-top:1rem}
+.local-backup button{white-space:normal;min-height:44px;max-width:100%}
+.local-backup small{color:var(--muted);line-height:1.5}
+.ui-guide{width:min(100% - 2rem,64rem);margin:2rem auto}
+.ui-guide h1{font-size:clamp(1.4rem,3vw,2rem);line-height:1.2}

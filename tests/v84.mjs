@@ -7,7 +7,7 @@ const read=file=>fs.readFileSync(file,'utf8');
 const paths=JSON.parse(read('public/templates/vietmath.json'));
 const ctx=vm.createContext({document:{addEventListener(){}},vietmathPaths:paths});
 const run=s=>vm.runInContext(s,ctx);
-for(const file of ['catalog-seed','vietmath','roster','imports'])run(read('public/'+file+'.js'));
+for(const file of ['routes','catalog-seed','vietmath','roster','imports'])run(read('public/'+file+'.js'));
 run(`const leaves=studioCatalogSeed.grades.flatMap(g=>g.chapters.flatMap(c=>c.lessons.map(l=>({...l,grade:g.grade,track:'vn'}))))`);
 assert.equal(paths.length,79);
 assert.equal(new Set(paths.map(p=>p.id)).size,79);

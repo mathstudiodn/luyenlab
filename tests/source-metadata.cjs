@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const ctx=vm.createContext({console});
-for(const f of ['catalog-seed','question-bank','short-keys','imports','recognition'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),ctx);
+for(const f of ['routes','catalog-seed','question-bank','short-keys','imports','recognition'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),ctx);
 const run=s=>vm.runInContext(s,ctx);
 vm.runInContext(fs.readFileSync('public/app.js','utf8').match(/^function numeric.*$/m)[0],ctx);
 run("const leaves=[...studioCatalogSeed.grades.flatMap(g=>g.chapters.flatMap(c=>c.lessons.map(l=>({...l,track:'vn',grade:g.grade,path:g.name+' / '+c.name+' / '+l.name})))),...studioCatalogSeed.domains.flatMap(d=>d.skills.map(l=>({...l,track:'sat',grade:null,path:d.name+' / '+l.name})))]");

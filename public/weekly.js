@@ -119,9 +119,8 @@ function weeklyMistakes(rows){
   }
   return [...missed.values()].map(r=>({...r,fixed:latest.get(r.question_id).correct}));
 }
-const weeklyTracks={vn:'THPT',vietmath:'VietMath',sat:'SAT Math',hsg:'HSG'};
 function weeklyChooser(route,action){
-  return '<div class="actions">'+Object.entries(weeklyTracks).map(([id,title])=>btn(title,action+':'+id,route===id?'primary':'')).join('')+'</div>';
+  return '<div class="actions">'+Object.entries(trackLabels).map(([id,title])=>btn(title,action+':'+id,route===id?'primary':'')).join('')+'</div>';
 }
 function weeklyStart(){
   return '<section class="panel weekly-start"><h2>Bắt đầu từ đâu?</h2><ol>'+
@@ -262,7 +261,7 @@ function weeklyGoalForm(route,goal){
 }
 async function weeklyGo(action,pane=null){
   const [key,requested,id,kind]=action.split(':'),session=studentSession;
-  const route=Object.hasOwn(weeklyTracks,requested)?requested:'vn';
+  const route=Object.hasOwn(trackLabels,requested)?requested:'vn';
   if(key==='weekly-info'){
     page='weekly-info';
     draw(btn('Trang chủ','home')+'<section class="panel"><h1>TMath - Lớp Toán của thầy Tiến</h1><p>Thầy tạo TMath để các em luyện Toán, làm bài thầy giao và xem lại những câu còn vướng. Nếu chưa hiểu lời giải, em hãy ghi lại câu hỏi để cùng thầy trao đổi trong buổi học tới.</p>'+
@@ -283,7 +282,7 @@ async function weeklyGo(action,pane=null){
   if(key==='weekly-do')return trainSkill(id,route,kind);
   page=key;track=route==='vietmath'?'vn':route;v8English=route==='vietmath';
   const errors=key==='weekly-errors';
-  studyDraw(pane,key,'<section class="panel weekly-view"><h1>'+(errors?say('Sổ lỗi sai','Mistake notebook'):say('Kế hoạch tuần','Weekly plan'))+'</h1>'+
+  studyDraw(pane,key,'<section class="panel weekly-view">'+uiHeading(errors?say('Sổ lỗi sai','Mistake notebook'):say('Kế hoạch tuần','Weekly plan'))+
     weeklyChooser(route,key)+'<div id="weekly-main">'+say('Đang tải…','Loading…')+'</div><p role="status" id="weekly-status"></p></section>');
   const host=document.getElementById('weekly-main'),notice=document.getElementById('weekly-status');
   const rpc=p_goal=>studentRpc('studio_weekly_goal',{p_token:session.token,p_track:route,p_goal});
