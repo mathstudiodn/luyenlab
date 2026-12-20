@@ -44,8 +44,7 @@ function teacherBlock(file,from,to){
 }
 const teacherParts={
  'learning.js':teacherBlock('learning.js','function coveragePanel(','function reportQuestion('),
- 'presentation.js':partition(readJS('presentation.js'),['filterAdminResults']),
- 'portal.js':partition(readJS('portal.js'),['showStudentRecords','showAdminReview','wordQuestionBlocks']),
+ 'portal.js':partition(readJS('portal.js'),['showStudentRecords','wordQuestionBlocks']),
  'students.js':partition(readJS('students.js'),['studentAdminPanel','listStudents','issuePin']),
  'v73.js':teacherBlock('v73.js','async function v73Write','function v73DraftKey'),
  'v8.js':teacherBlock('v8.js','const v8ImportMedia','function v8Diagnostic'),

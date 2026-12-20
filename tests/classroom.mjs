@@ -21,6 +21,9 @@ await db.exec(`create table private.studio_v6_exams(id uuid primary key,title te
 insert into private.studio_v6_exams values('${id}','draft','vn','[]',now());`);
 await db.exec(sql('exam-library'));
 for(const f of ['classroom','regrade','classroom','regrade'])await db.exec(sql(f));
+await db.exec(sql('v6-workspaces').split('create or replace function')[0].replace('begin;',''));
+await db.exec(sql('class-outcomes'));
+await db.exec(sql('class-outcomes'));
 const get=async q=>(await db.query('select '+q+' as v')).rows[0].v;
 const qs=JSON.stringify([{id,type:'mc',q:'test',track:'vn',answer:'A'},{id,type:'mc',q:'test',answer:'A',experimental:true}]);
 await db.exec(`insert into studio_questions(id,track,type,answer,q,status) values('${id}','vn','mc','"A"','test','published');
@@ -31,6 +34,15 @@ values('${id}','${id}','Test',now(),now()+interval '1 day',30,'${qs}',now(),'{"0
 insert into private.studio_student_results(student_id,attempt_id,result) values('${id}','${other}','{"verification":"server_snapshot","questions":${qs},"answers":{"0":"B"},"scores":{"0":0},"fullCredit":{}}');
 insert into private.studio_student_answers values('${id}','${id}','${id}',0,false);
 update studio_questions set answer='"B"';`);
+const stats=()=>get(`studio_class_outcomes('${id}')`);
+const metadata=()=>get(`studio_assignment_index('${id}')`);
+assert.equal((await metadata())[id].track,'vn');
+assert.deepEqual(await get(`studio_assignment_index('${other}')`),{});
+assert.equal((await stats()).students[0].practice,1);
+assert.equal((await stats()).students[0].completed,1);
+assert.equal((await stats()).students[0].average,100);
+assert.equal((await stats()).month[0].score,100);
+assert.equal((await stats()).week[0].score,100);
 assert.equal((await get(`studio_podium('${id}')`)).top[0].score,100);
 assert.equal((await get(`studio_podium('${id}',null,'paper','${id}')`)).top.length,1);
 await assert.rejects(get(`studio_podium('${id}','${other}')`));
@@ -40,7 +52,12 @@ assert.equal(await get("(select result#>>'{scores,0}' from private.studio_studen
 assert.equal(await get("(select questions#>>'{1,answer}' from private.studio_v7_tasks)"),'A');
 await db.exec(`insert into private.studio_v7_tasks(student,title,opens,closes,minutes,questions,previous_id,section_no) values('${id}','Test',now(),now()+interval '1 day',30,'${qs}','${id}',2)`);
 assert.equal((await get(`studio_podium('${id}')`)).top,null);
+assert.equal((await metadata())[id].parts,2);
+assert.equal((await stats()).students[0].completed,0);
+assert.equal((await stats()).students[0].total,1);
+assert.equal((await stats()).week.length,0);
 await db.exec('update private.studio_v7_tasks set deleted_at=now()');
+assert.equal((await stats()).students[0].total,0);
 assert.deepEqual(await get('studio_v73_progress()'),[]);
 await get(`studio_change_draft('${id}','{"title":"New","ids":["${id}"],"opens":"2026-01-01","closes":"2026-01-02","minutes":20}')`);
 assert.equal(await get("(select questions#>>'{0,id}' from private.studio_v6_exams)"),id);
@@ -52,5 +69,7 @@ for(const [type,key,answer,expected] of [['tf',[true,true,true,true],[true,true,
  await db.query('update studio_questions set answer=$1',[JSON.stringify(key)]);
  assert.equal(await get("(select result#>>'{scores,0}' from private.studio_student_results)"),expected);
 }
+await db.exec('create or replace function public.studio_is_admin() returns boolean language sql as $$ select false $$');
+await assert.rejects(stats(),/Admin required/);
 await db.close();
 console.log('PASS classroom history, privacy, podium, deleted progress and key corrections');

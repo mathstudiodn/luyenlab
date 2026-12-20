@@ -75,7 +75,7 @@ function subjectScope(name,items){
   for(const [key,label] of [['track','Lộ trình'],['grade','Lớp'],['topic','Chương / chủ đề'],['catalog_id','Tên bài / kỹ năng']]){
     if(key==='grade'&&!['vn','vietmath','hsg'].includes(state.track)){state.grade='';continue;}
     const names=new Map(catalogLeaves().map(l=>[l.id,state.track==='vietmath'?vmLeaf(l).name:l.name]));
-    const values=key==='track'?(name==='bank'?['vn','vietmath','sat','hsg']:['catalog','bank','reports','adminRecords','profileRecords','coverage'].includes(name)?['vn','vietmath','sat','hsg']:['vn','sat','hsg']):key==='grade'?['10','11','12']:[...new Set(rows.map(r=>String(r[key]??'')).filter(Boolean))];
+    const values=key==='track'?(name==='bank'?['vn','vietmath','sat','hsg']:['studentPractice','studentAssignments','catalog','bank','reports','adminRecords','profileRecords','coverage'].includes(name)?['vn','vietmath','sat','hsg']:['vn','sat','hsg']):key==='grade'?['10','11','12']:[...new Set(rows.map(r=>String(r[key]??'')).filter(Boolean))];
     if(!values.includes(state[key]))state[key]='';
     selects.push('<label>'+label+'<select data-scope="'+name+'" data-key="'+key+'"><option value="">Tất cả</option>'+values.map(v=>'<option value="'+esc(v)+'" '+(state[key]===v?'selected':'')+'>'+esc(key==='track'?(v==='vn'?'THPT':v==='vietmath'?'VietMath':v==='hsg'?'Học sinh giỏi (HSG)':'SAT'):key==='catalog_id'?names.get(v)||v:v)+'</option>').join('')+'</select></label>');
     if(state[key])rows=rows.filter(r=>String(r[key])===state[key]);
@@ -95,7 +95,7 @@ function filterOutline(){
   root.querySelectorAll('[data-outline-id]').forEach(el=>el.hidden=active&&!ids.has(el.dataset.outlineId));
   root.querySelectorAll('details').forEach(el=>el.hidden=active&&!el.querySelector('[data-outline-id]:not([hidden])'));
 }
-function filterAdminResults(host,pageNumber=1){
+function filterRecordRows(host,pageNumber=1){
  const {rows,scopeName}=host.historyData;
  const scope=subjectScope(scopeName,rows.flatMap(x=>x.items));
  const matches=rows.filter(x=>x.items.some(q=>scopeMatch(scopeName,q)));
@@ -104,7 +104,7 @@ function filterAdminResults(host,pageNumber=1){
  host.querySelector('.record-filters').innerHTML=scope.html;
  host.querySelector('.record-count').textContent=matches.length+' bài phù hợp';
  host.querySelector('.record-list').innerHTML=matches.slice((page-1)*10,page*10).map(x=>x.html).join('')||
-  '<p>'+(rows.length?'Không có bài phù hợp. Hãy đổi bộ lọc.':'Chưa có bài tự luyện đã nộp.')+'</p>';
+  '<p>'+(rows.length?'Không có bài phù hợp. Hãy đổi bộ lọc.':scopeName==='studentAssignments'?'Chưa có bài được giao.':'Chưa có bài tự luyện đã nộp.')+'</p>';
  host.querySelector('.record-pages').innerHTML=pages===1?'':
   '<button data-record-page="'+(page-1)+'" '+(page===1?'disabled':'')+'>Trước</button><span>Trang '+page+' / '+pages+'</span><button data-record-page="'+(page+1)+'" '+(page===pages?'disabled':'')+'>Sau</button>';
 }
@@ -127,9 +127,9 @@ document.addEventListener('change',event=>{
   if(name==='coverage')t.closest('.panel').innerHTML=coveragePanel();
   if(name==='reports')void loadReports(t.closest('[data-view]'));
   if(name==='catalog')filterOutline();
-  if(name==='adminRecords'||name==='profileRecords'){
+  if(['adminRecords','profileRecords','studentPractice','studentAssignments'].includes(name)){
     const host=t.closest('.record-history');
-    filterAdminResults(host);
+    filterRecordRows(host);
     host.querySelector('[data-key="'+key+'"]')?.focus({preventScroll:true});
   }
 });
@@ -137,7 +137,7 @@ document.addEventListener('click',event=>{
   const recordPage=event.target.closest('[data-record-page]');
   if(recordPage){
     const host=recordPage.closest('.record-history');
-    filterAdminResults(host,Number(recordPage.dataset.recordPage));
+    filterRecordRows(host,Number(recordPage.dataset.recordPage));
     host.querySelector('.record-count').focus();
     return;
   }

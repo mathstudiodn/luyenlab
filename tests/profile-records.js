@@ -79,6 +79,15 @@ module.exports=async function profileRecords(browser,url){
   assert.equal(await p.locator('#catalog-outline > details').count(),4);
   await p.locator('[data-scope=catalog][data-key=track]').selectOption('vietmath');
   assert.ok(await p.locator('#catalog-outline [data-outline-id^="vm:"]:not([hidden])').count());
+  await p.evaluate(()=>{
+   v73Query=async()=>[{id:'c',name:'11A'}];
+   studentRpc=async()=>({week:[{name:'An',score:80}],month:[{name:'An',score:90}],students:[{name:'An',practice:2,total:3,completed:1,best:90,average:80}]});
+   showAdminView('classoutcomes');
+  });
+  await p.locator('[data-class-stats]').click();
+  await p.locator('.class-report table').waitFor();
+  assert.equal(await p.locator('.class-podium .podium').count(),2);
+  assert.match(await p.locator('.class-report tbody').innerText(),/1 \/ 3/);
   assert.deepEqual(errors,[]);
   console.log('PASS shared teacher history, filter, paging, partial score and inspection');
  }finally{await p.close();}

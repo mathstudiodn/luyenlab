@@ -18,3 +18,4 @@ assert.throws(()=>get("generateWorkspaceExam(pool,{mode:'multi',track:'vn',grade
 console.log('PASS: matrix multiple skills and duplicate skill rejection');
 assert.equal(get("workspaceGroups.find(g=>g[3].some(([key])=>key==='reports'))[0]"),'admin');
 assert.equal(get("workspaceGroups.flatMap(g=>g[3]).filter(([key])=>key==='reports').length"),1);
+assert.equal(get("workspaceGroups.find(g=>g[3].some(([key])=>key==='classoutcomes'))[0]"),'analytics');

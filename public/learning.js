@@ -148,6 +148,7 @@ function showAdminView(key){
     pane.querySelector('[data-v8-collections]').click();
   }
   if(key==='reports')void loadReports(pane);
+  if(key==='classoutcomes')void openClassOutcomes(pane);
   if(key==='analytics')void openTeacherClass(pane.querySelector('#ws-analytics'));
 }
 let reportRequest=0;

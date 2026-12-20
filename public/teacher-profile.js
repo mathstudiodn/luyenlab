@@ -243,3 +243,35 @@ async function openTeacherClass(host){
   };
   await load();
 }
+
+async function openClassOutcomes(pane){
+ const root=document.createElement('section');
+ root.className='panel class-outcomes';
+ root.innerHTML='<h2>Theo dõi lớp</h2><nav class="study-grid" aria-label="Chọn lớp"></nav><div class="class-report" role="status">Đang tải danh sách lớp…</div>';
+ pane.replaceChildren(root);
+ const nav=root.querySelector('nav'),report=root.querySelector('.class-report');
+ let request=0;
+ try{
+  const rooms=await v73Query('studio_v73_classes');
+  if(!isAdmin||!root.isConnected)return;
+  nav.innerHTML=rooms.slice().sort((a,b)=>a.name.localeCompare(b.name,'vi',{numeric:true})).map(room=>
+   '<button data-class-stats="'+esc(room.id)+'" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-3a7 6 0 0 1 14 0v3M16 4a4 4 0 0 1 0 7m2 2q4 1 4 7"/></svg>'+esc(room.name)+'</button>').join('');
+  report.textContent=rooms.length?'Chọn lớp để xem kết quả.':'Chưa có lớp học.';
+ }catch{report.textContent='Không tải được danh sách lớp.';return;}
+ nav.onclick=async event=>{
+  const b=event.target.closest('[data-class-stats]');if(!b)return;
+  const id=++request;
+  for(const item of nav.children)item.setAttribute('aria-pressed',String(item===b));
+  report.textContent='Đang tải kết quả…';
+  try{
+   const data=await studentRpc('studio_class_outcomes',{p_class:b.dataset.classStats});
+   if(!isAdmin||!root.isConnected||id!==request)return;
+   const pct=n=>n==null?'—':Number(n).toLocaleString('vi-VN')+'%';
+   const top=(title,rows)=>'<section><h4>'+title+'</h4>'+(rows.length?'<div class="podium">'+rows.map((r,i)=>'<div><b>'+(i+1)+'</b>'+esc(r.name)+'<br>'+pct(r.score)+'</div>').join('')+'</div>':'<p>Chưa có bài nộp đủ điều kiện.</p>')+'</section>';
+   const rows=data.students.map(s=>'<tr><th scope="row">'+esc(s.name)+'</th><td>'+s.practice+'</td><td>'+s.completed+' / '+s.total+'</td><td>'+pct(s.best)+'</td><td>'+pct(s.average)+'</td></tr>');
+   report.innerHTML='<h3>'+esc(b.textContent)+'</h3><p>Top 3 theo điểm trung bình các bài được giao đã nộp đủ các phần.</p><div class="class-podium">'+top('Tuần này',data.week)+top('Tháng này',data.month)+'</div>'+
+    '<h3>Danh sách học sinh · '+rows.length+'</h3><p>Toàn bộ lịch sử. Điểm tính trên bài tự luyện và bài được giao đã có điểm. Dấu — là chưa có điểm.</p>'+
+    (rows.length?teacherTable(['Học sinh','Tự luyện','Bài được giao','Điểm cao nhất','Điểm trung bình'],rows):'<p>Lớp chưa có học sinh.</p>');
+  }catch{if(id===request)report.textContent='Không tải được kết quả lớp. Thầy chọn lại lớp để thử lại.';}
+ };
+}
