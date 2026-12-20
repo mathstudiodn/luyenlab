@@ -69,6 +69,23 @@ module.exports=async function weeklyBrowser(browser,url){
       await p.locator('#ws-student-output '+content).first().waitFor();
       assert.equal(await p.locator('.study-grid [aria-pressed=true]').count(),1);
     }
+    await p.evaluate(()=>{
+      const demo={track:'vn',mode:'quick',answers:{0:'A'},scores:{0:1},verification:'server_snapshot',questions:[{type:'mc',q:'Ví dụ',answer:'A',choices:['A','B']}]};
+      studentRpc=async name=>name==='studio_student_history'?[{attempt_id:'a',saved_at:new Date().toISOString(),result:demo},{attempt_id:'b',saved_at:new Date().toISOString(),result:{...demo,assignmentId:'b',track:'hsg'}}]:
+       name==='studio_v7_list'?[{title:'Đề lớp',id:'b',submitted:true,count:1,minutes:30}]:name==='studio_assignment_index'?{b:{track:'hsg',root:'b',parts:1}}:[];
+    });
+    for(const [selector,route] of [['data-go=records','vn'],['data-ws-student=assignments','hsg']]){
+     await p.locator('.study-grid ['+selector+']').click();
+     await p.locator('.record-open').waitFor();
+     assert.equal(await p.locator('.record-open').count(),1);
+     await p.locator('#ws-student-output [data-key=track]').selectOption('sat');
+     assert.equal(await p.locator('.record-open').count(),0);
+     await p.locator('#ws-student-output [data-key=track]').selectOption(route);
+     await p.locator('.record-open').click();
+     await p.locator('[data-record-question="0"]').click();
+     await p.locator('dialog[open]').getByText('Ví dụ').waitFor();
+     await p.keyboard.press('Escape');
+    }
     assert.equal(new URL(p.url()).pathname,'/');
     assert.deepEqual(errors,[]);
     console.log('PASS weekly plan, goals, home course counts and mistake review on mobile');

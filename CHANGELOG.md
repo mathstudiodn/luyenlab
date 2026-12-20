@@ -2,6 +2,7 @@
 
 ## Chưa phát hành
 
+- Tách Bài tập được giao và Kết quả bài đã làm, dùng chung bộ lọc và bản đồ câu hỏi. Thêm Theo dõi lớp với Top 3 tuần, tháng và thống kê từng học sinh. Áp dụng supabase/class-outcomes.sql sau classroom.sql.
 - Mở các mục học tập ngay dưới lưới trang chủ. Xem kết quả ngay trong dòng học sinh trên máy tính, gom danh mục theo bốn lộ trình, tự tải nguồn và bộ sưu tập, chuyển Báo lỗi & chất lượng sang Quản trị.
 - Quản lý bài từ soạn đề đến trả kết quả. Xem ba bài gần nhất ngay trong danh sách lớp, đổi câu trong đề mẫu, tách mẫu khỏi bài giao và lọc lượt đã xóa.
 - Không gian học tập gồm mười mục, kết quả theo lộ trình, huy hiệu và bảng xếp hạng theo lớp. Chạy supabase/classroom.sql sau assignment-controls.sql và teacher-profile.sql.

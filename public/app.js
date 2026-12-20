@@ -935,7 +935,7 @@ function admin(){
 function adminWorkspace(){
   pendingImport=[];
   editingQuestion=null;
-  const panels={bank:'<section class="panel" id="saved-bank"></section>',editor:'<section class="panel">'+questionEditor()+'</section>',tex:texAdmin(),coverage:'<section class="panel">'+coveragePanel()+'</section>',reports:'',catalog:catalogAdmin(),students:studentAdminPanel(),settings:aiSettings(),overview:workspaceOverview(),v8library:v8Library(),v8quality:v8QualityPanel(),examstudio:examStudio(),savedexams:savedExamsPanel(),analytics:analyticsPanel(),pdf:v7PDF(),grading:v7Grading(),classes:v73Teacher(),backup:v73BackupPanel()};
+  const panels={bank:'<section class="panel" id="saved-bank"></section>',editor:'<section class="panel">'+questionEditor()+'</section>',tex:texAdmin(),coverage:'<section class="panel">'+coveragePanel()+'</section>',reports:'',catalog:catalogAdmin(),students:studentAdminPanel(),settings:aiSettings(),overview:workspaceOverview(),v8library:v8Library(),v8quality:v8QualityPanel(),examstudio:examStudio(),savedexams:savedExamsPanel(),analytics:analyticsPanel(),classoutcomes:'',pdf:v7PDF(),grading:v7Grading(),classes:v73Teacher(),backup:v73BackupPanel()};
   draw('<div class="ws-shell">'+workspaceNav()+'<section class="ws-content"><div class="ws-heading"><div><small>TMath / Không gian làm việc</small><h1 id="ws-title">Quản lý câu hỏi</h1></div>'+btn('Đăng xuất','logout')+'</div><p id="catalog-status" role="status">'+esc(catalogNotice)+'</p>'+Object.entries(panels).map(([key,html])=>'<div data-view="'+key+'" hidden>'+html+'</div>').join('')+'</section></div>');
   showAdminView(adminView);wsExamSync(document.querySelector('#ws-exam'));
   fields();
@@ -1220,10 +1220,6 @@ app.addEventListener('click',e=>{
 app.addEventListener('change',e=>{
   if(e.target.hasAttribute('data-chapter-all'))e.target.closest('fieldset').querySelectorAll('[name=topic]').forEach(b=>b.checked=e.target.checked);
   if(page==='setup'){syncChapters();updateAvailability();}
-  if(e.target.dataset.recordFilter){const key=e.target.dataset.recordFilter;
-    recordFilters[key]=e.target.value;
-    const keys=Object.keys(recordFilters);keys.slice(keys.indexOf(key)+1).forEach(k=>recordFilters[k]='');
-    app.querySelector('#history-panel').innerHTML=historyPanel();app.querySelector('[data-record-filter="'+key+'"]').focus();}
 });
 function refreshMap(){
   const nav=app.querySelector('.question-map');

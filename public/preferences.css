@@ -262,3 +262,16 @@ body[data-page=hsg] .panel>.eyebrow{color:inherit}
 @media(max-width:960px){.source-library{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.lib-search{grid-template-columns:1fr}}
 @media(hover:hover){.ws-content .source-library button.source-item:hover{background:#679ada22}}
+
+.class-outcomes .study-grid button{display:flex;gap:10px;align-items:center;justify-content:flex-start;overflow-wrap:anywhere;min-height:76px;padding:14px}
+.class-outcomes .study-grid svg{flex:none}
+.class-report{margin-top:24px}
+.class-podium{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:24px}
+.class-podium section{border:1px solid var(--line);border-radius:16px;text-align:center;padding:12px}
+.class-podium .podium div{min-width:0}
+.class-report table{width:100%;font-variant-numeric:tabular-nums}
+.class-report :is(td,th):not(:first-child){text-align:center}
+.class-report .tp-scroll{overflow:auto}
+#ws-student-output .record-open{width:100%;text-align:left;white-space:normal}
+#ws-student-output .record-body .map-numbers button{padding:4px}
+@media(max-width:1050px){.class-podium{grid-template-columns:minmax(0,1fr)}}
