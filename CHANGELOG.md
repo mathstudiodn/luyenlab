@@ -1,6 +1,7 @@
 # Lịch sử thay đổi
 
 ## Chưa phát hành
+- Huy hiệu theo câu khác nhau, tiến độ hạng kế tiếp, bảng vinh danh chung và theo dõi lớp theo kỳ. Chạy supabase/honors.sql sau teacher-profile.sql, classroom.sql và class-outcomes.sql.
 - Tinh gọn trang chủ và đăng xuất, dùng chung thiết lập thi thử THPT và HSG. Thêm ma trận tham khảo Đà Nẵng, bảng huy hiệu theo bài và bảng công thức SAT thích ứng.
 - Dùng chung tên lộ trình, bộ chọn, tiêu đề và dòng kết quả. Lọc bài được giao theo loại, chuyển sao lưu cục bộ sang Kết quả bài đã làm và bổ sung trang mẫu /styleguide.
 

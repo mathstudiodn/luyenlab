@@ -81,13 +81,18 @@ module.exports=async function profileRecords(browser,url){
   assert.ok(await p.locator('#catalog-outline [data-outline-id^="vm:"]:not([hidden])').count());
   await p.evaluate(()=>{
    v73Query=async()=>[{id:'c',name:'11A'}];
-   studentRpc=async()=>({week:[{name:'An',score:80}],month:[{name:'An',score:90}],students:[{name:'An',practice:2,total:3,completed:1,best:90,average:80}]});
+   studentRpc=async()=>({boards:{score:{rows:[{name:'An',score:80},{name:'B',score:70},{name:'C',score:60}]}},students:[{name:'An',id:'a',birth_year:2010,practice:2,total:3,completed:1,best:90,average:80}]});
    showAdminView('classoutcomes');
   });
   await p.locator('[data-class-stats]').click();
   await p.locator('.class-report table').waitFor();
-  assert.equal(await p.locator('.class-podium .podium').count(),2);
-  assert.match(await p.locator('.class-report tbody').innerText(),/1 \/ 3/);
+  assert.equal(await p.locator('.class-podium .podium').count(),1);
+  assert.match(await p.locator('.class-report tbody').innerText(),/1\/3/);
+  await p.locator('.class-report [data-period=month]').click();
+  await p.locator('.class-report input').fill('2010');
+  await p.setViewportSize({width:360,height:780});
+  await p.locator('[data-open-profile]').waitFor();
+  assert.ok(await p.locator('.class-roster').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   assert.deepEqual(errors,[]);
   console.log('PASS shared teacher history, filter, paging, partial score and inspection');
  }finally{await p.close();}

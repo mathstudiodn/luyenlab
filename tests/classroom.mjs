@@ -69,7 +69,35 @@ for(const [type,key,answer,expected] of [['tf',[true,true,true,true],[true,true,
  await db.query('update studio_questions set answer=$1',[JSON.stringify(key)]);
  assert.equal(await get("(select result#>>'{scores,0}' from private.studio_student_results)"),expected);
 }
+await db.exec('alter table private.studio_students add column birth_year smallint');
+for(let i=0;i<2;i++)await db.exec(sql('honors'));
+await db.exec(`update private.studio_v7_tasks set deleted_at=null,submitted=now(),grades='{"0":{"score":1}}'`);
+const board=()=>get(`studio_podium('${id}')`);
+const period=()=>get(`studio_class_period('${id}','week')`);
+assert.deepEqual((await board()).top,[]);
+assert.equal((await period()).students[0].practice,1);
+await db.exec(`insert into private.studio_students(id,full_name) select gen_random_uuid(),'Demo '||n from generate_series(1,4) n;
+insert into studio_v73_members select '${id}',id from private.studio_students where full_name like 'Demo%';
+insert into private.studio_v7_tasks(student,title,opens,closes,minutes,questions,submitted,grades)
+ select id,'Test',now(),now()+interval '1 day',30,'${qs}',now(),'{"0":{"score":0.5}}' from private.studio_students cross join generate_series(1,2) where full_name in ('Demo 1','Demo 2');`);
+assert.deepEqual((await board()).top,[]);
+await db.exec(`insert into private.studio_v7_tasks(student,title,opens,closes,minutes,questions,submitted,grades)
+ values('${id}','Test',now(),now()+interval '1 day',30,'${qs}',now(),'{"0":{"score":1}}');`);
+assert.equal((await board()).top.length,3);
+assert.equal((await period()).boards.score.rows.length,3);
+assert.equal((await board()).boards.effort.rows[0].score,2);
+assert.equal((await board()).top[0].name,'One');
+await assert.rejects(get(`studio_podium('${id}','${other}')`),/Invalid scope/);
+assert.equal(await get("has_function_privilege('anon','private.class_honors(uuid,text,uuid,uuid)','execute')"),false);
+assert.equal(await get("has_function_privilege('anon','public.studio_class_period(uuid,text)','execute')"),false);
+await db.exec(`update private.studio_student_results set saved_at=now()-interval '2 months';
+ update private.studio_v7_tasks set submitted=now()-interval '2 months' where student='${id}';`);
+assert.equal((await period()).students.find(x=>x.id===id).practice,0);
+assert.equal((await get(`studio_class_period('${id}','all')`)).students.find(x=>x.id===id).completed,2);
+assert.equal((await board()).top.length,0);
+await assert.rejects(get(`studio_class_period('${id}','bad')`),/Invalid period/);
 await db.exec('create or replace function public.studio_is_admin() returns boolean language sql as $$ select false $$');
 await assert.rejects(stats(),/Admin required/);
+await assert.rejects(period(),/Admin required/);
 await db.close();
 console.log('PASS classroom history, privacy, podium, deleted progress and key corrections');

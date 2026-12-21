@@ -257,20 +257,44 @@ async function openClassOutcomes(pane){
    '<button data-class-stats="'+esc(room.id)+'" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-3a7 6 0 0 1 14 0v3M16 4a4 4 0 0 1 0 7m2 2q4 1 4 7"/></svg>'+esc(room.name)+'</button>').join('');
   report.textContent=rooms.length?'Chọn lớp để xem kết quả.':'Chưa có lớp học.';
  }catch{report.textContent='Không tải được danh sách lớp.';return;}
- nav.onclick=async event=>{
+ let period='week';
+ nav.onclick=event=>{
   const b=event.target.closest('[data-class-stats]');if(!b)return;
-  const id=++request;
   for(const item of nav.children)item.setAttribute('aria-pressed',String(item===b));
-  report.textContent='Đang tải kết quả…';
-  try{
-   const data=await studentRpc('studio_class_outcomes',{p_class:b.dataset.classStats});
-   if(!isAdmin||!root.isConnected||id!==request)return;
-   const pct=n=>n==null?'—':Number(n).toLocaleString('vi-VN')+'%';
-   const top=(title,rows)=>'<section><h4>'+title+'</h4>'+(rows.length?'<div class="podium">'+rows.map((r,i)=>'<div><b>'+(i+1)+'</b>'+esc(r.name)+'<br>'+pct(r.score)+'</div>').join('')+'</div>':'<p>Chưa có bài nộp đủ điều kiện.</p>')+'</section>';
-   const rows=data.students.map(s=>'<tr><th scope="row">'+esc(s.name)+'</th><td>'+s.practice+'</td><td>'+s.completed+' / '+s.total+'</td><td>'+pct(s.best)+'</td><td>'+pct(s.average)+'</td></tr>');
-   report.innerHTML='<h3>'+esc(b.textContent)+'</h3><p>Top 3 theo điểm trung bình các bài được giao đã nộp đủ các phần.</p><div class="class-podium">'+top('Tuần này',data.week)+top('Tháng này',data.month)+'</div>'+
-    '<h3>Danh sách học sinh · '+rows.length+'</h3><p>Toàn bộ lịch sử. Điểm tính trên bài tự luyện và bài được giao đã có điểm. Dấu — là chưa có điểm.</p>'+
-    (rows.length?teacherTable(['Học sinh','Tự luyện','Bài được giao','Điểm cao nhất','Điểm trung bình'],rows):'<p>Lớp chưa có học sinh.</p>');
-  }catch{if(id===request)report.textContent='Không tải được kết quả lớp. Thầy chọn lại lớp để thử lại.';}
+  report.innerHTML='<h3>'+esc(b.textContent)+'</h3>'+honorPeriods(true)+'<div class="period-results"></div>';
+  const tabs=report.querySelector('.honor-period'),out=report.querySelector('.period-results');
+  async function refresh(){
+   const id=++request;
+   for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.period===period));
+   out.textContent=uiLoading();
+   try{
+    const data=await studentRpc('studio_class_period',{p_class:b.dataset.classStats,p_period:period});
+    if(!isAdmin||!out.isConnected||id!==request)return;
+    out.innerHTML='<div class="class-podium"></div><h3>Danh sách học sinh</h3>'+
+     '<div class="actions"><label>Tìm học sinh<input type="search" placeholder="Tên hoặc năm sinh"></label><label>Sắp xếp<select><option value="name">Họ tên</option><option value="latest">Gần nhất</option><option value="practice">Bài tự luyện</option><option value="completed">Bài giao đã làm</option><option value="best">Điểm cao nhất</option><option value="average">Điểm trung bình</option></select></label></div><div class="class-roster"></div>';
+    honorBoard(out.querySelector('.class-podium'),data.boards,period);
+    const search=out.querySelector('input'),sort=out.querySelector('.actions select'),roster=out.querySelector('.class-roster');
+    function render(){
+     const pct=n=>n==null?'—':Number(n).toLocaleString('vi-VN')+'%';
+     const metric=s=>sort.value==='latest'?Date.parse(s.latest)||0:s[sort.value]??-1;
+     const students=data.students.filter(s=>searchText(s.name+' '+(s.birth_year||'')).includes(searchText(search.value.trim())))
+       .sort((a,b)=>(sort.value==='name'?0:metric(b)-metric(a))||a.name.localeCompare(b.name,'vi'));
+     const labels=['Học sinh','Bài tự luyện','Bài giao','Gần nhất','Điểm cao nhất','Điểm trung bình'];
+     const rows=students.map(s=>'<tr><th scope="row"><button data-open-profile="'+esc(s.id)+'" title="Mở hồ sơ">'+esc(s.name)+'</button> '+(s.birth_year||'')+'</th>'+
+      [s.practice+' bài',s.completed+'/'+s.total,teacherDate(s.latest),pct(s.best),pct(s.average)].map((v,i)=>'<td data-label="'+labels[i+1]+'">'+esc(v)+'</td>').join('')+'</tr>');
+     roster.innerHTML=rows.length?teacherTable(labels,rows)+'<small>Điểm cao nhất và trung bình tính trên bài tự luyện và bài giao có điểm. Gần nhất là lần nộp bài cuối trong kỳ.</small>':'<p>Không có học sinh phù hợp.</p>';
+    }
+    search.oninput=sort.onchange=render;
+    roster.onclick=e=>{
+     const target=e.target.closest('[data-open-profile]');if(!target)return;
+     const id=target.dataset.openProfile;
+     window.history.replaceState({...window.history.state,teacherClass:{room:b.dataset.classStats,query:id,id}},'');
+     showAdminView('analytics');
+    };
+    render();
+   }catch{if(id===request)out.textContent='Chưa tải được kết quả lớp. Thầy chọn lại lớp để thử lại.';}
+  }
+  tabs.onclick=e=>{if(e.target.dataset.period){period=e.target.dataset.period;refresh();}};
+  refresh();
  };
 }

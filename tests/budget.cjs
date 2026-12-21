@@ -10,6 +10,6 @@ for(const name of ['adminWorkspace','openQuestionEditor','catalogAdmin','adminIm
   assert.ok(!student.includes('function '+name+'('),'Admin function in student bundle: '+name);
 }
 
-for(const rpc of ['studio_admin_student_history','studio_class_outcomes','studio_timed_assign','studio_v73_assign','studio_v7_grade_list']){
+for(const rpc of ['studio_admin_student_history','studio_class_outcomes','studio_class_period','studio_timed_assign','studio_v73_assign','studio_v7_grade_list']){
   assert.ok(!student.includes(rpc),'Teacher request in student bundle: '+rpc);
 }
