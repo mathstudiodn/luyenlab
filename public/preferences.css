@@ -266,7 +266,7 @@ body[data-page=hsg] .panel>.eyebrow{color:inherit}
 .class-outcomes .study-grid button{display:flex;gap:10px;align-items:center;justify-content:flex-start;overflow-wrap:anywhere;min-height:76px;padding:14px}
 .class-outcomes .study-grid svg{flex:none}
 .class-report{margin-top:24px}
-.class-podium{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:24px}
+.class-podium{margin:12px 0 20px}
 .class-podium section{border:1px solid var(--line);border-radius:16px;text-align:center;padding:12px}
 .class-podium .podium div{min-width:0}
 .class-report table{width:100%;font-variant-numeric:tabular-nums}
@@ -295,9 +295,9 @@ body[data-page=hsg] .panel>.eyebrow{color:inherit}
 #app .card:has(.route-meta) button{margin-top:auto;min-height:46px}
 #app .medal-table{display:table;table-layout:fixed;width:100%;min-width:0;border-collapse:collapse}
 .medal-table caption{font-size:1.1rem;text-align:left;font-weight:bold;margin-bottom:10px}
-#app .medal-table :is(td,th){white-space:normal;overflow-wrap:anywhere;padding:.65rem;text-align:left}
+#app .medal-table :is(td,th){white-space:normal;overflow-wrap:anywhere;padding:.4rem;text-align:left}
 #app .medal-table :is(td,th):not(:first-child){width:24%;text-align:center}
-#app .medal-table [scope=rowgroup]{background:var(--blue-deep);color:white}
+#app .medal-table [scope=rowgroup]{background:var(--blue-soft);color:var(--ink)}
 .award[data-tier]{display:block;margin:0 auto .2rem;flex:none;color:white;background:transparent}
 .award[data-tier="Đồng"]{color:#d39260}
 .award[data-tier="Bạc"]{color:#b6c2d1}
@@ -313,3 +313,26 @@ body[data-page=hsg] .panel>.eyebrow{color:inherit}
 #sat-sheet .formula-grid img{position:absolute;max-width:none;height:auto;margin:0}
 .formula-grid figcaption{padding-top:.6rem;align-self:start}
 #sat-sheet ul{padding-inline-start:1.4rem;line-height:1.9}
+.medal-table small{display:block;font-weight:400;color:var(--muted)}
+.medal-table .award{display:inline-block;vertical-align:middle;margin:0 .32rem 0 0}
+.honor-period{margin:.65rem 0;gap:.35rem;flex-wrap:wrap}
+.honor-period [aria-pressed=true]{background:var(--blue-deep);color:white}
+.honor-body small{display:block;margin-block:.65rem;color:var(--muted)}
+.podium .place{display:flex;align-items:center;flex-direction:column;gap:4px;min-width:0}
+.initial{display:grid;place-items:center;background:#173d70;color:white;width:2rem;height:2rem;border-radius:50%;font-weight:bold}
+.place:nth-child(2) .initial{background:#42597a}
+.place:nth-child(3) .initial{background:#934615}
+.place[aria-current=true]{outline:2px solid var(--blue);outline-offset:1px}
+.runner-list .place{display:grid;align-items:center;gap:.65rem;grid-template-columns:2ch auto 1fr auto;padding:.55rem;border-bottom:1px solid var(--line)}
+@media(prefers-reduced-motion:no-preference){
+ .podium .place{animation:rise-place .35s ease-out}
+ @keyframes rise-place{from{transform:translateY(9px);opacity:.5}}
+}
+@media(max-width:760px){
+ .class-roster :is(.tp-scroll,table,tbody,tr){display:block;max-height:none;min-width:0;width:100%;overflow:visible}
+ .class-roster thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .class-roster tr{border:1px solid var(--line);border-radius:14px;padding:.65rem;margin-block:.7rem}
+ .class-roster tbody :is(th,td){display:flex;justify-content:space-between;align-items:center;gap:.5rem;white-space:normal;padding:.4rem;border:0}
+ .class-roster td:before{content:attr(data-label);color:var(--muted)}
+ .class-roster button{white-space:normal;overflow-wrap:anywhere}
+}

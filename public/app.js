@@ -1088,7 +1088,7 @@ if(action==='student-guide')return popup(`<h2>Hướng dẫn sử dụng web</h2
   <li><b>Tự luyện</b><p>Bấm Luyện tập trong thẻ THPT, VietMath, SAT hoặc HSG. Chọn Luyện nhanh theo bài hoặc Thi thử có tính giờ. VietMath dùng câu tiếng Anh. HSG có hai dạng đề 90 phút và một đề ôn theo cấu trúc Đà Nẵng.</p></li>
   <li><b>Trong khi làm bài</b><p>Chọn số câu trên bản đồ để chuyển câu. SAT có máy tính và bảng công thức. Chỉ câu nhiều lựa chọn được đảo phương án. Bấm logo TMath để về trang chủ và tiếp tục bài dở.</p></li>
   <li><b>Xem lại và ôn tập</b><p>Kết quả bài đã làm chỉ gồm bài tự luyện. Mở từng dòng và chọn số câu để xem chi tiết. Em có thể tải bản sao lưu cục bộ ở cuối mục này. Dùng Phân tích kỹ năng, Sổ lỗi sai và Kế hoạch tuần để chọn bài cần ôn.</p></li>
-  <li><b>Huy hiệu</b><p>Chọn lộ trình để xem huy hiệu từng bài. Màu trắng nghĩa là chưa đạt mức Đồng. Tiêu chí nằm phía trên bảng.</p></li></ol>
+  <li><b>Huy hiệu</b><p>Chọn lộ trình để xem huy hiệu từng bài. Mỗi câu chỉ tính lần làm gần nhất. Tiêu chí nằm phía trên bảng.</p></li></ol>
   <p>Nhớ bấm Đăng xuất ở đầu trang nếu em dùng máy chung.</p>`);
 if(key==='privacy')return privacyPage();
 if(key==='privacy-delete'||key==='privacy-export')return privacyAction(key==='privacy-delete');

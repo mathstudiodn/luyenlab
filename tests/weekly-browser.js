@@ -16,7 +16,7 @@ module.exports=async function weeklyBrowser(browser,url){
       const rpc=studentRpc;
       studentRpc=async(name,args)=>name==='studio_weekly_goal'?(args.p_goal?{...args.p_goal,updated_at:new Date().toISOString()}:null)
         :name==='studio_v6_assignments'?[]:name==='studio_v7_list'?[1,2,3,4].map(i=>({id:String(i),kind:i===1?'practice':'vn_timed',count:12,title:'Bài '+i,minutes:30,issued_at:new Date().toISOString(),opens:new Date().toISOString(),closes:new Date(Date.now()+(i===4?-8*86400000:i*78000000)).toISOString(),submitted:i===3?'done':null}))
-        :name==='studio_podium'?{rooms:[{name:'A',id:'a'}],papers:[{id:'b',title:'Test'}],top:[{name:'A',score:99},{name:'B',score:90},{name:'C',score:85}]}
+        :name==='studio_podium'?{rooms:[{name:'A',id:'a'}],papers:[{id:'b',title:'Test'}],boards:{score:{rows:[{name:'A',score:99},{name:'B',score:90},{name:'C',score:85}]}}}
         :name==='studio_course_counts'?[{route:'vn',lessons:4,questions:20}]
         :name==='studio_my_answers'?[row]:name==='studio_due_reviews'?[{...row,box:1}]:name==='studio_my_sessions'?[]:rpc(name,args);
       loadCatalog=async()=>{};
@@ -58,13 +58,19 @@ module.exports=async function weeklyBrowser(browser,url){
     assert.equal(await p.locator('.study-grid button').count(),10);
     await p.locator('[data-go=ranking]').click();
     await p.locator('.podium').waitFor();
-    await p.locator('#rank-period').selectOption('paper');
+    await p.locator('[data-period=paper]').click();
     await p.locator('#rank-paper').waitFor();
     assert.equal(await p.locator('.podium div').count(),3);
     assert.equal(await p.locator('.study-grid button').count(),10);
     await p.locator('[data-go=badges]').click();
     await p.locator('#ws-student-output .medal-table').waitFor();
-    assert.ok(await p.locator('.medal-table [data-tier=Trắng]').count()>0);
+    assert.ok(await p.locator('.medal-table [data-tier="Chưa đạt"]').count()>0);
+    const badge=await p.evaluate(()=>{
+     const rows=Array.from({length:12},(_,i)=>({skill_id:'a',question_id:String(i%5),correct:true,answered_at:new Date().toISOString()}));
+     const g=awardGroups(rows).get('a');
+     return [medalTier(g),awardProgress(g),awardProgress(skillState(Array(8).fill(true)))];
+    });
+    assert.deepEqual(badge,['Chưa đạt','5/8 câu khác nhau','Đã đạt hạng cao nhất']);
     await p.locator('.study-grid [data-go=skills]').click();
     await p.locator('#ws-student-output .sk-view').waitFor();
     await p.locator('.study-grid [data-go=records]').click();

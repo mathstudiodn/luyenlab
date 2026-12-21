@@ -38,6 +38,7 @@ function skillPanel(answers,{readOnly=false,route=skillRoute(answers[0]||{})}={}
   const {n,correct,solid,active,groups,skills}=skillOverview(answers,leaves);
   const states={weak:say('Cần luyện','Weak'),review:say('Cần ôn','Review'),solid:say('Đã vững','Solid'),insufficient:say('Chưa đủ mẫu','Insufficient data')};
   const cards=[[say('Độ chính xác','Accuracy'),skillPercentage(correct/n)],[say('Số câu','Questions'),n],[say('Thời gian luyện','Practice time'),skillHours(active)],[say('Kỹ năng đã vững','Solid skills'),solid]];
+  const awards=awardGroups(answers);
   const rows=[...skills].sort(([,a],[,b])=>a.rate-b.rate).map(([id,g])=>{
     const sample=g.rows.slice(0,g.n);
     const actions=readOnly||!labels.has(id)?'':`<div class="actions" data-leaf="${esc(id)}" data-route="${esc(route)}">
@@ -49,7 +50,7 @@ function skillPanel(answers,{readOnly=false,route=skillRoute(answers[0]||{})}={}
     const past=skillState(g.rows.slice(SKILL.TEST,2*SKILL.TEST)),now=skillState(g.rows.slice(0,SKILL.TEST));
     const check=lastSkillCheck(g.rows);
     const dropped=past.n===SKILL.TEST&&now.rate<past.rate;
-    return `<tr><th scope="row">${esc(labels.get(id)||say('Chưa phân loại','Unclassified'))}${skillBadge(route,labels.get(id),g)}${actions}</th>
+    return `<tr><th scope="row">${esc(labels.get(id)||say('Chưa phân loại','Unclassified'))}${skillBadge(route,labels.get(id),awards.get(id))}${actions}</th>
       <td><details><summary title="Wilson 95% · ${interval}"><span class="sk-chip">${id?states[g.state]:'—'} · ${skillPercentage(g.rate)}</span></summary>Wilson 95% · ${interval}</details>
       ${g.correct}/${g.n} ${say('câu đúng','correct')}
       ${check?'<p>'+(check.passed?say('Đã hoàn thành','Completed'):say('Cần luyện thêm','Keep practicing'))+' · '+check.correct+'/'+SKILL.TEST+'</p>':''}
@@ -166,14 +167,31 @@ document.addEventListener('click',event=>{
   if(group)void trainSkill(group.dataset.leaf,group.dataset.route,button.dataset.train);
 });
 function medalTier(group){
- if(!group||group.state!=='solid')return 'Trắng';
+ if(!group||group.state!=='solid')return 'Chưa đạt';
  return group.rate>=.95?'Bạch kim':group.rate>=.9?'Vàng':group.rate>=.85?'Bạc':'Đồng';
 }
+function awardGroups(rows){
+ const seen=new Set();
+ return skillsByLeaf([...rows].sort((a,b)=>Date.parse(b.answered_at)-Date.parse(a.answered_at)).filter(r=>{
+  const key=r.skill_id+'/'+r.question_id;
+  if(!r.question_id||seen.has(key)||typeof r.correct!=='boolean')return false;
+  seen.add(key);return true;
+ }));
+}
 function medalIcon(tier){
- return '<svg class="award" data-tier="'+tier+'" viewBox="0 0 32 36" aria-hidden="true" width="28" height="32"><path d="M6 34l3-16h14l3 16-10-5Z" fill="#254777"/><circle cx="16" cy="14" r="13" fill="currentColor" stroke="#64748b"/><path fill="#132944" d="m16 6 2.4 5 5.6.8-4 4 1 5.5-5-2.6-5 2.6 1-5.5-4-4 5.6-.8Z"/></svg>';
+ const shapes={'Chưa đạt':'<circle cx="16" cy="16" r="12" fill="none" stroke-dasharray="5 3"/>',
+ 'Đồng':'<circle cx="16" cy="16" r="12"/>','Bạc':'<path d="M16 2 29 9v14l-13 7L3 23V9Z"/>',
+ 'Vàng':'<path d="m16 2 4 9 10 1-7 7 2 11-9-5-9 5 2-11-7-7 10-1Z"/>',
+ 'Bạch kim':'<path d="M2 12 9 4H23L30 12 16 30Z M2 12H30 M9 4 16 30 23 4"/>'};
+ return '<svg class="award" data-tier="'+tier+'" viewBox="0 0 32 32" aria-hidden="true" width="24" height="24" fill="currentColor" stroke="#64748b" stroke-width="2">'+shapes[tier]+'</svg>';
+}
+function awardProgress(g){
+ if(!g||g.n<8)return (g?.n||0)+'/8 câu khác nhau';
+ const next=[[80,'Đồng'],[85,'Bạc'],[90,'Vàng'],[95,'Bạch kim']].find(([n])=>g.rate<n/100);
+ return next?'Còn '+Number((next[0]-g.rate*100).toFixed(1)).toLocaleString('vi-VN')+' điểm % để đạt '+next[1]:'Đã đạt hạng cao nhất';
 }
 function medalTable(route,rows){
- const groups=skillsByLeaf(rows);
+ const groups=awardGroups(rows);
  const leaves=route==='vietmath'?vmCatalog():catalogLeaves().filter(l=>l.track===route);
  const chapters=new Map();
  for(const leaf of leaves){
@@ -184,22 +202,22 @@ function medalTable(route,rows){
  const body=[...chapters].map(([title,items])=>'<tbody><tr><th colspan="3" scope="rowgroup">'+esc(title)+'</th></tr>'+items.map(l=>{
   const g=groups.get(l.id),tier=medalTier(g);
   const rate=g?g.correct+'/'+g.n+' · '+(g.rate*100).toLocaleString('vi-VN',{maximumFractionDigits:1})+'%':'—';
-  return '<tr><th scope="row">'+esc(l.name)+'</th><td>'+rate+'</td><td>'+medalIcon(tier)+tier+'</td></tr>';
+  return '<tr><th scope="row">'+esc(l.name)+'<small>'+awardProgress(g)+'</small></th><td>'+rate+'</td><td>'+medalIcon(tier)+tier+'</td></tr>';
  }).join('')+'</tbody>').join('');
- return '<p>Tính tối đa 40 lượt gần nhất của từng bài. Cần ít nhất 8 lượt và đạt tỷ lệ đúng từ 80% để nhận Đồng, 85% nhận Bạc, 90% nhận Vàng và 95% nhận Bạch kim. Trắng là chưa đạt.</p>'+
+ return '<p>8–40 câu khác nhau · Đồng 80% · Bạc 85% · Vàng 90% · Bạch kim 95%</p><small>Mỗi câu chỉ tính lần làm gần nhất.</small>'+
   (body?'<table class="medal-table"><caption>'+trackLabels[route]+'</caption><thead><tr><th>Bài / kỹ năng</th><th>Đúng</th><th>Huy hiệu</th></tr></thead>'+body+'</table>':'<p>Chưa có danh mục cho lộ trình này.</p>');
 }
 function skillBadge(route,name,group){
  const tier=medalTier(group);
- if(!name||tier==='Trắng'||!trackLabels[route])return '';
+ if(!name||tier==='Chưa đạt'||!trackLabels[route])return '';
  return '<span class="skill-master">'+medalIcon(tier)+' Master · '+trackLabels[route]+' · '+tier+'<span class="sr-only"> '+esc(name)+'</span></span>';
 }
 async function showRanking(pane=null){
  const session=studentSession;
  if(!session||isAdmin)return;
  page='student';
- studyDraw(pane,'ranking','<section class="panel"><h2>Bảng xếp hạng</h2><div class="actions"><label>Lớp<select id="rank-class"></select></label><label>Thời gian<select id="rank-period"><option value="week">Tuần này</option><option value="month">Tháng này</option><option value="paper">Theo bài được giao</option></select></label><label hidden>Bài giao<select id="rank-paper"></select></label></div><p>Trung bình điểm phần trăm các bài giao đã nộp đủ các phần. Nếu bằng điểm, ưu tiên bạn nộp sớm hơn.</p><div id="rank-top" role="status"></div></section>');
- const room=document.querySelector('#rank-class'),period=document.querySelector('#rank-period'),paper=document.querySelector('#rank-paper'),top=document.querySelector('#rank-top');
+ studyDraw(pane,'ranking','<section class="panel"><h2>Bảng xếp hạng</h2><div class="actions"><label>Lớp<select id="rank-class"></select></label>'+honorPeriods()+'<label hidden>Bài giao<select id="rank-paper"></select></label></div><div id="rank-top" role="status"></div></section>');
+ const room=document.querySelector('#rank-class'),period={value:'week'},paper=document.querySelector('#rank-paper'),top=document.querySelector('#rank-top');
  let request=0;
  async function refresh(){
   const id=++request;
@@ -212,9 +230,16 @@ async function showRanking(pane=null){
    if(!data.rooms?.length){top.textContent='Em chưa được xếp lớp.';return;}
    if(!room.length)for(const r of data.rooms)room.add(new Option(r.name,r.id));
    if(!paper.length)for(const p of data.papers||[])paper.add(new Option(p.title,p.id));
-   top.innerHTML=data.top?.length?'<div class="podium">'+data.top.map((w,i)=>'<div><b>'+[1,2,3][i]+'</b>'+esc(w.name)+'<br>'+Number(w.score)+'%</div>').join('')+'</div>':'Chưa có bài nộp đủ điều kiện.';
+   honorBoard(top,data.boards,period.value);
   }catch{if(id===request)top.textContent='Chưa tải được bảng xếp hạng. Em thử lại sau nhé.';}
  }
- room.onchange=period.onchange=paper.onchange=refresh;
+ room.onchange=paper.onchange=refresh;
+ const tabs=top.parentElement.querySelector('.honor-period');
+ tabs.onclick=e=>{
+  const b=e.target.closest('[data-period]');if(!b)return;
+  period.value=b.dataset.period;
+  for(const item of tabs.children)item.setAttribute('aria-pressed',String(item===b));
+  refresh();
+ };
  await refresh();
 }
