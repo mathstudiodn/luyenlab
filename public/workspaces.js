@@ -58,7 +58,7 @@ function studentWorkspace(){
  ['go','badges','Huy hiệu','M17 9a5 5 0 1 1-10 0 5 5 0 1 1 10 0M8 13l-2 8 6-3 6 3-2-8'],
  ['go','ranking','Bảng xếp hạng','M8 21V4h8v17M2 21V10h6m8 4h6v7H2']
  ];
- return '<section class="panel ws-student"><h2>Không gian học tập</h2><nav class="study-grid">'+items.map(([k,v,label,d])=>'<button data-'+k+'="'+v+'"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/></svg>'+label+'</button>').join('')+'</nav><p id="weekly-due" role="status"></p><div id="ws-student-output" role="status"></div></section>';
+ return '<section class="panel ws-student"><h2>Không gian học tập</h2><nav class="study-grid">'+items.map(([k,v,label,d])=>'<button data-'+k+'="'+v+'"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/></svg>'+label+'</button>').join('')+'</nav><div id="ws-student-output" role="status"></div></section>';
 }
 async function wsRpc(name,args){return studentRpc(name,args);}
 document.addEventListener('change',e=>{if(e.target.id==='ws-page'&&isAdmin)showAdminView(e.target.value);if(e.target.id==='ws-switch'&&isAdmin){const g=workspaceGroups.find(g=>g[0]===e.target.value);if(g)showAdminView(g[3][0][0]);}});

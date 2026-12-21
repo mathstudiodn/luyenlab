@@ -287,3 +287,29 @@ body[data-page=hsg] .panel>.eyebrow{color:inherit}
 .local-backup small{color:var(--muted);line-height:1.5}
 .ui-guide{width:min(100% - 2rem,64rem);margin:2rem auto}
 .ui-guide h1{font-size:clamp(1.4rem,3vw,2rem);line-height:1.2}
+
+#app .learning-grid{align-items:start;margin-block:1rem}
+#app .learning-grid>.panel{margin-block:0;min-width:0}
+#app .learning-grid label:has(#self-shuffle){display:flex;align-items:center;justify-content:flex-start;gap:.55rem;text-align:left;min-height:44px}
+#self-shuffle{flex:none;width:18px;height:18px;margin:0}
+#app .card:has(.route-meta) button{margin-top:auto;min-height:46px}
+#app .medal-table{display:table;table-layout:fixed;width:100%;min-width:0;border-collapse:collapse}
+.medal-table caption{font-size:1.1rem;text-align:left;font-weight:bold;margin-bottom:10px}
+#app .medal-table :is(td,th){white-space:normal;overflow-wrap:anywhere;padding:.65rem;text-align:left}
+#app .medal-table :is(td,th):not(:first-child){width:24%;text-align:center}
+#app .medal-table [scope=rowgroup]{background:var(--blue-deep);color:white}
+.award[data-tier]{display:block;margin:0 auto .2rem;flex:none;color:white;background:transparent}
+.award[data-tier="Đồng"]{color:#d39260}
+.award[data-tier="Bạc"]{color:#b6c2d1}
+.award[data-tier="Vàng"]{color:#ffcd39}
+.award[data-tier="Bạch kim"]{color:#5fe4d5}
+@media(max-width:540px){#app .medal-table :is(td,th){font-size:.825rem;padding:.55rem .2rem}}
+#sat-sheet[open]{width:min(96vw,1200px);max-height:90dvh;overflow:auto}
+#sat-sheet form{position:sticky;top:0;background:var(--paper);z-index:2;padding:.3rem}
+#sat-sheet .formula-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:.7rem}
+.formula-grid figure{margin:0;text-align:center;border:1px solid var(--line);border-radius:12px;padding:.65rem;display:grid;grid-template-rows:3em 144px auto;align-items:center}
+.formula-grid figure>div{background:white;display:grid;place-items:center;height:100%;padding:.35rem;border-radius:8px}
+.formula-grid figure span:has(>img){display:block;overflow:hidden;position:relative}
+#sat-sheet .formula-grid img{position:absolute;max-width:none;height:auto;margin:0}
+.formula-grid figcaption{padding-top:.6rem;align-self:start}
+#sat-sheet ul{padding-inline-start:1.4rem;line-height:1.9}

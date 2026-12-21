@@ -40,12 +40,45 @@ function toggleCalculator(){
   document.querySelector('[data-calc-toggle]').setAttribute('aria-expanded',String(!pane.hidden));
   if(!pane.hidden&&!calculatorFrame)mountCalculator();
 }
+// Coordinates are in the original 2048 × 1178 reference sheet.
+const sheetFigures=[
+ ['Hình tròn',81,173,186,182,'A=\\pi r^2','C=2\\pi r'],
+ ['Hình chữ nhật',390,165,310,173,'A=\\ell w'],
+ ['Tam giác',735,186,301,174,'A=\\tfrac12 bh'],
+ ['Tam giác vuông',1086,166,292,174,'c^2=a^2+b^2'],
+ ['Tam giác vuông 30° – 60°',1460,206,296,160,'x:x\\sqrt3:2x'],
+ ['Tam giác vuông cân',1888,207,154,157,'s:s:s\\sqrt2'],
+ ['Hình hộp chữ nhật',22,602,388,208,'V=\\ell wh'],
+ ['Hình trụ',478,568,275,249,'V=\\pi r^2h'],
+ ['Hình cầu',912,578,232,231,'V=\\tfrac43\\pi r^3'],
+ ['Hình nón',1290,592,245,234,'V=\\tfrac13\\pi r^2h'],
+ ['Hình chóp đáy chữ nhật',1668,602,356,215,'V=\\tfrac13\\ell wh']
+];
 function satReference(){
-  if(page!=='exam'||run?.track!=='sat')return;
-  const sheet=document.querySelector('#sat-sheet');
-  const image=sheet.querySelector('img[data-src]');
-  if(image&&!image.hasAttribute('src'))image.src=image.dataset.src;
-  if(!sheet.open)sheet.showModal();
+ if(page!=='exam'||run?.track!=='sat')return;
+ const sheet=document.querySelector('#sat-sheet'),host=sheet.querySelector('.sheet-scroll');
+ const source=host.querySelector('img[data-src]')?.dataset.src;
+ if(source){
+  host.innerHTML='<div class="formula-grid"></div><ul><li>Một vòng tròn có số đo '+math('360^\\circ')+'.</li><li>Một vòng tròn có số đo '+math('2\\pi')+' radian.</li><li>Tổng ba góc trong một tam giác bằng '+math('180^\\circ')+'.</li></ul>';
+  for(const [name,x,y,w,h,...formulas] of sheetFigures){
+   const figure=document.createElement('figure');
+   figure.innerHTML='<strong>'+name+'</strong><div><span><img alt="'+name+'"></span></div><figcaption>'+formulas.map(math).join('<br>')+'</figcaption>';
+   const img=figure.querySelector('img'),frame=img.parentElement;
+   frame.style.aspectRatio=w+'/'+h;
+   frame.style.width='min(100%, '+(124*w/h)+'px)';
+   img.style.width=(2048/w*100)+'%';
+   img.style.left=(-100*x/w)+'%';
+   img.style.top=(-100*y/h)+'%';
+   img.src=source;
+   host.firstElementChild.append(figure);
+  }
+ }
+ if(!sheet.open)sheet.showModal();
+ loadMathForPage();
+ const render=()=>window.MathJax?.startup?.promise?.then(()=>window.MathJax.typesetPromise([host])).catch(()=>{});
+ const engine=document.querySelector('#math-engine');
+ if(window.MathJax?.startup?.promise)render();
+ else engine?.addEventListener('load',render,{once:true});
 }
 document.addEventListener('click',event=>{
   if(event.target.closest('[data-calc-toggle],[data-calc-close]'))toggleCalculator();

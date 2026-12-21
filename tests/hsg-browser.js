@@ -32,13 +32,27 @@ module.exports=async function hsgBrowser(browser,url){
    verifyExam=async()=>true;v81Register=()=>{};
    await go('hsg');
   });
+  await p.setViewportSize({width:1366,height:768});
+  const tops=await p.locator('.learning-grid>.panel').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().top));
+  assert.equal(tops.length,2);assert.equal(tops[0],tops[1]);
+  await p.setViewportSize({width:390,height:844});
   await p.locator('#quick-form button').click();
   await p.locator('.choice-button').first().waitFor();
   await p.evaluate(async()=>{run=null;await go('hsg')});
   await p.locator('#grade').selectOption({index:0});
+  assert.equal(await p.locator('#duration option').count(),3);
+  assert.equal(await p.locator('.student-tabs,#self-language,.session-state,.setup-help').count(),0);
+  await p.locator('#duration').selectOption('290');
+  await p.locator('[data-go=start]').click();
+  await p.locator('#setup-error').filter({hasText:'Còn thiếu'}).waitFor();
+  await p.locator('#duration').selectOption('94');
+  await p.evaluate(()=>{
+   bank=Object.entries(vnFormats[94]).flatMap(([type,n])=>Array.from({length:n},(_,i)=>({...bank[0],type,id:type+i})));
+  });
   await p.locator('[data-go=start]').click();
   await p.locator('#timer').waitFor();
   assert.equal(await p.evaluate(()=>run.track),'hsg');
+  assert.deepEqual(await p.evaluate(()=>[run.duration,run.vnFormat,run.questions.length]),[90,94,22]);
   await p.evaluate(async()=>{
    run=null;studentSession=null;isAdmin=true;page='admin';await v81LoadAdmin();admin();showAdminView('tex');
   });

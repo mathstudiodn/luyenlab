@@ -122,28 +122,6 @@ function weeklyMistakes(rows){
 function weeklyChooser(route,action){
   return '<div class="actions">'+Object.entries(trackLabels).map(([id,title])=>btn(title,action+':'+id,route===id?'primary':'')).join('')+'</div>';
 }
-function weeklyStart(){
-  return '<section class="panel weekly-start"><h2>Bắt đầu từ đâu?</h2><ol>'+
-    '<li><b>Đánh giá đầu vào</b><p>Thử miễn phí tối đa 12 câu.</p>'+weeklyChooser('', 'weekly-trial')+'</li>'+
-    '<li><b>Chọn mục tiêu</b><p>Ưu tiên kỹ năng còn sai.</p>'+btn('3 việc của tuần','weekly')+'</li>'+
-    '<li><b>Học và luyện</b><p>Học bài, luyện 10 câu rồi thử 8 câu mới.</p>'+btn('Ôn câu sai','weekly-errors')+
-    '<span id="weekly-due" role="status"></span></li></ol><div class="actions">'+btn('Quyền riêng tư','privacy')+btn('Thông tin lớp học · Hỏi đáp','weekly-info')+'</div></section>';
-}
-async function weeklyCounts(){
-  if(!db)return;
-  const session=studentSession,host=document.getElementById('weekly-due');
-  if(session)journalDue().then(rows=>{
-    if(host?.isConnected&&session===studentSession)host.textContent='Đến hạn hôm nay: '+rows.length;
-  }).catch(()=>{});
-  try{
-    const counts=await studentRpc('studio_course_counts',{});
-    if(!host?.isConnected||!Array.isArray(counts))return;
-    for(const el of document.querySelectorAll('[data-weekly-count]')){
-      const row=counts.find(c=>c.route===el.dataset.weeklyCount);
-      el.textContent=(row?.lessons||0)+' bài · '+(row?.questions||0)+' câu';
-    }
-  }catch{} // Older deployments retain the existing course cards.
-}
 function weeklyChart(points,max,target){
   const last=points.at(-1),fmt=n=>String(+n.toFixed(2));
   const xy=(p,k)=>10+p.x*300/Math.max(1,last.x)+','+(110-p[k]*100/max);
@@ -270,7 +248,7 @@ async function weeklyGo(action,pane=null){
   }
   if(key==='weekly-trial'){
     if(busy)return;
-    const host=document.getElementById('weekly-main')||document.getElementById('weekly-due');
+    const host=document.getElementById('weekly-main');
     if(!host)return;
     busy=true;
     try{await weeklyBegin(route,v8Diagnostic(await weeklyPool(route)),host,session);}

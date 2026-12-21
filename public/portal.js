@@ -239,7 +239,7 @@ function toggleRecordReview(card,{r,info}){
  const a=resultAccuracy(r);
  const points=r.questions.reduce((s,q,i)=>recordScored(r,q)?s+resultPoints(r,i):s,0);
  const total=r.questions.filter(q=>recordScored(r,q)).length;
- const grade=r.track==='vn'&&r.mode!=='quick'&&!r.assignmentId?vnScore(r).toFixed(2)+' / '+(r.vnFormat===94?7:10):Number(points.toFixed(2))+' / '+total;
+ const grade=(r.track==='vn'||(r.track==='hsg'&&r.vnFormat))&&r.mode!=='quick'&&!r.assignmentId?vnScore(r).toFixed(2)+' / '+(r.vnFormat===94?7:10):Number(points.toFixed(2))+' / '+total;
  body.innerHTML=(info?.started?'<p>Bắt đầu '+recordDate(info.started)+'</p>':'')+
   (total?'<p>Điểm bài làm · '+grade.replace('.',',')+'</p>':'')+
   (total?'<p>Đúng hoàn toàn · '+a.correct+'/'+a.done+' câu đã trả lời</p>':'')+

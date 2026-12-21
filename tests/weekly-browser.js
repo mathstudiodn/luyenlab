@@ -8,8 +8,7 @@ module.exports=async function weeklyBrowser(browser,url){
     p.on('pageerror',e=>errors.push(e.message));
     await p.route(/^https:/,r=>r.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'application/json'},body:'[]'}));
     await p.goto(url);
-    await p.locator('.weekly-start').waitFor();
-    assert.equal(await p.locator('[data-go^="weekly-trial:"]').count(),4);
+    await p.locator('[data-go=hsg]').first().waitFor();assert.equal(await p.locator('.weekly-start').count(),0);
     await p.evaluate(async()=>{
       studentSession={id:'sample',token:'mock'};
       const leaf=catalogLeaves().find(l=>l.track==='vn');
@@ -26,8 +25,8 @@ module.exports=async function weeklyBrowser(browser,url){
     await p.locator('.hero + #home-tasks .soon').waitFor();
     assert.match(await p.locator('.home-task.new').innerText(),/12 câu · 30 phút · Hạn nộp/);
     assert.match(await p.locator('.home-task.done').innerText(),/Đã làm/);
-    await p.getByText('4 bài · 20 câu').waitFor();
-    await p.getByText('Đến hạn hôm nay: 1').waitFor();
+    assert.equal(await p.locator('[data-weekly-count]').count(),0);
+    assert.equal(await p.locator('#weekly-due').count(),0);
     assert.equal(await p.locator('.hero [data-go="student"]').count(),0);
     assert.equal(await p.locator('.ws-student nav button').count(),10);
     assert.equal(await p.locator('.home-task').count(),3);
@@ -64,8 +63,8 @@ module.exports=async function weeklyBrowser(browser,url){
     assert.equal(await p.locator('.podium div').count(),3);
     assert.equal(await p.locator('.study-grid button').count(),10);
     await p.locator('[data-go=badges]').click();
-    await p.locator('#ws-student-output .medals').waitFor();
-    assert.ok(await p.locator('.no-medals').evaluate(el=>el.clientWidth===el.parentElement.clientWidth));
+    await p.locator('#ws-student-output .medal-table').waitFor();
+    assert.ok(await p.locator('.medal-table [data-tier=Trắng]').count()>0);
     await p.locator('.study-grid [data-go=skills]').click();
     await p.locator('#ws-student-output .sk-view').waitFor();
     await p.locator('.study-grid [data-go=records]').click();
@@ -101,7 +100,10 @@ module.exports=async function weeklyBrowser(browser,url){
      await p.keyboard.press('Escape');
     }
     assert.equal(new URL(p.url()).pathname,'/');
+    assert.equal(await p.locator('#account-button').textContent(),'Đăng xuất');
+    await p.locator('#account-button').click();
+    await p.locator('#account-button').filter({hasText:'Đăng nhập'}).waitFor();
     assert.deepEqual(errors,[]);
-    console.log('PASS weekly plan, goals, home course counts and mistake review on mobile');
+    console.log('PASS weekly plan, goals, medals, logout and mistake review on mobile');
   }finally{await context.close();}
 };

@@ -92,9 +92,7 @@ async function showSkills(badges=false,pane=null){
     select.onchange=()=>{
       const route=select.value,rows=answers.filter(a=>skillRoute(a)===route);
       if(badges){
-        const labels=new Map((route==='vietmath'?vmCatalog():catalogLeaves()).map(l=>[l.id,l.name]));
-        const earned=[...skillsByLeaf(rows)].map(([id,g])=>skillBadge(route,labels.get(id),g)).join('');
-        view.innerHTML='<p>Từ 8 lượt trong 40 lượt gần nhất · Đồng 80% · Bạc 85% · Vàng 90% · Bạch kim 95%</p><div class="medals">'+(earned||'<p class="no-medals">Chưa đạt huy hiệu ở lộ trình này.</p>')+'</div>';return;
+        view.innerHTML=medalTable(route,rows);return;
       }
       view.innerHTML=rows.length?skillPanel(rows,{route}):`<p>${say('Hãy nộp bài đầu tiên để xem phân tích từ kết quả thật.','Submit your first attempt for personal insights.')}</p>${btn(say('Luyện ngay','Practice'),route,'primary')} <button class="sk-demo">${say('Xem dữ liệu minh họa','Show sample data')}</button>`;
       const demo=view.querySelector('.sk-demo');
@@ -167,15 +165,35 @@ document.addEventListener('click',event=>{
   const button=event.target.closest('[data-train]'),group=button?.closest('[data-leaf][data-route]');
   if(group)void trainSkill(group.dataset.leaf,group.dataset.route,button.dataset.train);
 });
-function skillBadge(route,name,group){
- if(!name||group.state!=='solid')return '';
- const symbol=/hình|geometry|góc|tam giác/i.test(name)?'△':/xác suất|thống kê|data/i.test(name)?'Σ':/hàm|function/i.test(name)?'ƒ':/số|đại số|algebra/i.test(name)?'x²':'✦';
- const label=trackLabels[route];
- if(!label)return '';
- const tier=group.rate>=.95?'Bạch kim':group.rate>=.9?'Vàng':group.rate>=.85?'Bạc':'Đồng';
- return '<span data-tier="'+tier+'" class="skill-master" title="Đúng từ 80% với ít nhất 8 lượt trong 40 lượt gần nhất"><b aria-hidden="true">'+symbol+'</b> Master · '+label+' · '+tier+'<span class="sr-only"> '+esc(name)+'</span></span>';
+function medalTier(group){
+ if(!group||group.state!=='solid')return 'Trắng';
+ return group.rate>=.95?'Bạch kim':group.rate>=.9?'Vàng':group.rate>=.85?'Bạc':'Đồng';
 }
-
+function medalIcon(tier){
+ return '<svg class="award" data-tier="'+tier+'" viewBox="0 0 32 36" aria-hidden="true" width="28" height="32"><path d="M6 34l3-16h14l3 16-10-5Z" fill="#254777"/><circle cx="16" cy="14" r="13" fill="currentColor" stroke="#64748b"/><path fill="#132944" d="m16 6 2.4 5 5.6.8-4 4 1 5.5-5-2.6-5 2.6 1-5.5-4-4 5.6-.8Z"/></svg>';
+}
+function medalTable(route,rows){
+ const groups=skillsByLeaf(rows);
+ const leaves=route==='vietmath'?vmCatalog():catalogLeaves().filter(l=>l.track===route);
+ const chapters=new Map();
+ for(const leaf of leaves){
+  const title=(leaf.grade?'Lớp '+leaf.grade+' · ':'')+leaf.topic;
+  if(!chapters.has(title))chapters.set(title,[]);
+  chapters.get(title).push(leaf);
+ }
+ const body=[...chapters].map(([title,items])=>'<tbody><tr><th colspan="3" scope="rowgroup">'+esc(title)+'</th></tr>'+items.map(l=>{
+  const g=groups.get(l.id),tier=medalTier(g);
+  const rate=g?g.correct+'/'+g.n+' · '+(g.rate*100).toLocaleString('vi-VN',{maximumFractionDigits:1})+'%':'—';
+  return '<tr><th scope="row">'+esc(l.name)+'</th><td>'+rate+'</td><td>'+medalIcon(tier)+tier+'</td></tr>';
+ }).join('')+'</tbody>').join('');
+ return '<p>Tính tối đa 40 lượt gần nhất của từng bài. Cần ít nhất 8 lượt và đạt tỷ lệ đúng từ 80% để nhận Đồng, 85% nhận Bạc, 90% nhận Vàng và 95% nhận Bạch kim. Trắng là chưa đạt.</p>'+
+  (body?'<table class="medal-table"><caption>'+trackLabels[route]+'</caption><thead><tr><th>Bài / kỹ năng</th><th>Đúng</th><th>Huy hiệu</th></tr></thead>'+body+'</table>':'<p>Chưa có danh mục cho lộ trình này.</p>');
+}
+function skillBadge(route,name,group){
+ const tier=medalTier(group);
+ if(!name||tier==='Trắng'||!trackLabels[route])return '';
+ return '<span class="skill-master">'+medalIcon(tier)+' Master · '+trackLabels[route]+' · '+tier+'<span class="sr-only"> '+esc(name)+'</span></span>';
+}
 async function showRanking(pane=null){
  const session=studentSession;
  if(!session||isAdmin)return;
