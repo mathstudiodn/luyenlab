@@ -149,6 +149,7 @@ await satPage.goto(url);await satPage.getByRole('button',{name:'Tiếp tục bà
 await satPage.locator('.exam-bottom').waitFor();assert.deepEqual(await satPage.locator('.exam-actions button').allTextContents(),['Câu tiếp']);
 await satPage.locator('[data-sheet]').click();
 await satPage.waitForFunction(()=>document.querySelector('#sat-sheet img').naturalWidth>0);
+assert.equal(await satPage.locator("#sat-sheet figure").count(),11);await satPage.locator("#sat-sheet figcaption mjx-container").first().waitFor();
 await satPage.keyboard.press('Escape');
 assert.equal(desmosRequests,0);await satPage.getByRole('button',{name:'Máy tính',exact:true}).click();await satPage.frameLocator('#sat-calculator iframe').locator('[data-mock-calculator="ready"][data-isolation="isolated"]').waitFor();assert.equal(desmosRequests,1);assert.equal(await satPage.evaluate(()=>typeof window.Desmos),"undefined");assert.equal(await satPage.locator('#sat-calculator iframe').getAttribute("sandbox"),"allow-scripts"); const meta=await satPage.request.get(url+"/version.json");assert.equal((await meta.json()).version,"8.3.1");const host=await satPage.request.get(url);assert.ok(!host.headers()["content-security-policy"].includes(" 'unsafe-eval'")); const frame=await satPage.request.get(url+"/calculator/");assert.ok(frame.headers()["content-security-policy"].includes(" 'unsafe-eval'"));
 await satPage.getByRole('button',{name:'Đóng máy tính',exact:true}).click();

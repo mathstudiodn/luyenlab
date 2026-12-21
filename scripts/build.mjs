@@ -51,7 +51,7 @@ const teacherParts={
  'workspaces.js':partition(readJS('workspaces.js'),['compactWorkspaceNav','workspaceNav','syncWorkspace','workspaceOverview','examStudio','generateWorkspaceExam','savedExamsPanel','analyticsPanel','matrixRow','matrixTotals','draftListHtml','printPracticePaper']),
  'v7.js':partition(readJS('v7.js'),['v7PDF','v7Grading','v7AI'])
 };
-const weeklyParts=partition(readJS('weekly.js'),['weeklyChooser','weeklyStart','weeklyCounts']);
+const weeklyParts=partition(readJS('weekly.js'),['weeklyChooser']);
 const journalParts=readJS('journal.js').split('\n');
 const reportReaders=journalParts.filter(l=>/^const journal(Answers|Sessions)=/.test(l));
 const learning=asset('learning','js',transformSync([...reportReaders,readJS('skill-dashboard.js'),weeklyParts.rest].join('\n;\n'),{target:'es2022',minifyWhitespace:true,minifySyntax:true}).code);

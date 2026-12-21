@@ -1,6 +1,7 @@
 # Lịch sử thay đổi
 
 ## Chưa phát hành
+- Tinh gọn trang chủ và đăng xuất, dùng chung thiết lập thi thử THPT và HSG. Thêm ma trận tham khảo Đà Nẵng, bảng huy hiệu theo bài và bảng công thức SAT thích ứng.
 - Dùng chung tên lộ trình, bộ chọn, tiêu đề và dòng kết quả. Lọc bài được giao theo loại, chuyển sao lưu cục bộ sang Kết quả bài đã làm và bổ sung trang mẫu /styleguide.
 
 - Tách Bài tập được giao và Kết quả bài đã làm, dùng chung bộ lọc và bản đồ câu hỏi. Thêm Theo dõi lớp với Top 3 tuần, tháng và thống kê từng học sinh. Áp dụng supabase/class-outcomes.sql sau classroom.sql.

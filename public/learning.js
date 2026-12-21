@@ -251,11 +251,11 @@ function updateAvailability(){
   if(!db||!notice)return;
   if(track==='hsg'){
     const ids=new Set([...app.querySelectorAll('[name=topic]:checked')].map(x=>x.value));
-    const n=scopeEligibleBank(bank).filter(q=>q.track==='hsg'&&ids.has(q.catalog_id)).length;
-    notice.textContent=n?n+' câu đã xuất bản · Tự luận tự đối chiếu.':'Chọn thêm bài, đổi lớp hoặc chuyển lộ trình. Nếu chưa có câu, hãy báo thầy kiểm tra trạng thái xuất bản.';
+    const plan=hsgPlan(scopeEligibleBank(bank),duration,[...ids],grade,hsgLeaves());
+    notice.textContent=plan.missing.length?'Còn thiếu '+plan.missing.join(', ')+'.':'Đủ câu cho định dạng đã chọn.';
     return;
   }
-  if(document.querySelector('#self-language')?.value==='en'){notice.textContent='VietMath sử dụng câu hỏi tiếng Anh và bản dịch đã duyệt.';return;}
+  if(v8English&&!sat()){notice.textContent='VietMath sử dụng câu hỏi tiếng Anh và bản dịch đã duyệt.';return;}
   const boxes=[...app.querySelectorAll('[name=topic]')],chosen=boxes.filter(x=>x.checked).map(x=>x.value);
   const missing=!sat()&&duration===190?graduationShortage(bank.filter(q=>!q.vietmath)):shortage(chosen,chosen.length===boxes.length);
   notice.textContent=!sat()&&duration!==190&&!chosen.length?'Chọn ít nhất một bài.':missing||say('Đã đủ câu cho cấu hình này.','Enough questions for this test.');

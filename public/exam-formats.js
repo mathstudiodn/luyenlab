@@ -122,3 +122,56 @@ function satHardVariant(test,pool){
   if(errors.length)throw Error(errors.join('; '));
   return questions;
 }
+
+// Inferred from Đà Nẵng 1001 (24/03/2026). Slots follow the printed order.
+const cityTopics={
+ opt:[12,/Ứng dụng đạo hàm/i,'Ứng dụng đạo hàm'],
+ trig:[11,/lượng giác/i,'Lượng giác'],
+ integral:[12,/tích phân/i,'Tích phân'],
+ derivative:[11,/đạo hàm/i,'Đạo hàm'],
+ space:[11,/vuông góc/i,'Quan hệ vuông góc và thể tích'],
+ series:[11,/cấp số/i,'Dãy số'],
+ exp:[11,/hàm số mũ/i,'Mũ và lôgarit'],
+ vector:[12,/vectơ/i,'Vectơ trong không gian'],
+ xyz:[12,/phương pháp (tọa|toạ) độ/i,'Tọa độ trong không gian'],
+ stats:[12,/phân tán/i,'Thống kê ghép nhóm'],
+ probability:[11,/xác suất/i,'Quy tắc xác suất']
+};
+const cityMatrix={
+ mc:'opt trig integral derivative space series exp vector exp integral xyz space',
+ tf:'opt xyz stats integral',
+ short:'probability space opt xyz xyz integral'
+};
+function hsgPlan(pool,format,chosen,grade,leaves){
+ const index=new Map(leaves.map(l=>[l.id,l]));
+ const groups=new Map(),missing=[];
+ for(const q of pool){
+  if(q.track!=='hsg'||(q.status??'published')!=='published'||!q.id)continue;
+  const leaf=index.get(q.catalog_id);
+  if(!leaf)continue;
+  let key=q.type;
+  if(format===290){
+   const topic=Object.keys(cityTopics).find(k=>{
+    const [g,pattern]=cityTopics[k];
+    return g===Number(leaf.grade)&&pattern.test(leaf.topic.normalize('NFC'));
+   });
+   if(!topic)continue;
+   key+=':'+topic;
+  }else if(Number(leaf.grade)!==grade||!chosen.includes(leaf.id))continue;
+  if(!groups.has(key))groups.set(key,new Map());
+  groups.get(key).set(q.id,q);
+ }
+ const slots=format===290?Object.entries(cityMatrix).flatMap(([type,topics])=>topics.split(' ').map(t=>type+':'+t)):
+   Object.entries(vnFormats[format]).flatMap(([type,n])=>Array(n).fill(type));
+ const counts=new Map();
+ for(const key of slots)counts.set(key,(counts.get(key)||0)+1);
+ for(const [key,count] of counts){
+  const [type,topic]=key.split(':'),n=count-(groups.get(key)?.size||0);
+  if(n>0)missing.push(n+' câu '+({mc:'nhiều lựa chọn',tf:'đúng/sai',short:'trả lời ngắn',essay:'tự luận'})[type]+(topic?' · '+cityTopics[topic][2]:''));
+ }
+ return {missing,draw(){
+  if(missing.length)return [];
+  const queues=new Map([...counts].map(([key,count])=>[key,pick([...groups.get(key).values()],count)]));
+  return slots.map(key=>queues.get(key).pop());
+ }};
+}
