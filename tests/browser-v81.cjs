@@ -5,6 +5,7 @@ const rules=[];for(const line of fs.readFileSync(path.join(root,'_headers'),'utf
 const types={'.js':'application/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.woff2':'font/woff2','.png':'image/png','.json':'application/json'};
 const server=http.createServer((req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname;let filename=path.join(root,pathname);if(!filename.startsWith(root))return res.writeHead(403).end();if(fs.existsSync(filename)&&fs.statSync(filename).isDirectory())filename=path.join(filename,'index.html');if(!fs.existsSync(filename))filename=path.join(root,'index.html');for(const rule of rules){if(rule.pattern.endsWith('*')?pathname.startsWith(rule.pattern.slice(0,-1)):pathname===rule.pattern){for(const h of rule.headers){if(h.startsWith('! '))res.removeHeader(h.slice(2));else{const i=h.indexOf(': ');res.setHeader(h.slice(0,i),h.slice(i+2));}}}}res.setHeader('Content-Type',types[path.extname(filename)]||'application/octet-stream');res.end(fs.readFileSync(filename));});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});const url='http://127.0.0.1:'+server.address().port;
+await require('./holiday-browser.js')(browser,url);
 await require("./ui-guide.js")(browser,url);
 const offlineContext=await browser.newContext({colorScheme:'dark',viewport:{width:390,height:844},hasTouch:true});
 const offline=await offlineContext.newPage();

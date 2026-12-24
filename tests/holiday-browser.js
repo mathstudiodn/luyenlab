@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict');
+module.exports=async function checkBrand(browser,url){
+ const p=await browser.newPage({viewport:{width:360,height:780}});
+ try{
+  await p.route(/^https:/,r=>r.fulfill({json:[]}));
+  await p.clock.setFixedTime(new Date('2026-09-02'));
+  await p.goto(url);
+  const brand=p.locator('header .brand');
+  await brand.locator('img[alt*="Quốc khánh"]').waitFor();
+  assert.ok(await brand.locator('.brand-name').isHidden());
+  for(const width of [360,1366]){
+   await p.setViewportSize({width,height:780});
+   assert.ok(await p.locator('header').first().evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  }
+  await p.clock.setFixedTime(new Date('2026-09-02T17:00:00Z'));
+  await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  assert.ok(await brand.locator('.brand-name').isVisible());
+  assert.match(await brand.locator('img').getAttribute('src'),/tmath.*svg/);
+ }finally{await p.close()}
+};
