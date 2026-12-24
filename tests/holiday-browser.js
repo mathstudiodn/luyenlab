@@ -9,6 +9,12 @@ module.exports=async function checkBrand(browser,url){
   await brand.locator("img").evaluate(img=>img.decode());
   await brand.locator('img[alt*="Quốc khánh"]').waitFor();
   assert.ok(await brand.locator('.brand-name').isHidden());
+  assert.ok(await p.locator("#season-paper").count());
+  assert.match(await brand.locator("img").evaluate(el=>getComputedStyle(el).filter),/season-paper/);
+  await p.emulateMedia({colorScheme:"dark"});
+  const filter=await brand.locator("img").evaluate(el=>getComputedStyle(el).filter);
+  assert.match(filter,/season-word/);
+  assert.doesNotMatch(filter,/drop-shadow/);
   for(const width of [360,1366]){
    await p.setViewportSize({width,height:780});
    assert.ok(await p.locator('header').first().evaluate(el=>el.scrollWidth<=el.clientWidth+1));
