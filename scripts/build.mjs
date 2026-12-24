@@ -61,7 +61,10 @@ function bundle(name,files){const source=files.map(file=>teacherParts[file]?.res
 const admin=bundle('admin',adminFiles),core=bundle('student',coreFiles);
 const styles=['theme','style','teacher-profile','skill-dashboard','weekly','preferences'];
 const stylesheet=styles.map(name=>readFileSync('public/'+name+'.css','utf8')).join('\n');
-const css=asset('tmath','css',transformSync(stylesheet,{loader:'css',minify:true}).code);
+// Ship the shell and its styles atomically, including offline navigations.
+const cssText=transformSync(stylesheet,{loader:'css',minify:true}).code;
+if(/<\/style/i.test(cssText))throw Error('Unexpected style terminator');
+const css=asset('tmath','css',cssText); // standalone style guide and version manifest
 const icon=asset('tmath','svg',readFileSync('public/tmath.svg')),reference=asset('sat-reference','png',readFileSync('public/sat-reference.png'));
 mkdirSync('dist/vendor/supabase-2.49.1',{recursive:true});
 cpSync('node_modules/@supabase/supabase-js/dist/umd','dist/vendor/supabase-2.49.1',{recursive:true});
@@ -88,13 +91,13 @@ const metadata=[
   '<link rel="manifest" href="/manifest.webmanifest">',
   '<link rel="apple-touch-icon" href="/icon-192.png">'
 ].join('');
-let html=readFileSync('public/index.html','utf8').replace(/<script\b[^>]*><\/script>/g,'').replace(/href="style.css[^"]*"/,'href="'+css+'"').replaceAll('/tmath.svg?v=tmath8',icon).replace('/sat-reference.png',reference).replace('</title>','</title>'+metadata);
+let html=readFileSync('public/index.html','utf8').replace(/<script\b[^>]*><\/script>/g,'').replace(/<link rel="stylesheet" href="style\.css[^"]*">/,()=>'<style id="tmath-ui">'+cssText+'</style>').replaceAll('/tmath.svg?v=tmath8',icon).replace('/sat-reference.png',reference).replace('</title>','</title>'+metadata);
 html=html.replace('<body>','<script defer src="/config.js"></script><script defer src="/vendor/supabase-2.49.1/supabase.js"></script><script defer src="'+core+'"></script><meta name="mathjax-src" content="/vendor/mathjax-3.2.2/tex-chtml.js"><body>');
 const worker=readFileSync('scripts/offline.js','utf8');
 const buildId=hash(worker+core+admin+learning+css+html+config+['calculator.js','calculator.css','index.html'].map(f=>readFileSync('public/calculator/'+f,'utf8')).join(''));
 html=html.replace('V8.3.1 · source','V8.3.1 · '+buildId).replace('<meta name="theme-color"','<meta name="tmath-build" content="8.3.1 '+buildId+'"><meta name="theme-color"');
 writeFileSync('dist/index.html',html);
-const shell=[core,css,icon,'/vendor/supabase-2.49.1/supabase.js','/config.js'];
+const shell=[core,icon,'/vendor/supabase-2.49.1/supabase.js','/config.js'];
 writeFileSync('dist/sw.js','const BUILD_ID='+JSON.stringify(buildId)+', SHELL_PATHS='+JSON.stringify(shell)+';\n'+worker);
 writeFileSync('dist/version.json',JSON.stringify({version:'8.3.1',build:buildId,student:core,admin,learning,css},null,2)+'\n');
 // Do not publish unbundled JavaScript and CSS alongside optimized assets.
