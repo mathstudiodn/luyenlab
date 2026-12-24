@@ -336,3 +336,60 @@ body[data-page=hsg] .panel>.eyebrow{color:inherit}
  .class-roster td:before{content:attr(data-label);color:var(--muted)}
  .class-roster button{white-space:normal;overflow-wrap:anywhere}
 }
+
+/* Teacher roster, ability report and class report */
+.ws-shell {--control-size:40px}
+@media (pointer:coarse),(max-width:760px){.ws-shell{--control-size:44px}}
+.ws-shell :is(.tp-filters,.roster-filters,.period-results>.actions,#issue-pin){
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));
+ gap:12px;align-items:end;margin:12px 0
+}
+.ws-shell :is(.tp-filters,.roster-filters,.period-results>.actions,#issue-pin)>label{
+ display:grid;justify-content:stretch;gap:6px;min-width:0;margin:0
+}
+.ws-shell :is(.tp-filters,.roster-filters,.period-results>.actions,#issue-pin) :is(input,select),
+.ws-shell :is(#ws-switch,#ws-page){
+ box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:var(--control-size);
+ padding:0 10px;margin:0;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)
+}
+.ws-shell :is(#issue-pin,.tp-list>.actions,.honor-period,.roster-filters+.actions) button,
+.ws-shell button[data-go="student-list"]{min-height:var(--control-size);margin:0}
+@media(min-width:1050px){
+ .ws-shell #issue-pin{grid-template-columns:minmax(0,1fr) minmax(165px,22%) auto}
+}
+#pin-result:empty{display:none}
+#student-list .student-list-grid{gap:0;margin:10px 0;border:1px solid var(--line);border-radius:10px}
+#student-list .student-list-grid>li{
+ grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;
+ padding:4px 10px;margin:0;border:0;border-radius:0
+}
+#student-list .student-list-grid>li+li{border-top:1px solid var(--line)}
+#student-list .student-list-grid>li:focus-within{background:color-mix(in srgb,currentColor 4%,transparent)}
+#student-list li>div:first-child{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;gap:8px}
+#student-list li>div:first-child>div{font-size:.875rem;color:var(--muted)}
+#student-list li>div:first-child>label,#student-list .roster-filters+.actions>label{
+ display:flex;align-items:center;gap:10px;margin:0;min-height:44px
+}
+#student-list input[type=checkbox]{flex:none;margin:0;width:18px;height:18px}
+#student-list li>.actions,#student-list li .roster-more{margin:0;padding:0}
+#student-list li>#admin-records{grid-column:1/-1;min-width:0}
+.ws-shell .tp-table tbody :is(td,th){padding:3px 6px;vertical-align:middle}
+.tp-table .row-icon svg{pointer-events:none}
+.ws-shell .class-roster [data-open-profile]{border:0;background:transparent;padding:4px 0;color:inherit;text-align:left;min-height:var(--control-size)}
+.ws-shell .class-roster [data-open-profile]:hover{text-decoration:underline}
+@media(min-width:761px){.ws-shell .class-roster tbody :is(td,th){padding:3px 8px}}
+@media(max-width:950px){
+ #student-list li>div:first-child{grid-template-columns:1fr;gap:0}
+ #student-list li>div:first-child>div{padding-left:28px}
+ #student-list .student-list-grid>li{padding:6px 10px}
+}
+@media(max-width:560px){
+ #student-list .student-list-grid>li{grid-template-columns:minmax(0,1fr)}
+ #student-list li>.actions{justify-self:end}
+}
+@media(max-width:760px){.ws-shell #issue-pin button,.ws-shell button[data-go="student-list"]{width:100%}}
+
+header .brand.seasonal .brand-name{display:none}
+body>header .brand.seasonal img{width:clamp(98px,28vw,126px);height:auto;aspect-ratio:230/96}
+body[data-page=exam]>header .brand.seasonal img{width:86px;height:auto}
+@media(prefers-color-scheme:dark){header .brand.seasonal img{background:white;border-radius:9px}}
