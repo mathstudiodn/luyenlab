@@ -82,7 +82,7 @@ const tmathLunarDates=[
 function tmathOccasion(now){
   const local=new Date(now.getTime()+7*3600000);
   const day=local.toISOString().slice(5,10).replace('-','');
-  const fixed={'1224':'christmas','1225':'christmas','0101':'newYear','0314':'pi',
+  const fixed={'1224':'christmas','1225':'christmas','0101':'newYear','0308':'iwd','0314':'pi',
     '0430':'unity','0501':'labor','0902':'national','0905':'school','1020':'women',
     '1120':'teachers','1124':'culture'};
   if(fixed[day])return fixed[day];
@@ -127,6 +127,7 @@ function tmathMark(key){
     teachers:['Ngày Nhà giáo Việt Nam',green,green,at(46,70,.85,book)+at(69,54,.94,pen,32)+at(156,24,1.38,book)+at(156,73,1.38,book)+at(196,77,1,flower('#ce3341'))],
     culture:['Ngày Văn hóa Việt Nam','#864216',navy,at(31,34,.78,hat,-20)+at(116,23,1,hat,-12)+at(198,21,.83,lotus)+at(114,79,.89,lotus)+at(175,76,.65,branch),'<g clip-path="url(#tile)">'+at(66,75,.92,drum)+'</g>'],
     school:['Ngày khai giảng',blue,blue,at(44,72,.87,book)+at(112,19,.6,star)+at(180,19,.87,pen,67)+at(156,75,1.4,book)],
+    iwd:['Ngày Quốc tế Phụ nữ','#703695','#52216f',at(65,52,.88,blossom)+at(65,70,1.08,mai)+line('M103 79Q145 67 181 80T218 72','#75a881',3)+at(135,74,.7,blossom)+at(198,79,.82,flower('#b894ea'))+at(183,20,.84,blossom)+at(202,23,.53,mai)],
     women:['Ngày Phụ nữ Việt Nam','#912957',green,at(65,66,.93,blossom)+at(88,28,1,branch,-14)+at(187,78,1,lotus)+at(208,24,.7,blossom)],
     moon:['Tết Trung thu','#482571',navy,at(63,65,1,star)+at(180,17,.81,dot(16,'#ffdb77'))+at(118,78,.65,star)+line('M207 3V29M204 28v5m6-5v5',red,2)+at(207,19,1,dot(11,red)+line('M0-10V10M0-10Q-12 0 0 10M0-10Q12 0 0 10M-5-11H5M-5 11H5',gold,1.4))]
   };

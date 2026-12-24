@@ -13,3 +13,7 @@ assert.equal(api.tmathOccasion(new Date('2027-04-16')),'kings');
 assert.equal(api.tmathOccasion(new Date('2027-09-15')),'moon');
 assert.equal(api.tmathOccasion(new Date('2026-09-01T17:00:00Z')),'national');
 assert.equal(api.tmathOccasion(new Date('2026-09-02T17:00:00Z')),'');
+assert.equal(api.tmathOccasion(new Date('2026-03-07T16:59:59Z')),'');
+assert.equal(api.tmathOccasion(new Date('2026-03-07T17:00:00Z')),'iwd');
+assert.equal(api.tmathOccasion(new Date('2026-03-08T17:00:00Z')),'');
+assert.notEqual(api.tmathMark('iwd').src,api.tmathMark('women').src);
