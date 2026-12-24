@@ -1,6 +1,7 @@
 # Lịch sử thay đổi
 
 ## Chưa phát hành
+- Cập nhật 18 logo nền trong suốt, thêm Tết Trung thu 15/8 âm lịch và Ngày Quốc tế Nam giới 19/11.
 - Nhúng CSS vào HTML để trang chủ và ứng dụng vẫn hiển thị đúng khi trình duyệt không tải được tệp CSS riêng.
 - Nền tối dùng chữ TMath trắng và bỏ bóng sáng trên 16 logo mùa lễ.
 - Hòa nền logo theo mùa vào thanh đầu trang, giữ nguyên tệp gốc.
