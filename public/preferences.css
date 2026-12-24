@@ -402,5 +402,5 @@ body>header button.brand.seasonal img,body[data-page=exam]>header button.brand.s
 body>header button.brand.seasonal{background:transparent}
 body>header button.brand.seasonal img{filter:url("#season-paper")}
 @media(prefers-color-scheme:dark){
- body>header button.brand.seasonal img{filter:url("#season-paper") drop-shadow(0 0 .65px white) drop-shadow(0 0 .75px white)}
+ body>header button.brand.seasonal img{filter:url("#season-paper") url("#season-word")}
 }
