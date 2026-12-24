@@ -1,6 +1,7 @@
 # Lịch sử thay đổi
 
 ## Chưa phát hành
+- Dùng 16 logo TMath do giáo viên cung cấp. Tết bắt đầu từ ngày cuối tháng Chạp. Khi trùng lịch, ưu tiên Tết và Giỗ Tổ.
 - Logo ngày lễ gồm cả chữ TMath, thêm Ngày Quốc tế Phụ nữ 8/3, Giỗ Tổ Hùng Vương, Quốc khánh, khai giảng, Trung thu và Ngày Phụ nữ Việt Nam.
 - Căn đều biểu mẫu và bộ lọc quản lý học sinh, thu gọn danh sách và đổi biểu trưng TMath theo ngày lễ Việt Nam.
 - Huy hiệu theo câu khác nhau, tiến độ hạng kế tiếp, bảng vinh danh chung và theo dõi lớp theo kỳ. Chạy supabase/honors.sql sau teacher-profile.sql, classroom.sql và class-outcomes.sql.
