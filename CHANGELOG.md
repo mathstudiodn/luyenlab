@@ -1,6 +1,7 @@
 # Lịch sử thay đổi
 
 ## Chưa phát hành
+- Nhúng CSS vào HTML để trang chủ và ứng dụng vẫn hiển thị đúng khi trình duyệt không tải được tệp CSS riêng.
 - Nền tối dùng chữ TMath trắng và bỏ bóng sáng trên 16 logo mùa lễ.
 - Hòa nền logo theo mùa vào thanh đầu trang, giữ nguyên tệp gốc.
 - Dùng 16 logo TMath do giáo viên cung cấp. Tết bắt đầu từ ngày cuối tháng Chạp. Khi trùng lịch, ưu tiên Tết và Giỗ Tổ.
