@@ -3,25 +3,9 @@
  <defs>
   <!-- Only the navy ink in the wordmark area, excluding the tile and captions. -->
   <filter id="season-word" color-interpolation-filters="sRGB" primitiveUnits="objectBoundingBox">
-   <!-- Suppress the pale paper halo around the tile, retaining saturated artwork. -->
-   <feColorMatrix in="SourceGraphic" type="matrix" x=".105" y=".19" width=".32" height=".61"
-    values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 6 1 0 -6.23" result="halo"/>
-   <feComposite in="SourceGraphic" in2="halo" operator="out" result="edge"/>
-   <feFlood x=".187" y=".342" width=".18" height=".325" result="centre"/>
-   <feComposite in="SourceGraphic" in2="centre" operator="in"/>
-   <feComposite in2="edge" operator="over" result="clean"/>
-   <feColorMatrix in="SourceGraphic" type="matrix" x=".428" y=".416" width=".405" height=".18"
+   <feColorMatrix in="SourceGraphic" type="matrix" x=".405" y=".32" width=".515" height=".29"
     values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -5 -1 1 2 -0.38" result="ink"/>
-   <feComposite in="ink" in2="clean" operator="atop"/>
-  </filter>
-  <!-- Fade the pale paper into the header. Keep the white T inside the coloured tile. -->
-  <filter id="season-paper" color-interpolation-filters="sRGB" primitiveUnits="objectBoundingBox" x="0" y="0" width="100%" height="100%">
-   <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -6 -2 0 0 7.29" result="cool"/>
-   <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 -2 -6 0 7.24"/>
-   <feComposite in2="cool" operator="over" result="art"/>
-   <feFlood x=".19" y=".36" width=".17" height=".30" flood-color="white" result="tile"/>
-   <feComposite in="SourceGraphic" in2="tile" operator="in"/>
-   <feComposite in2="art" operator="over"/>
+   <feComposite in="ink" in2="SourceGraphic" operator="atop"/>
   </filter>
  </defs>
 </svg>
