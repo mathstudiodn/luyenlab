@@ -6,6 +6,7 @@ module.exports=async function checkBrand(browser,url){
   await p.clock.setFixedTime(new Date('2026-09-02'));
   await p.goto(url);
   const brand=p.locator('header .brand');
+  await brand.locator("img").evaluate(img=>img.decode());
   await brand.locator('img[alt*="Quốc khánh"]').waitFor();
   assert.ok(await brand.locator('.brand-name').isHidden());
   for(const width of [360,1366]){
