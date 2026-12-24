@@ -399,3 +399,8 @@ body[data-page=exam]>header button.brand.seasonal{width:90px}
 body>header button.brand.seasonal img,body[data-page=exam]>header button.brand.seasonal img{
  position:absolute;left:-14.6154%;top:-37.0192%;width:129.2308%;height:auto;max-width:none
 }
+body>header button.brand.seasonal{background:transparent}
+body>header button.brand.seasonal img{filter:url("#season-paper")}
+@media(prefers-color-scheme:dark){
+ body>header button.brand.seasonal img{filter:url("#season-paper") drop-shadow(0 0 .65px white) drop-shadow(0 0 .75px white)}
+}
