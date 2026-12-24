@@ -29,6 +29,10 @@ module.exports=async function profileRecords(browser,url){
    if(selector==='#admin-records'){
     await p.setViewportSize({width:1366,height:768});
     await p.evaluate(async()=>{showAdminView('students');document.querySelector('#admin-records').closest('details').open=true;await rosterView(document.querySelector('#student-list'));});
+    const boxes=await p.locator(".roster-filters :is(input,select)").evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect()).map(r=>[r.top,r.height]));
+    assert.equal(boxes.length,3);
+    assert.deepEqual(boxes,[boxes[0],boxes[0],boxes[0]]);
+    assert.ok((await p.locator("#student-list li").first().boundingBox()).height<=64);
     const more=p.locator('#student-list .roster-more');
     if(await more.count()){
      assert.ok(await more.locator('[data-unlock-student]').isHidden());
