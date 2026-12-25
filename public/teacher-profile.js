@@ -261,7 +261,7 @@ async function openClassOutcomes(pane){
  nav.onclick=event=>{
   const b=event.target.closest('[data-class-stats]');if(!b)return;
   for(const item of nav.children)item.setAttribute('aria-pressed',String(item===b));
-  report.innerHTML='<h3>'+esc(b.textContent)+'</h3>'+honorPeriods(true)+'<div class="period-results"></div>';
+  report.innerHTML='<h3>'+esc(b.textContent)+'</h3><button data-grade-room="'+esc(b.dataset.classStats)+'">Bài giao & điểm</button>'+honorPeriods(true)+'<div class="period-results"></div>';
   const tabs=report.querySelector('.honor-period'),out=report.querySelector('.period-results');
   async function refresh(){
    const id=++request;

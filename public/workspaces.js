@@ -1,9 +1,9 @@
 // V6 workspace and practice tools. Existing bank/editor remain the source of truth.
 const workspaceGroups=[
- ['questions','Quản lý câu hỏi','Ngân hàng câu hỏi',[['overview','Tổng quan'],['bank','Ngân hàng'],['v8library','Nguồn & bộ sưu tập'],['editor','Soạn câu hỏi'],['tex','Nhập TeX / Word'],['pdf','Nhập PDF'],['catalog','Danh mục']]],
- ['exams','Quản lý đề','Thiết kế đề',[['examstudio','Tạo đề & giao bài'],['savedexams','Đề đã lưu']]],
- ['teacher','Quản lý lớp','Giảng dạy',[['students','Học sinh'],['classes','Lớp học & tiến độ'],['grading','Chấm bài tự luận']]],
- ['analytics','Kết quả học tập','Phân tích',[['analytics','Năng lực học sinh'],['classoutcomes','Theo dõi lớp'],['v8quality','Chất lượng câu hỏi'],['coverage','Độ phủ']]],
+ ['questions','Quản lý câu hỏi','Ngân hàng câu hỏi',[['overview','Tổng quan'],['bank','Ngân hàng'],['v8library','Nguồn & bộ sưu tập'],['editor','Soạn câu hỏi'],['tex','Nhập TeX / Word'],['pdf','Nhập PDF'],['catalog','Danh mục'],['v8quality','Chất lượng câu hỏi'],['coverage','Độ phủ']]],
+ ['exams','Đề & bài giao','Thiết kế đề',[['examstudio','Tạo đề & giao bài'],['savedexams','Đề đã lưu'],['assigned','Bài đã giao'],['grading','Chấm bài tự luận']]],
+ ['teacher','Quản lý lớp','Giảng dạy',[['students','Học sinh'],['classes','Lớp học & tiến độ'],['gradebook','Bài giao & điểm']]],
+ ['analytics','Kết quả học tập','Phân tích',[['analytics','Năng lực học sinh'],['classoutcomes','Theo dõi lớp']]],
  ['admin','Quản trị','Quản trị',[['settings','Cài đặt AI'],['backup','Sao lưu ngân hàng'],['reports','Báo lỗi & chất lượng']]]
 ];
 const wsTabs=Object.fromEntries(workspaceGroups.flatMap(g=>g[3]));
@@ -42,7 +42,8 @@ const eligible=pool.filter(q=>q.track===criteria.track&&(q.track==='sat'||q.grad
 async function wsHistory(session){const rows=[];for(let i=0;;i+=10){const batch=await studentRpc('studio_student_history',{p_token:session.token,p_offset:i});rows.push(...batch.map(r=>({...r.result,date:r.saved_at||r.result.date})));if(batch.length<10)return rows;}}
 function mastery(records){return skillGroups(records).map(g=>({...g,score:Math.round((g.correct+2)/(g.total+4)*100)}));}
 function adaptivePick(pool,records,count=10){const groups=new Map(mastery(records).map(g=>[g.id,g.score]));return [...new Map(pool.map(q=>[canonicalQuestion(q),q])).values()].map(q=>{const score=groups.get(q.catalog_id||q.track+' / '+q.topic)??50;const target=score<45?'Easy':score<75?'Medium':'Hard';return {q,rank:100-score+(q.difficulty===target?20:0)+Math.random()*8};}).sort((a,b)=>b.rank-a.rank).slice(0,count).map(x=>x.q);}
-function savedExamsPanel(){return '<section class="panel"><h2>Đề đã lưu và bài đã giao</h2><button data-ws-load-exams>Tải danh sách</button><div id="ws-saved-exams" role="status"></div></section>';}
+function assignedPanel(){return '<section class="panel"><h2>Bài đã giao</h2><button data-ws-load-exams>Làm mới</button><div id="ws-assigned" role="status"></div></section>';}
+function savedExamsPanel(){return '<section class="panel"><h2>Đề đã lưu</h2><button data-ws-load-exams>Làm mới</button><div id="ws-saved-exams" role="status"></div></section>';}
 function analyticsPanel(){return '<section class="panel"><h2>Năng lực học sinh</h2><div id="ws-analytics"></div></section>';}
 function masteryHtml(records){const groups=mastery(records);return '<p>'+records.length+' lượt làm · Ước lượng năng lực có làm trơn, không phải điểm SAT chính thức.</p>'+groups.map(g=>'<div class="ws-skill"><span>'+esc(uiTopic(g.label))+' · '+g.correct+'/'+g.total+' đúng</span><strong>'+g.score+'%</strong><progress max="100" value="'+g.score+'"></progress></div>').join('')+(groups.length?'':'<p>Chưa có dữ liệu.</p>');}
 function studentWorkspace(){

@@ -41,12 +41,38 @@ module.exports=async function checkLibrary(page){
   }
   assert.equal(await form.locator('[data-v8-group]').count(),0);
   assert.ok((await form.locator('[name=shuffle]').boundingBox()).width<=20);
-  await page.evaluate(()=>showAdminView('savedexams'));
-  const saved=page.locator('#ws-saved-exams');
+  await page.evaluate(()=>showAdminView('assigned'));
+  const saved=page.locator('#ws-assigned');
   await saved.locator('[data-paper]').waitFor();
+  await saved.locator('summary').click();
   assert.match(await saved.innerText(),/30 phút 0 giây/);
   assert.match(await saved.innerText(),/0.5 \/ 1/);
   assert.ok(await saved.locator('[data-delete-paper]').isVisible());
+  await page.evaluate(()=>{
+    window.originalQuery=v73Query;
+    v73Query=async()=>[{id:'room',name:'11B2'}];
+    const previous=studentRpc;
+    studentRpc=async(name,args)=>{
+      if(name!=='studio_class_gradebook')return previous(name,args);
+      if(args.p_batch)return ['room'];
+      if(args.p_task)return {questions:wsDraft,answers:{0:'1'},grades:{0:{score:0}}};
+      const task={batch:'demo',title:'KTTX 1',track:'vn',id:'a',student:'1',submitted:'2026-01-01',total:1,points:0,scored:1};
+      return {students:['1','2','3'].map(id=>({id,name:'An'})),tasks:[task,{...task,id:'b',student:'2',scored:0},{...task,batch:'second',title:'KTTX 2',submitted:null}]};
+    };
+  });
+  await saved.locator('[data-view-grades]').click();
+  const book=page.locator('.gradebook');
+  await book.locator('tbody button').first().waitFor();
+  assert.equal(await book.locator('[name=batch]').inputValue(),'demo');
+  assert.equal(await book.locator('tbody tr').count(),3);
+  assert.match(await book.innerText(),/0 \/ 1 · 0%/);
+  assert.match(await book.innerText(),/Chờ chấm/);
+  assert.match(await book.innerText(),/Không giao/);
+  await book.locator('tbody button').first().click();
+  await book.locator('[data-inspect]').first().waitFor();
+  await book.locator('[name=batch]').selectOption('second');
+  assert.match(await book.innerText(),/Chưa làm/);
+  await page.evaluate(()=>{v73Query=window.originalQuery;showAdminView('assigned');});
   await saved.locator('[data-paper]').click();
   await form.locator('.pick-list input').first().waitFor();
   assert.ok(await form.locator('.pick-list input').first().isChecked());
@@ -56,7 +82,7 @@ module.exports=async function checkLibrary(page){
   page.once('dialog',d=>d.accept());
   await form.locator('button.primary').click();
   await page.waitForFunction(()=>window.editResult?.p_data.minutes===60);
-  await page.evaluate(()=>showAdminView('savedexams'));
+  await page.evaluate(()=>showAdminView('assigned'));
   page.once('dialog',d=>d.accept());
   await saved.locator('[data-delete-paper]').click();
   await page.waitForFunction(()=>window.removed==='demo');
