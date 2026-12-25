@@ -203,7 +203,7 @@ const images=await adminPage.evaluate(async()=>{
 assert.deepEqual(images,['webp',1600,900,'svg','png',300,2,true,1600]);
 const picker=adminPage.locator('#ws-page');
 assert.ok(await picker.isVisible());
-assert.equal(await picker.locator('optgroup[label="Quản lý câu hỏi"] option').count(),7);
+assert.equal(await picker.locator('optgroup[label="Quản lý câu hỏi"] option').count(),9);
 assert.equal(await adminPage.evaluate(()=>{showAdminView('duplicates');return adminView;}),'overview');
 await adminPage.route('**/rpc/studio_question_quality*',route=>route.fulfill({status:200,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'authorization,apikey,x-client-info,content-type,content-profile,accept-profile','content-type':'application/json'},body:JSON.stringify([{
  question_id:'00000000-0000-0000-0000-000000000001',version:1,difficulty:'Easy',shown:31,total:30,fully_correct:10,

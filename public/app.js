@@ -935,7 +935,7 @@ function admin(){
 function adminWorkspace(){
   pendingImport=[];
   editingQuestion=null;
-  const panels={bank:'<section class="panel" id="saved-bank"></section>',editor:'<section class="panel">'+questionEditor()+'</section>',tex:texAdmin(),coverage:'<section class="panel">'+coveragePanel()+'</section>',reports:'',catalog:catalogAdmin(),students:studentAdminPanel(),settings:aiSettings(),overview:workspaceOverview(),v8library:v8Library(),v8quality:v8QualityPanel(),examstudio:examStudio(),savedexams:savedExamsPanel(),analytics:analyticsPanel(),classoutcomes:'',pdf:v7PDF(),grading:v7Grading(),classes:v73Teacher(),backup:v73BackupPanel()};
+  const panels={bank:'<section class="panel" id="saved-bank"></section>',editor:'<section class="panel">'+questionEditor()+'</section>',tex:texAdmin(),coverage:'<section class="panel">'+coveragePanel()+'</section>',reports:'',catalog:catalogAdmin(),students:studentAdminPanel(),settings:aiSettings(),overview:workspaceOverview(),v8library:v8Library(),v8quality:v8QualityPanel(),examstudio:examStudio(),assigned:assignedPanel(),gradebook:'',savedexams:savedExamsPanel(),analytics:analyticsPanel(),classoutcomes:'',pdf:v7PDF(),grading:v7Grading(),classes:v73Teacher(),backup:v73BackupPanel()};
   draw('<div class="ws-shell">'+workspaceNav()+'<section class="ws-content"><div class="ws-heading"><div><small>TMath / Không gian làm việc</small><h1 id="ws-title">Quản lý câu hỏi</h1></div></div><p id="catalog-status" role="status">'+esc(catalogNotice)+'</p>'+Object.entries(panels).map(([key,html])=>'<div data-view="'+key+'" hidden>'+html+'</div>').join('')+'</section></div>');
   showAdminView(adminView);wsExamSync(document.querySelector('#ws-exam'));
   fields();

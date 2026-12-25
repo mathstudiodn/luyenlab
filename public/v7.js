@@ -1,5 +1,5 @@
 function v7PDF(){return '<section class="panel"><h2>Nhập ngân hàng PDF</h2><p>Tối đa 5 MB, 30 câu mỗi lượt. Tách PDF dài; kiểm tra hình và đáp án. Chỉ lưu bản nháp.</p><form id="v7-pdf"><label>Tệp PDF<input type="file" name="file" accept="application/pdf,.pdf" required></label><button class="primary">Trích xuất và phân loại AI</button></form><p data-v7-pdf-model role="status"></p><div id="v7-pdf-result"></div></section>';}
-function v7Grading(){return '<section class="panel"><h2>Chấm bài có thời gian</h2><button data-v7-grades>Tải bài nộp</button><div id="v7-grades"></div></section>';}
+function v7Grading(){return '<section class="panel"><h2>Chấm bài tự luận</h2><button data-v7-grades>Tải bài nộp</button><div id="v7-grades"></div></section>';}
 async function v7AI(body){if(!aiEnabled())throw Error('AI đang tắt.');const {data}=await db.auth.getSession();if(!data.session)throw Error('Đăng nhập Admin.');const response=await aiReadResponse(await fetch('/api/content-ai',{method:'POST',headers:{authorization:'Bearer '+data.session.access_token,'content-type':'application/json'},body:JSON.stringify(body)}));const label=document.querySelector('[data-v7-pdf-model]');if(label)label.textContent='Model đã dùng'+aiModelInfo(response);return response.result;}
 async function v7TranslationList(){return v73Query('studio_v7_translations');}
 let v7Session=null,v7Timer=null;

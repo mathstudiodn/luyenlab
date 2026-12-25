@@ -142,7 +142,8 @@ function showAdminView(key){
   app.querySelectorAll('[data-admin-tab]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.adminTab===key)));
   const pane=app.querySelector('[data-view="'+key+'"]');if(!pane)return;
   const detail=pane.querySelector(':scope > details');if(detail)detail.open=true;
-  if(key==='savedexams')void loadPapers();
+  if(key==='gradebook')void openGradebook(pane);
+  if(key==='savedexams'||key==='assigned')void loadPapers();
   if(key==='v8library'){
     pane.querySelector('[data-v8-sources]').click();
     pane.querySelector('[data-v8-collections]').click();

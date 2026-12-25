@@ -15,18 +15,20 @@ function libraryRow(r){
     const seconds=s.started&&s.submitted?Math.max(0,Math.round((Date.parse(s.submitted)-Date.parse(s.started))/1000)):null;
     return '<tr>'+[esc(s.name)+(r.kind==='sat_timed'?' · Phần '+s.part:''),s.submitted?(s.scored?Number(s.points.toFixed(2))+' / '+s.scored:'Chờ chấm'):s.started?'Đang làm':'Chưa làm',examTime(s.issued),examTime(s.opens),examTime(s.closes),s.minutes+' phút',s.started?examTime(s.started):'—',s.submitted?examTime(s.submitted):'—',seconds===null?'—':Math.floor(seconds/60)+' phút '+seconds%60+' giây'].map(v=>'<td>'+v+'</td>').join('')+'</tr>';
   }).join('');
-  return `<article class="paper-row"><div><small>${draft?'Đề mẫu · Lưu '+examTime(r.created_at):'Đã giao · '+examTime(r.created_at)}</small>
+  return `<article class="paper-row"><div><small>${draft?'Đề mẫu · Lưu '+examTime(r.created_at):(Date.parse(r.opens)>Date.now()?'Sắp mở':Date.parse(r.closes)<Date.now()?'Đã đóng':'Đang mở')+' · Giao '+examTime(r.created_at)}</small>
     <h3>${esc(r.title)}</h3><p>${count} câu · ${r.minutes?'Thời lượng '+(r.parts>1?r.parts+' × ':'')+r.minutes+' phút':'Chưa đặt thời lượng'} · Tham khảo ${examReference(r.plan_kind||r.kind,r.format_key,count,r.parts)}</p>
     <p>Mở ${examTime(r.opens)} · Đóng ${examTime(r.closes)}</p></div>
-    <div class="paper-controls"><button data-paper="${esc(r.id)}" data-kind="${draft?'draft':'batch'}" title="Sửa" aria-label="Sửa" class="row-icon">${rowIcon('edit')}</button>${deletePaperButton(r.id,draft?'draft':'batch')}</div>
-    ${results?'<details open><summary>Kết quả từng học sinh</summary><div class="paper-scroll"><table><thead><tr>'+['Học sinh','Điểm','Giao','Mở','Đóng','Thời lượng','Bắt đầu','Nộp','Thời gian từ mở bài làm đến nộp'].map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+results+'</tbody></table></div></details>':''}</article>`;
+    <div class="paper-controls">${draft?'':'<button data-view-grades="'+esc(r.id)+'">Xem điểm</button>'}<button data-paper="${esc(r.id)}" data-kind="${draft?'draft':'batch'}" title="Sửa" aria-label="Sửa" class="row-icon">${rowIcon('edit')}</button>${deletePaperButton(r.id,draft?'draft':'batch')}</div>
+    ${results?'<details><summary>Kết quả từng học sinh</summary><div class="paper-scroll"><table><thead><tr>'+['Học sinh','Điểm','Giao','Mở','Đóng','Thời lượng','Bắt đầu','Nộp','Thời gian từ mở bài làm đến nộp'].map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+results+'</tbody></table></div></details>':''}</article>`;
 }
 async function loadPapers(){
-  const host=document.querySelector('#ws-saved-exams');
-  host.textContent='Đang tải đề…';
-  try{const rows=await libraryRpc('list'),drafts=rows.filter(r=>r.kind==='draft'),sent=rows.filter(r=>r.kind!=='draft');
-    host.innerHTML=sent.map(libraryRow).join('')+(drafts.length?'<details '+(sent.length?'':'open')+'><summary>Đề mẫu ('+drafts.length+')</summary>'+drafts.map(libraryRow).join('')+'</details>':'')||'Chưa có đề đã lưu.';}
-  catch(e){host.textContent=e.message;}
+  const assigned=adminView==='assigned';
+  const host=document.querySelector(assigned?'#ws-assigned':'#ws-saved-exams');
+  host.textContent='Đang tải…';
+  try{
+    const rows=(await libraryRpc('list')).filter(r=>(r.kind!=='draft')===assigned);
+    host.innerHTML=rows.map(libraryRow).join('')||(assigned?'Chưa giao bài nào.':'Chưa có đề đã lưu.');
+  }catch(e){host.textContent=e.message;}
 }
 function recipientBox(key,label){
   return `<fieldset class="recipient"><legend>${label}</legend><input type="search" placeholder="Tìm kiếm" aria-label="Tìm ${label.toLowerCase()}">
@@ -60,7 +62,7 @@ async function renderDraft(host,plan=null,saved=null){
     <p class="muted">Mỗi học sinh chỉ nhận một lượt. ${batch?'Danh sách hiện tại hiển thị từng học sinh. Chọn lớp để thêm cả lớp. Lịch mới chỉ áp dụng cho học sinh chưa bắt đầu.':'Có thể chọn cá nhân và lớp cùng lúc.'}</p>
     <div class="actions">${batch?'':'<button type="button" data-ws-save-exam>Lưu đề</button>'}<button type="submit" class="primary" disabled>${batch?'Lưu thay đổi':'Giao bài'}</button>
     ${saved?deletePaperButton(wsSavedId,batch?'batch':'draft'):''}
-    ${saved?'<button type="button" data-admin-tab="savedexams">Quay lại</button>':''}</div></form>
+    ${saved?'<button type="button" data-admin-tab="'+(batch?'assigned':'savedexams')+'">Quay lại</button>':''}</div></form>
     <p id="ws-assign-status" role="status"></p><button type="button" data-print-draft>In đề không kèm đáp án</button><div id="ws-draft-list">${draftListHtml(!!batch)}</div>`;
   const f=host.querySelector('#ws-assign'),e=f.elements;
   if(plan){
@@ -94,7 +96,7 @@ document.addEventListener('click',async event=>{
   const b=event.target.closest('[data-ws-load-exams],[data-ws-save-exam],[data-paper],[data-delete-paper]');
   if(!b||!isAdmin)return;
   b.disabled=true;
-  const notice=document.querySelector(b.form?'#ws-assign-status':'#ws-saved-exams');
+  const notice=document.querySelector(b.form?'#ws-assign-status':adminView==='assigned'?'#ws-assigned':'#ws-saved-exams');
   try{
     if(b.hasAttribute('data-ws-load-exams'))return await loadPapers();
     if(b.dataset.deletePaper){
@@ -105,7 +107,7 @@ document.addEventListener('click',async event=>{
         wsSavedId=null;wsDraft=[];
         document.querySelector('#ws-exam-result')?.replaceChildren();
       }
-      if(b.form){showAdminView('savedexams');return;}
+      if(b.form){showAdminView(b.dataset.kind==='batch'?'assigned':'savedexams');return;}
       return await loadPapers();
     }
     if(b.form){
@@ -121,7 +123,7 @@ document.addEventListener('click',async event=>{
       return;
     }
     const saved=await libraryRpc(b.dataset.kind,b.dataset.paper);
-    if(!saved||adminView!=='savedexams')return;
+    if(!saved||adminView!==(b.dataset.kind==='batch'?'assigned':'savedexams'))return;
     if(!saved.questions?.length||saved.questions.some(q=>!q?.id||typeof q.q!=='string'))throw Error('Không đọc được đầy đủ câu hỏi. Đề gốc vẫn được giữ nguyên.');
     if(b.dataset.kind==='batch')saved.batch=b.dataset.paper;
     wsSavedId=b.dataset.paper;wsDraft=saved.questions;wsDraftTrack=saved.track;wsDraftLanguage=saved.settings.language||'vi';

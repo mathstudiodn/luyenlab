@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const source=require('node:fs').readFileSync('public/gradebook.js','utf8');
+const cell=vm.runInNewContext(source+'\ngradeCell',{document:{addEventListener(){}}});
+const part={submitted:true,scored:2,total:2,points:0};
+assert.equal(cell(), 'Không giao');
+assert.equal(cell([{}]),'Chưa làm');
+assert.equal(cell([{started:true}]),'Đang làm');
+assert.equal(cell([{...part,scored:1}]),'Chờ chấm');
+assert.equal(cell([part]),'0 / 2 · 0%');
+assert.equal(cell([part,{...part,scored:3,total:3,points:2.5}]),'2.5 / 5 · 50%');
+assert.equal(cell([part,{started:true}]),'Đang làm');

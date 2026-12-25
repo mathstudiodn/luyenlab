@@ -141,11 +141,11 @@
 .home-task strong{display:inline-block;font-size:.82rem;color:var(--tone);background:var(--wash);padding:4px 10px;border-radius:16px}
 .home-task h3{margin:8px 0 4px}
 .home-task p{margin:0;font-size:.94rem}
-#ws-saved-exams .paper-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-#app :is(#ws-saved-exams,#ws-assign) button[data-delete-paper]{display:inline-flex;align-items:center;justify-content:center;background:#ad2929;color:white;border:1px solid #952222;white-space:nowrap}
+:is(#ws-saved-exams,#ws-assigned) .paper-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#app :is(#ws-saved-exams,#ws-assigned,#ws-assign) button[data-delete-paper]{display:inline-flex;align-items:center;justify-content:center;background:#ad2929;color:white;border:1px solid #952222;white-space:nowrap}
 @media(max-width:680px){
- #ws-saved-exams .paper-row{grid-template-columns:minmax(0,1fr)}
- #ws-saved-exams .paper-controls button{flex:1}
+ :is(#ws-saved-exams,#ws-assigned) .paper-row{grid-template-columns:minmax(0,1fr)}
+ :is(#ws-saved-exams,#ws-assigned) .paper-controls button{flex:1}
 }
 @media(min-width:701px){#app .tracks.routes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1100px){#app .tracks.routes{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -403,3 +403,14 @@ body>header button.brand.seasonal{background:transparent}
 @media(prefers-color-scheme:dark){
  body>header button.brand.seasonal img{filter:url("#season-word")}
 }
+
+.grade-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:12px;align-items:end;margin-block:16px}
+.grade-filters label{display:grid;gap:6px;min-width:0;margin:0}
+.grade-filters :is(select,button){min-width:0;width:100%;height:44px;margin:0;padding:0 10px}
+.grade-grid .tp-scroll{overflow:auto;max-height:65vh;margin-block:12px}
+.grade-grid table{width:100%;font-variant-numeric:tabular-nums}
+.grade-grid :is(th,td){min-width:155px;text-align:center;padding:6px;overflow-wrap:anywhere}
+.grade-grid th:first-child{text-align:left}
+.grade-grid button{min-height:44px;width:100%}
+.grade-grid small{font-weight:400}
+.grade-detail form{display:grid;gap:10px;margin-bottom:20px}
