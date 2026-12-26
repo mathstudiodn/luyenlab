@@ -71,16 +71,16 @@ function subjectScope(name,items){
   const state=subjectScopes.get(name)||{};
   subjectScopes.set(name,state);
   let rows=items.map(vmScopeRow);
-  const selects=[];
+  const fields={};
   for(const [key,label] of [['track','Lộ trình'],['grade','Lớp'],['topic','Chương / chủ đề'],['catalog_id','Tên bài / kỹ năng']]){
     if(key==='grade'&&!gradeTracks.includes(state.track)){state.grade='';continue;}
     const names=new Map(catalogLeaves().map(l=>[l.id,state.track==='vietmath'?vmLeaf(l).name:l.name]));
     const values=key==='track'?(['studentPractice','studentAssignments','catalog','bank','reports','adminRecords','profileRecords','coverage'].includes(name)?trackIds:bankTracks):key==='grade'?['10','11','12']:[...new Set(rows.map(r=>String(r[key]??'')).filter(Boolean))];
     if(!values.includes(state[key]))state[key]='';
-    selects.push('<label>'+label+'<select data-scope="'+name+'" data-key="'+key+'"><option value="">Tất cả</option>'+(key==='track'?trackOptions(state.track,values):values.map(v=>'<option value="'+esc(v)+'" '+(state[key]===v?'selected':'')+'>'+esc(key==='catalog_id'?names.get(v)||v:v)+'</option>').join(''))+'</select></label>');
+    fields[key]='<label>'+label+'<select data-scope="'+name+'" data-key="'+key+'"><option value="">Tất cả</option>'+(key==='track'?trackOptions(state.track,values):values.map(v=>'<option value="'+esc(v)+'" '+(state[key]===v?'selected':'')+'>'+esc(key==='catalog_id'?names.get(v)||v:v)+'</option>').join(''))+'</select></label>';
     if(state[key])rows=rows.filter(r=>String(r[key])===state[key]);
   }
-  return {rows,html:'<div class="bank-filters">'+selects.join('')+'</div>'};
+  return {rows,fields,html:'<div class="bank-filters">'+Object.values(fields).join('')+'</div>'};
 }
 function scopeMatch(name,row){
   row=vmScopeRow(row);
@@ -101,12 +101,13 @@ function filterRecordRows(host,pageNumber=1){
  const kindField=host.querySelector('.assignment-kind');
  const kind=kindField?.querySelector('select').value;
  const matches=rows.filter(x=>(!kind||kind===x.kind)&&x.items.some(q=>scopeMatch(scopeName,q)));
- const pages=Math.max(1,Math.ceil(matches.length/10));
+ const size=scopeName==='studentPractice'?Math.max(10,rows.length):10;
+ const pages=Math.max(1,Math.ceil(matches.length/size));
  const page=Math.min(pages,Math.max(1,pageNumber));
  host.querySelector('.record-filters').innerHTML=scope.html;
  if(kindField)host.querySelector('.record-filters .bank-filters').prepend(kindField);
  host.querySelector('.record-count').textContent=matches.length+' bài phù hợp';
- host.querySelector('.record-list').innerHTML=matches.slice((page-1)*10,page*10).map(x=>x.html).join('')||
+ host.querySelector('.record-list').innerHTML=matches.slice((page-1)*size,page*size).map(x=>x.html).join('')||
   '<p>'+(rows.length?'Không có bài phù hợp. Hãy đổi bộ lọc.':scopeName==='studentAssignments'?'Chưa có bài được giao.':'Chưa có bài tự luyện đã nộp.')+'</p>';
  host.querySelector('.record-pages').innerHTML=pages===1?'':
   '<button data-record-page="'+(page-1)+'" '+(page===1?'disabled':'')+'>Trước</button><span>Trang '+page+' / '+pages+'</span><button data-record-page="'+(page+1)+'" '+(page===pages?'disabled':'')+'>Sau</button>';
