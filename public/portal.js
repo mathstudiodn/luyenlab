@@ -44,7 +44,7 @@ function recordMark(r){
 function recordList(host,rows,assigned){
  host.classList.add('record-history');
  const scopeName=assigned?'studentAssignments':'studentPractice';
- subjectScopes.delete(scopeName);
+ if(!host.historyData)subjectScopes.delete(scopeName);
  host.innerHTML='<div class="record-header">'+uiHeading(assigned?'Bài tập được giao':'Kết quả bài đã làm')+
   (assigned?'<button data-ws-refresh>↻ Làm mới</button>':'')+'</div>'+(assigned?assignmentFilter():'')+'<div class="record-filters"></div><p class="record-count" tabindex="-1" role="status"></p><div class="record-list"></div><div class="record-pages actions"></div>';
  if(assigned)host.querySelector('[data-assignment-kind]').onchange=()=>filterRecordRows(host);
@@ -114,17 +114,41 @@ async function studentRecords(pane=null){
   studyDraw(pane,'records','<p role="status">Đang tải kết quả…</p>');
   try{
     await loadCatalog();
-    const all=[];
-    for(let offset=0;;offset+=10){
-      const rows=await studentRpc('studio_student_history',{p_token:session.token,p_offset:offset});
-      if(page!=='student'||req!==studentPageRequest||session!==studentSession)return;
-      all.push(...rows);if(rows.length<10)break;
+    const seen=new Set(),records=[];
+    let offset=0;
+    if(page!=='student'||req!==studentPageRequest||session!==studentSession)return;
+    studyDraw(pane,'records','<section class="panel" id="history-panel"><p role="status">Đang tải kết quả…</p></section>'+localBackup());
+    const host=document.querySelector('#history-panel');
+    async function more(){
+      const button=host.querySelector('[data-more-history]');
+      if(button){button.disabled=true;button.textContent='Đang tải…';}
+      try{
+        const rows=await studentRpc('studio_student_history',{p_token:session.token,p_offset:offset});
+        if(!host.isConnected||page!=='student'||req!==studentPageRequest||session!==studentSession)return;
+        offset+=rows.length;
+        for(const x of rows){
+          if(seen.has(x.attempt_id)||x.result.assignmentId||x.result.mode==='assignment')continue;
+          seen.add(x.attempt_id);
+          const r={...x.result,date:new Date(x.saved_at).getTime()};
+          records.push({r,route:recordRoute(r),title:r.mode==='quick'?'Luyện nhanh':'Thi thử',
+            stamp:'Nộp '+recordDate(r.date)+' · '+r.questions.length+' câu',info:{started:r.started||r.start}});
+        }
+        history=records.map(x=>x.r);
+        recordList(host,records,false);
+        if(rows.length===10){
+          const next=document.createElement('button');
+          next.dataset.moreHistory='';next.textContent='Xem thêm';next.onclick=more;
+          host.append(next);
+          if(!records.length)host.querySelector('.record-list').textContent='Chưa thấy bài tự luyện trong các lượt vừa tải.';
+        }
+      }catch(e){
+        if(!host.isConnected||req!==studentPageRequest||session!==studentSession)return;
+        if(e.code==='28000'){setStudentSession(null);history=[];await openStudent();return;}
+        if(!button)throw e;
+        button.disabled=false;button.textContent='Chưa tải được · Thử lại';
+      }
     }
-    history=[...new Map(all.map(x=>[x.attempt_id,x])).values()].filter(x=>!x.result.assignmentId&&x.result.mode!=='assignment').map(x=>({...x.result,date:new Date(x.saved_at).getTime()}));
-    studyDraw(pane,'records','<section class="panel" id="history-panel"></section>'+localBackup());
-    recordList(document.querySelector('#history-panel'),history.map(r=>({r,route:recordRoute(r),
-     title:r.mode==='quick'?'Luyện nhanh':'Thi thử',stamp:'Nộp '+recordDate(r.date)+' · '+r.questions.length+' câu',
-     info:{started:r.started||r.start}})),false);
+    await more();
   }catch(e){
     if(page!=='student'||req!==studentPageRequest)return;
     if(e.code==='28000'){setStudentSession(null);history=[];await openStudent();return;}

@@ -1,6 +1,7 @@
 # Lịch sử thay đổi
 
 ## Chưa phát hành
+- Rút gọn chọn lộ trình sau đăng nhập, đồng bộ điều khiển, bộ lọc câu hỏi, thiết lập SAT và khung tự luận. Tải kết quả tự luyện theo từng đợt.
 - Tách đề đã lưu và bài đã giao. Thêm bảng điểm lớp, lọc theo bài, xem bài nộp, chấm tự luận và xuất CSV. Cần chạy supabase/class-gradebook.sql.
 - Cập nhật 18 logo nền trong suốt, thêm Tết Trung thu 15/8 âm lịch và Ngày Quốc tế Nam giới 19/11.
 - Nhúng CSS vào HTML để trang chủ và ứng dụng vẫn hiển thị đúng khi trình duyệt không tải được tệp CSS riêng.

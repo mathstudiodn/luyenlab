@@ -11,7 +11,7 @@ function assignmentOptions(){
     <label>Phần<select name="satSection"><option value="">Cả hai module</option><option value="1">Module 1</option><option value="2">Module 2</option></select></label>
     <label><input type="checkbox" name="experimental" checked> Kèm ${satBlueprint.experimental} câu thử nghiệm không tính điểm mỗi module</label>
     <label><input type="checkbox" name="adaptive" checked> Thích ứng khi giao cả hai module (xấp xỉ) · bỏ chọn để giao đề cố định</label>
-    <details><summary>Độ phủ SAT · ${coverage.unlabelled} câu thiếu nhãn hoặc sai dạng</summary>
+    <details class="sat-coverage ${coverage.unlabelled?'warning':'complete'}"><summary>Độ phủ SAT · ${coverage.unlabelled} câu thiếu nhãn hoặc sai dạng</summary>
       <table><thead><tr><th>Nhóm</th><th>Độ khó</th><th>MC</th><th>SPR</th></tr></thead><tbody>${coverage.groups.map(r=>'<tr><td>'+esc(uiTopic(r.topic))+'</td><td>'+esc(difficultyLabel(r.difficulty))+'</td><td>'+r.mc+'</td><td>'+r.short+'</td></tr>').join('')}</tbody></table>
       <p>Chưa có nhãn ngữ cảnh để kiểm tra tỉ lệ bài toán thực tế.</p></details></fieldset>`;
 }

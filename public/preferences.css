@@ -18,7 +18,7 @@
   :root {
     color-scheme:dark;
     --ink:#edf4ff;--muted:#b7c8df;--line:#405675;--paper:#142743;
-    --canvas:#0a172b;--sky:#1e385c;--blue-soft:#203e65;--blue:#a9ceff;
+    --neutral-soft:#192f4d;--danger:#ffb9b9;--canvas:#0a172b;--sky:#1e385c;--blue-soft:#203e65;--blue:#a9ceff;
     --depth:none;
   }
   body :is(header,footer,dialog,.panel,.card,.routes .card,.ws-metrics article,
@@ -84,16 +84,16 @@
 /* Keep the visible controls small without shrinking touch targets. */
 @media screen {
   body :is(.panel,.ws-content,.ws-sidebar,.student-tabs,.actions,.account-nav,footer,dialog) button:not(.option,.number,.choice-eliminator,.brand){
-    min-height:36px;padding:7px 12px;font-size:.9rem;line-height:1.35;border-radius:9px;
+    min-height:var(--control-md);padding:7px 12px;font-size:.9rem;line-height:1.35;border-radius:var(--radius-control);
     max-width:100%;white-space:normal;overflow-wrap:anywhere
   }
   body :is(.actions,.student-tabs){gap:8px;flex-wrap:wrap}
-  body .ws-content :is(select,input:not([type=checkbox],[type=radio])){min-height:38px;padding:7px 9px;min-width:0}
+  body .ws-content :is(select,input:not([type=checkbox],[type=radio])){min-height:var(--control-md);padding:7px 9px;min-width:0}
   body .ws-content :is(input[type=checkbox],input[type=radio]),body input[type=checkbox]{
-    appearance:auto;width:17px!important;min-width:17px!important;max-width:17px;height:17px!important;min-height:17px!important;
-    flex:0 0 17px;padding:0;margin:0 5px 0 0;vertical-align:middle;accent-color:var(--blue);cursor:pointer
+    appearance:auto;width:18px!important;min-width:18px!important;max-width:18px;height:18px!important;min-height:18px!important;
+    flex:0 0 18px;padding:0;margin:0 5px 0 0;vertical-align:middle;accent-color:var(--blue);cursor:pointer
   }
-  body .ws-content label:has(>input[type=checkbox]){display:flex;align-items:center;gap:5px;min-height:36px;cursor:pointer}
+  body .ws-content label:has(>input[type=checkbox]){display:flex;align-items:center;gap:5px;min-height:var(--check-target);cursor:pointer}
   body .ws-content [hidden]{display:none!important}
   .tp-grid.tp-selected{grid-template-columns:minmax(0,1fr)}
   .tp-selected .tp-profile{width:100%;max-height:none;overflow:visible;padding:0}
@@ -129,7 +129,7 @@
  gap:10px;text-align:left;min-height:36px;overflow-wrap:anywhere
 }
 #app #ws-assign .pick-list label[hidden]{display:none}
-#app #ws-assign .pick-list input[type=checkbox]{flex:0 0 17px;margin:0}
+#app #ws-assign .pick-list input[type=checkbox]{flex:0 0 18px;margin:0}
 @media(any-pointer:coarse){#app #ws-assign .pick-list label:not([hidden]){min-height:44px}}
 #app [data-delete-paper]{color:#96201d;background:#fff3f1;border-color:#efb9b4}
 #home-tasks{margin:24px 0}
@@ -188,7 +188,7 @@ body[data-page=hsg] .panel>.eyebrow{color:inherit}
 }
 #tex-save article{scroll-margin-top:96px}
 #tex-save .actions label{display:flex;align-items:center;gap:10px;margin:0}
-#tex-save input:is([type=checkbox],[type=radio]){width:19px;min-height:19px;height:19px;flex:none}
+#tex-save input:is([type=checkbox],[type=radio]){width:18px;min-height:18px;height:18px;flex:none}
 #tex-save .hsg-option strong{display:inline-block;margin-inline:8px}
 #tex-save .key-yes{background:#e2f6ef;color:#075642;border-left:4px solid #148266}
 #tex-save .key-no{background:#fff0ed;color:#892d21;border-left:4px solid #b63928}
@@ -201,7 +201,7 @@ body[data-page=hsg] .panel>.eyebrow{color:inherit}
 .skill-master .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 #question-form textarea:is([name=q],[name=why]){min-height:15rem;height:15rem}
-#ws-exam label:has(>input[type=checkbox]):not([hidden]),#ws-assign label:has(>input[type=checkbox]):not([hidden]){display:flex!important;align-items:center;justify-content:flex-start!important;text-align:left!important;gap:10px;min-height:44px}
+#ws-exam label:has(>input[type=checkbox]):not([hidden]),#ws-assign label:has(>input[type=checkbox]):not([hidden]){display:flex!important;flex-direction:row;align-items:center;justify-content:flex-start!important;text-align:left!important;gap:8px;min-height:var(--check-target)}
 :is(#ws-exam,#ws-assign) label input[type=checkbox]{margin:0!important;flex:0 0 18px;width:18px;height:18px}
 #admin-records{grid-column:1/-1;min-width:0}
 #student-list li>.actions{gap:0}
@@ -338,8 +338,6 @@ body[data-page=hsg] .panel>.eyebrow{color:inherit}
 }
 
 /* Teacher roster, ability report and class report */
-.ws-shell {--control-size:40px}
-@media (pointer:coarse),(max-width:760px){.ws-shell{--control-size:44px}}
 .ws-shell :is(.tp-filters,.roster-filters,.period-results>.actions,#issue-pin){
  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));
  gap:12px;align-items:end;margin:12px 0
@@ -406,11 +404,86 @@ body>header button.brand.seasonal{background:transparent}
 
 .grade-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:12px;align-items:end;margin-block:16px}
 .grade-filters label{display:grid;gap:6px;min-width:0;margin:0}
-.grade-filters :is(select,button){min-width:0;width:100%;height:44px;margin:0;padding:0 10px}
+.grade-filters :is(select,button){min-width:0;width:100%;height:var(--control-md);margin:0;padding:0 10px}
 .grade-grid .tp-scroll{overflow:auto;max-height:65vh;margin-block:12px}
 .grade-grid table{width:100%;font-variant-numeric:tabular-nums}
 .grade-grid :is(th,td){min-width:155px;text-align:center;padding:6px;overflow-wrap:anywhere}
 .grade-grid th:first-child{text-align:left}
-.grade-grid button{min-height:44px;width:100%}
+.grade-grid button{min-height:var(--control-sm);width:100%}
 .grade-grid small{font-weight:400}
 .grade-detail form{display:grid;gap:10px;margin-bottom:20px}
+
+/* Shared form rhythm. Keep special exam navigation and brand artwork independent. */
+body :is(button:not(.brand,.number,.choice-eliminator),select,input:not([type=checkbox],[type=radio],[type=range],[type=file])){
+ border-radius:var(--radius-control)
+}
+body :is(select:not([multiple],[size]),input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden])){
+ min-height:var(--control-md);padding-block:5px;line-height:1.35
+}
+body select:not([multiple]){max-width:min(100%,32rem)}
+body input[type=checkbox]{width:18px!important;height:18px!important;min-height:18px!important;min-width:18px!important;flex:0 0 18px}
+body label:has(>input[type=checkbox]):not([hidden]){
+ display:flex;flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;
+ gap:8px;min-height:var(--check-target);cursor:pointer
+}
+#app :is(.format-bar,td,.bank-row-actions,.record-pages) button:not(.number){
+ min-height:var(--control-sm);padding-block:4px;border-radius:var(--radius-control)
+}
+#app :is(.hero,.practice-picker,.exam-actions) button.primary{min-height:var(--control-lg);border-radius:var(--radius-control)}
+#app .question .option .choice-button{min-height:52px;height:auto}
+.study .hero-content .actions{margin-top:18px}
+#app .study button[data-go=intro]{background:transparent;color:white;border-color:currentColor}
+#route-title{scroll-margin-top:90px}
+.practice-picker{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:end}
+.practice-picker label{display:grid;gap:8px;margin:0;min-width:0;font-size:1.15rem}
+#practice-route{width:100%;max-width:none;height:var(--control-lg);font-size:1rem}
+.practice-picker p{grid-column:1/-1;margin:0;color:var(--muted)}
+.practice-picker button{min-width:160px}
+@media(max-width:600px){
+ .practice-picker{grid-template-columns:minmax(0,1fr);gap:12px}
+ .practice-picker button{grid-row:3;width:100%}
+}
+#ws-exam fieldset[data-format]{
+ min-width:0;max-width:100%;margin:16px 0 24px;padding:16px;
+ border:1px solid var(--line);border-radius:12px;background:var(--neutral-soft)
+}
+#ws-exam [name=satSection]{max-width:min(100%,320px)}
+#ws-exam .sat-coverage{margin-top:14px;overflow:auto}
+.sat-coverage summary{width:fit-content;padding:7px 12px;border-radius:12px;font-weight:600;cursor:pointer}
+#ws-exam .sat-coverage.complete summary{color:#115738;background:#d9f7e7}
+#ws-exam .sat-coverage.warning summary{color:#784200;background:#ffedba}
+#bank-search label{display:grid;gap:6px;min-width:0}
+#bank-search input{width:100%;min-width:0;flex:1}
+#saved-bank>.bank-filters{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#saved-bank :is(.bank-filters,.bank-extra) label{min-width:0;margin:0}
+#saved-bank .bank-filters select{margin:0}
+#saved-bank :is(.bank-filters,.bank-extra,.bank-pagination,#bank-search) :is(select,input:not([type=checkbox]),button){
+ height:var(--control-md);min-height:var(--control-md);padding-block:0
+}
+#saved-bank :is(.bank-extra,.bank-toolbar,.bank-pagination){display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:10px;margin:14px 0}
+#saved-bank :is(.bank-extra,.bank-toolbar,.bank-pagination) label{display:flex;align-items:center;gap:8px;margin:0}
+#bank-size{width:auto}
+#app .editor-settings{grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+#app .editor-settings label{grid-column:span 3;margin:0;min-width:0}
+#app .editor-settings label:nth-child(n+5){grid-column:span 2}
+#app .editor-settings select,.editor-source input{width:100%;max-width:none;height:var(--control-md);display:block;margin-top:6px}
+.editor-source{display:block}
+.editor-tools{display:flex;gap:8px}
+@media(max-width:980px){#saved-bank>.bank-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){
+ #saved-bank>.bank-filters{grid-template-columns:minmax(0,1fr)}
+ #app .editor-settings label:nth-child(n){grid-column:1/-1}
+ #saved-bank .bank-pagination label{flex-basis:100%}
+}
+.essay-editor{min-width:0;max-width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.essay-editor .format-bar{display:flex;flex-wrap:wrap;gap:4px;overflow:visible}
+#app .essay-editor .format-bar button{min-width:var(--control-sm);width:auto;height:var(--control-sm);padding-inline:8px;font-size:1rem}
+.essay-editor label{display:grid;gap:6px;margin:0;min-width:0}
+#self-essay,#task-drive{width:100%;max-width:100%;font-size:1rem}
+#self-essay{resize:vertical;overflow:auto}
+.essay-preview{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--neutral-soft)}
+.essay-preview small,.essay-editor small{display:block}
+#self-essay-preview{overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;min-height:2em;margin-top:8px}
+#drive-error:empty{display:none}
+#drive-error{color:var(--danger,#b42318)}
+#task-drive[aria-invalid=true]{border-color:currentColor;outline-style:dashed}

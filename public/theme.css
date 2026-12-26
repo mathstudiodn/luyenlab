@@ -1,6 +1,6 @@
 :root {
   --font-ui:Arial,"Segoe UI","Noto Sans",system-ui,sans-serif;--font-question:"Times New Roman","Noto Serif",Georgia,"Liberation Serif",serif;
-  color-scheme:light; --paper:#fff; --radius:14px; --sky:#eff6ff; --control-size:44px;
+  color-scheme:light; --paper:#fff; --radius:14px; --sky:#eff6ff; --control-sm:32px; --control-md:38px; --control-lg:46px; --control-size:var(--control-md); --radius-control:10px; --check-target:36px;
   --ink:#132944; --muted:#485e7a; --line:#d6e0ed; --blue:#193d70;
   --blue-deep:#102849; --blue-soft:#e5effd; --canvas:#f5f8fc; --exam-bg:var(--canvas);
   --depth:0 3px 8px #10284906,0 12px 32px #10284905;
@@ -20,4 +20,8 @@
   --accent-strong:#1d4ed8;
   --neutral-medium:#94a3b8;
   --neutral-text:#475569;
+}
+
+@media (any-pointer:coarse),(max-width:760px){
+  :root{--control-sm:44px;--control-md:44px;--check-target:44px}
 }

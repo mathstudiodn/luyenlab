@@ -5,6 +5,7 @@ const rules=[];for(const line of fs.readFileSync(path.join(root,'_headers'),'utf
 const types={'.js':'application/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.woff2':'font/woff2','.webp':'image/webp','.png':'image/png','.json':'application/json'};
 const server=http.createServer((req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname;let filename=path.join(root,pathname);if(!filename.startsWith(root))return res.writeHead(403).end();if(fs.existsSync(filename)&&fs.statSync(filename).isDirectory())filename=path.join(filename,'index.html');if(!fs.existsSync(filename))filename=path.join(root,'index.html');for(const rule of rules){if(rule.pattern.endsWith('*')?pathname.startsWith(rule.pattern.slice(0,-1)):pathname===rule.pattern){for(const h of rule.headers){if(h.startsWith('! '))res.removeHeader(h.slice(2));else{const i=h.indexOf(': ');res.setHeader(h.slice(0,i),h.slice(i+2));}}}}res.setHeader('Content-Type',types[path.extname(filename)]||'application/octet-stream');res.end(fs.readFileSync(filename));});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});const url='http://127.0.0.1:'+server.address().port;
+await require("./control-browser.js")(browser,url);
 await require('./holiday-browser.js')(browser,url);
 await require("./ui-guide.js")(browser,url);
 const offlineContext=await browser.newContext({colorScheme:'dark',viewport:{width:390,height:844},hasTouch:true});
@@ -62,8 +63,8 @@ for(const [width,height] of [[360,640],[390,844],[844,390],[768,1024],[1366,768]
  const context=await browser.newContext({viewport:{width,height}});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('https://*.supabase.co/**',async route=>{const u=route.request().url();const body=u.includes('/rpc/studio_exam_session')?JSON.stringify('00000000-0000-4000-8000-000000000099'):JSON.stringify([]);await route.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'application/json','access-control-allow-headers':'*'},body});});
  await page.addInitScript(({r,id})=>{sessionStorage.setItem('studio-student-session',JSON.stringify({id,name:'Học sinh thử nghiệm',token:'test'}));localStorage.setItem('studio-run',JSON.stringify(r));},{id:'00000000-0000-4000-8000-000000000099',r:{attemptId:'00000000-0000-4000-8000-000000000088',studentId:'00000000-0000-4000-8000-000000000099',track:'vn',duration:90,vnFormat:90,index:0,module:1,end:Date.now()+3600000,questions:[q(0),q(1,true),q(2)],answers:{},flags:{},eliminated:{},notes:{},highlights:{}}});
  await page.goto(url);
- await page.locator(".routes").waitFor({timeout:5000});
- assert.equal(await page.locator('.routes button').count(),4);
+ await page.locator(".practice-picker").waitFor({timeout:5000});
+ assert.equal(await page.locator('#practice-route option').count(),4);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  assert.equal(await page.locator('#math-engine').count(),0);
  await page.getByRole('button',{name:'Tiếp tục bài đang làm'}).click();await page.locator('.exam-scroll').waitFor({timeout:10000});await page.locator('.exam-bottom').waitFor();await page.locator('.exam-scroll mjx-container').first().waitFor({timeout:8000});
