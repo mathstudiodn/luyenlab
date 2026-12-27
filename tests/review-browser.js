@@ -32,12 +32,23 @@ module.exports=async function review(browser,url){
  await p.setViewportSize({width:1440,height:900});await open();
  const link=await dlg.locator('header a').getAttribute('href');
  assert.equal(await dlg.evaluate(d=>d.offsetWidth),820);
- await q.fill('abc');await q.selectText();
+ await dlg.locator('[name=option0]').fill('$x^2$');
+ await dlg.locator('#option0-preview mjx-container').first().waitFor({timeout:15000});
+ await dlg.locator('[name=option0]').fill('a');
+ await q.fill('abc');
+ await dlg.locator('header a').click();
+ await p.locator('.bank-full').waitFor();
+ assert.equal(await q.inputValue(),'abc');
+ assert.equal(await p.evaluate(()=>performance.getEntriesByType('navigation').length),1);await q.selectText();
  await dlg.getByLabel('Phân số',{exact:true}).first().click();
  assert.equal(await q.inputValue(),'\\dfrac{abc}{}');
  await dlg.getByLabel('Hoàn tác').first().click();assert.equal(await q.inputValue(),'abc');
  await dlg.getByLabel('Làm lại').first().click();assert.equal(await q.inputValue(),'\\dfrac{abc}{}');
  await dlg.getByText('Lưu & đóng',{exact:true}).click();await dlg.waitFor({state:'detached'});
+ await p.evaluate(()=>{window.nativeModal=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=()=>{throw Error('No modal')};});
+ await open();await p.locator('.bank-full').waitFor();
+ await p.locator('.bank-full [data-go="cancel-edit"]').click();
+ await p.evaluate(()=>{HTMLDialogElement.prototype.showModal=window.nativeModal;});
  await p.evaluate(link=>{window.history.replaceState(null,'',link);bankPage=1;bankSearchInput='';admin();},link);
  await p.getByText('← Quay lại Ngân hàng',{exact:true}).click();
  assert.deepEqual(await p.evaluate(()=>[adminView,bankPage,bankSearchInput]),['bank',2,'Demo']);
@@ -64,6 +75,13 @@ module.exports=async function review(browser,url){
  await p.locator('#report-form button').click();
  assert.ok(await p.locator('[data-issue]').isDisabled());
  assert.equal(await p.evaluate(()=>window.sent.p_attempt),'demo');
+ assert.deepEqual(await p.evaluate(()=>{
+  const mc={type:'mc',choices:['4','3','1','2']},tf={type:'tf',statements:['a','b','c','d']};
+  run={eliminated:{}};
+  const host=document.createElement('div');
+  host.innerHTML=choiceControls(mc,0,null)+truthControls(tf,0,null)+reviewOptions(mc)+reviewOptions(tf);
+  return [[...host.querySelectorAll('.choice-letter,tbody th,.review-option b')].map(el=>el.textContent.slice(0,2)).join(''),labelledAnswer(mc,'1')];
+ }),['A.B.C.D.a)b)c)d)A.B.C.D.a)b)c)d)','C. 1']);
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS bank drawer, selection, undo/redo, post-submit report');
 };

@@ -38,9 +38,12 @@ function questionSnapshot(f){return JSON.stringify([...new FormData(f)]);}
 function canLeaveQuestion(f){
  return !f.querySelector('[type=submit]').disabled&&((!pendingMedia.size&&questionSnapshot(f)===f.initial)||confirm('Bỏ thay đổi chưa lưu?'));
 }
+function answerPreview(name){
+ return `<div class="answer-preview" hidden><small role="status"></small><div id="${name}-preview"></div></div>`;
+}
 function prepareEdit(f){
  f.querySelector('.source-import').open=false;
- for(const a of [f.elements.q,f.elements.why]){mathHistory.delete(a);queueEssayPreview(a,0);}
+ for(const a of f.querySelectorAll(mathSelector)){mathHistory.delete(a);queueEssayPreview(a,0);}
  f.initial=questionSnapshot(f);
 }
 function bankToast(){
@@ -57,7 +60,7 @@ function bankDrawer(id){
  const draft=form,original=draft.parentNode,top=scrollY,dlg=document.createElement('dialog');
  const draftQuestion=editingQuestion,draftMedia=new Map(pendingMedia);
  pendingMedia.clear();draft.remove();
- let index=ids.indexOf(id);
+ let index=ids.indexOf(id),fullPage;
  dlg.className='bank-drawer';
  dlg.setAttribute('aria-label','Chỉnh sửa câu hỏi');
  dlg.innerHTML='<header><button aria-label="Câu trước">←</button><span></span><button aria-label="Câu sau">→</button><a>Mở trang riêng</a></header>';
@@ -68,19 +71,40 @@ function bankDrawer(id){
  more.type='button';more.textContent='Lưu & câu tiếp';submit.after(more);
  function display(){
   openQuestionEditor(ids[index]);
-  dlg.querySelector('header span').textContent=(index+1)+' / '+ids.length;
+  const header=(fullPage||dlg).querySelector('header');
+  header.querySelector('span').textContent=(index+1)+' / '+ids.length;
   prev.disabled=index===0;more.disabled=next.disabled=index===ids.length-1;
-  dlg.querySelector('header a').href=bankLink(ids[index]);
+  header.querySelector('a').href=bankLink(ids[index]);
+  if(fullPage)window.scrollTo(0,0);
   submit.textContent='Lưu & đóng';cancel.textContent='Hủy';dlg.scrollTop=0;
  }
  function close(){
-  dlg.close();dlg.remove();resetMedia();editingQuestion=draftQuestion;
+  if(dlg.open)dlg.close();
+  if(fullPage){fullPage.remove();app.querySelector('.ws-shell').hidden=false;}
+  dlg.remove();resetMedia();editingQuestion=draftQuestion;
   draftMedia.forEach((value,key)=>pendingMedia.set(key,value));
   original.append(draft);window.scrollTo(0,top);
  }
  dlg.oncancel=e=>{e.preventDefault();if(canLeaveQuestion(form))close();};
  cancel.onclick=e=>{e.stopPropagation();if(canLeaveQuestion(form))close();};
- dlg.querySelector('a').onclick=e=>{if(!canLeaveQuestion(form))e.preventDefault();};
+ // Move the same form to preserve pending edits and media without reloading /admin.
+ function expand(){
+  if(fullPage)return;
+  if(dlg.open)dlg.close();
+  fullPage=document.createElement('section');
+  fullPage.className='bank-drawer bank-full panel';
+  const header=dlg.querySelector('header'),back=document.createElement('button');
+  back.textContent=adminView==='reports'?'← Quay lại Báo cáo lỗi':'← Quay lại Ngân hàng';
+  back.onclick=()=>{if(canLeaveQuestion(form))close();};
+  header.querySelector('a').hidden=true;header.prepend(back);
+  fullPage.append(header,form);dlg.remove();
+  app.querySelector('.ws-shell').hidden=true;app.append(fullPage);
+  window.scrollTo(0,0);back.focus({preventScroll:true});
+ }
+ dlg.querySelector('a').onclick=e=>{
+  if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();expand();
+ };
  prev.onclick=()=>{if(canLeaveQuestion(form)){index--;display();}};
  next.onclick=()=>{if(canLeaveQuestion(form)){index++;display();}};
  more.onclick=()=>{form.nextSave=true;form.requestSubmit(submit);form.nextSave=false;};
@@ -91,7 +115,12 @@ function bankDrawer(id){
   if(form.advance){index++;display();}else close();
   bankToast();
  };
- dlg.showModal();display();
+ display();
+ try{dlg.showModal();}
+ catch{expand();return;}
+ requestAnimationFrame(()=>{
+  if(dlg.open&&(!dlg.offsetWidth||!dlg.offsetHeight))expand();
+ });
 }
 const issueLabels={missing_image:'Thiếu / hỏng hình vẽ',wrong_answer:'Sai đáp án hoặc thang điểm',formula_error:'Lỗi hiển thị công thức',unclear_question:'Đề khó hiểu / thiếu dữ kiện',other:'Khác'};
 const issueStates={open:'Mới',in_progress:'Đang xử lý',resolved:'Đã sửa',dismissed:'Đã bỏ qua'};

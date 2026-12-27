@@ -582,19 +582,30 @@ function satMatches(value,expected){
   const scaled=magnitude*factor;
   return [Math.floor(scaled+1e-9),Math.round(scaled)].some(n=>equal(response.number,Math.sign(exact)*n/factor));
 }
+function optionPrefix(type,index){
+ return type==='tf'?('abcd'[index]+')'):('ABCD'[index]+'.');
+}
+function reviewOptions(q){
+ const items=q.type==='tf'?q.statements:q.type==='mc'?q.choices:null;
+ return (items||[]).map((value,i)=>'<p class="review-option"><b>'+optionPrefix(q.type,i)+'</b> '+richText(value)+'</p>').join('');
+}
+function labelledAnswer(q,value){
+ const i=q.type==='mc'&&value!=null?q.choices?.indexOf(value):-1;
+ return i>=0?optionPrefix('mc',i)+' '+value:value;
+}
 function choiceControls(q,i,answer){
   return q.choices.map((value,j)=>{
     const letter='ABCD'[j];
     const eliminated=run.eliminated[i]?.includes(j)??false;
     const label=eliminated?say('Khôi phục phương án ','Restore option '):say('Loại phương án ','Eliminate option ');
     return `<div class="option">
-      <button data-go="answer:${j}" class="choice-button ${answer===value?'selected':''} ${eliminated?'eliminated':''}" aria-pressed="${answer===value}" ${eliminated?'disabled':''}><span class="choice-letter">${letter}</span><span class="choice-value">${richText(value)}</span></button>
+      <button data-go="answer:${j}" class="choice-button ${answer===value?'selected':''} ${eliminated?'eliminated':''}" aria-pressed="${answer===value}" ${eliminated?'disabled':''}><span class="choice-letter">${optionPrefix(q.type,j)}</span><span class="choice-value">${richText(value)}</span></button>
       <button data-go="eliminate:${j}" class="choice-eliminator" aria-pressed="${eliminated}" aria-label="${label+letter}" title="${label+letter}"><s aria-hidden="true">${letter}</s></button>
     </div>`;
   }).join('');
 }
 function truthControls(q,i,answer){
-  const rows=q.statements.map((statement,j)=>`<tr><th scope="row">${'abcd'[j]}) ${richText(statement)}</th>${[true,false].map(value=>`<td><label class="truth-box"><input type="radio" name="truth-${i}-${j}" data-truth="${j}" value="${value}" aria-label="Ý ${'abcd'[j]}, ${value?'Đúng':'Sai'}" ${answer?.[j]===value?'checked':''}><span aria-hidden="true">✓</span></label></td>`).join('')}</tr>`).join('');
+  const rows=q.statements.map((statement,j)=>`<tr><th scope="row">${optionPrefix('tf',j)} ${richText(statement)}</th>${[true,false].map(value=>`<td><label class="truth-box"><input type="radio" name="truth-${i}-${j}" data-truth="${j}" value="${value}" aria-label="Ý ${'abcd'[j]}, ${value?'Đúng':'Sai'}" ${answer?.[j]===value?'checked':''}><span aria-hidden="true">✓</span></label></td>`).join('')}</tr>`).join('');
   return '<table class="truth-table"><thead><tr><th scope="col">Mệnh đề</th><th scope="col">Đúng</th><th scope="col">Sai</th></tr></thead><tbody>'+rows+'</tbody></table>';
 }
 function shortControls(answer){
@@ -664,7 +675,7 @@ function vnScore(r){
 function results(index){page='results';const r=index===-1?lastResult:studentSession?history[index]:null;if(!r){go('student');return;}reviewResult=r;track=r.track;v8English=track==='vn'&&(r.language==='en'||r.questions.some(q=>q.language==='en'));const counts=q=>(r.track!=='hsg'||q.type!=='essay')&&!q.experimental&&!r.experimentalIds?.includes(q.id);
 const scored=r.questions.filter(counts).length;
 const score=r.questions.reduce((s,q,i)=>s+(counts(q)?resultPoints(r,i):0),0);const groups=new Map();r.questions.forEach((q,i)=>{if(q.type==='essay'||!counts(q))return;for(const k of [q.topic,...(sat()&&r.mode!=='quick'?['Phần '+(i<22?1:2)]:[])]){const v=groups.get(k)||[0,0];v[0]+=resultPoints(r,i)===1;v[1]+=Number(answered(q,r.answers[i]));groups.set(k,v);}});
-draw((studentSession?studentTabs('records'):btn('Trang chủ','home'))+(index===-1?'<p id="result-save-status" role="status">'+(r.saved?'Đã lưu vào Bài đã làm.':r.studentId?(r.saveFailed?'Chưa lưu được kết quả. '+btn('Thử lưu lại','retry-result'):''):say('Bài luyện khách không lưu vào lịch sử.','Guest practice is not saved.'))+'</p>':'')+'<div class="split"><section class="panel result-summary"><h2>'+say('Kết quả','Score Breakdown')+'</h2><div class="score">'+(r.track==='hsg'&&!scored?'Tự luận · Đối chiếu lời giải':sat()||(r.track==='hsg'&&!r.vnFormat)||r.mode==='quick'?Number(score.toFixed(2))+' / '+scored+(scored<r.questions.length?' · '+(r.questions.length-scored)+' câu không tính điểm':''):vnScore(r).toFixed(2)+(r.vnFormat===94?' / 7 · tự luận chờ chấm':' / 10'))+'</div><p class="muted">'+esc(verificationText(r))+'</p><p>'+say('Tỷ lệ câu đạt trọn điểm','Overall accuracy')+' · '+Math.round(r.questions.filter((q,i)=>counts(q)&&q.type!=='essay'&&resultPoints(r,i)===1).length/scored*100)+'%</p></section><section class="panel"><table><thead><tr><th>'+say('Nội dung','Group')+'</th><th>'+say('Đúng','Correct')+'</th><th>%</th></tr></thead><tbody>'+[...groups].map(([k,[a,b]])=>'<tr><td>'+esc(uiTopic(k))+'</td><td>'+a+' / '+b+'</td><td>'+(b?Math.round(a/b*100)+'%':'—')+'</td></tr>').join('')+'</tbody></table></section></div>'+questionMap(r,true)+resultPractice(r)+'<section class="panel" style="margin-top:18px"><h2>'+say('Xem lại từng câu','Review Questions')+'</h2><div class="actions">'+[['all',say('Tất cả','All')],['correct',say('Đúng','Correct')],['wrong',say('Sai hoặc đúng một phần','Incorrect or partial')],['blank',say('Bỏ trống','Unanswered')]].map(([k,v])=>btn(v,'filter:'+index+':'+k,tab===k?'selected':'')).join('')+'</div>'+r.questions.map((q,i)=>{const a=r.answers[i],p=resultPoints(r,i),status=q.type==='essay'?'pending':!answered(q,a)?'blank':p===1?'correct':'wrong';if(tab!=='all'&&tab!==status)return '';const format=v=>Array.isArray(v)?v.map((x,j)=>'abcd'[j]+') '+(x===true?say('Đúng','True'):x===false?say('Sai','False'):'–')).join(' · '):richText(v??'–');return '<details data-review-index="'+i+'" class="'+status+'"><summary>'+say('Câu ','Question ')+(i+1)+' · '+esc(uiTopic(q.topic))+'</summary><p>'+richText(q.q)+'</p>'+(q.figure?'<div class="figure">'+q.figure+'</div>':'')+(q.image?'<img class="figure" src="'+esc(q.image)+'" alt="Question diagram">':'')+'<p>'+say('Đã chọn','Câu trả lời của em')+' · '+format(a)+'<br>'+say('Đáp án','Correct answer')+' · '+format(q.answer)+'</p><p>'+richText(q.why)+'</p>'+reportButton(r,i)+'</details>';}).join('')+'</section>');}
+draw((studentSession?studentTabs('records'):btn('Trang chủ','home'))+(index===-1?'<p id="result-save-status" role="status">'+(r.saved?'Đã lưu vào Bài đã làm.':r.studentId?(r.saveFailed?'Chưa lưu được kết quả. '+btn('Thử lưu lại','retry-result'):''):say('Bài luyện khách không lưu vào lịch sử.','Guest practice is not saved.'))+'</p>':'')+'<div class="split"><section class="panel result-summary"><h2>'+say('Kết quả','Score Breakdown')+'</h2><div class="score">'+(r.track==='hsg'&&!scored?'Tự luận · Đối chiếu lời giải':sat()||(r.track==='hsg'&&!r.vnFormat)||r.mode==='quick'?Number(score.toFixed(2))+' / '+scored+(scored<r.questions.length?' · '+(r.questions.length-scored)+' câu không tính điểm':''):vnScore(r).toFixed(2)+(r.vnFormat===94?' / 7 · tự luận chờ chấm':' / 10'))+'</div><p class="muted">'+esc(verificationText(r))+'</p><p>'+say('Tỷ lệ câu đạt trọn điểm','Overall accuracy')+' · '+Math.round(r.questions.filter((q,i)=>counts(q)&&q.type!=='essay'&&resultPoints(r,i)===1).length/scored*100)+'%</p></section><section class="panel"><table><thead><tr><th>'+say('Nội dung','Group')+'</th><th>'+say('Đúng','Correct')+'</th><th>%</th></tr></thead><tbody>'+[...groups].map(([k,[a,b]])=>'<tr><td>'+esc(uiTopic(k))+'</td><td>'+a+' / '+b+'</td><td>'+(b?Math.round(a/b*100)+'%':'—')+'</td></tr>').join('')+'</tbody></table></section></div>'+questionMap(r,true)+resultPractice(r)+'<section class="panel" style="margin-top:18px"><h2>'+say('Xem lại từng câu','Review Questions')+'</h2><div class="actions">'+[['all',say('Tất cả','All')],['correct',say('Đúng','Correct')],['wrong',say('Sai hoặc đúng một phần','Incorrect or partial')],['blank',say('Bỏ trống','Unanswered')]].map(([k,v])=>btn(v,'filter:'+index+':'+k,tab===k?'selected':'')).join('')+'</div>'+r.questions.map((q,i)=>{const a=r.answers[i],p=resultPoints(r,i),status=q.type==='essay'?'pending':!answered(q,a)?'blank':p===1?'correct':'wrong';if(tab!=='all'&&tab!==status)return '';const format=v=>Array.isArray(v)?v.map((x,j)=>'abcd'[j]+') '+(x===true?say('Đúng','True'):x===false?say('Sai','False'):'–')).join(' · '):richText(labelledAnswer(q,v)??'–');return '<details data-review-index="'+i+'" class="'+status+'"><summary>'+say('Câu ','Question ')+(i+1)+' · '+esc(uiTopic(q.topic))+'</summary><p>'+richText(q.q)+'</p>'+(q.figure?'<div class="figure">'+q.figure+'</div>':'')+(q.image?'<img class="figure" src="'+esc(q.image)+'" alt="Question diagram">':'')+reviewOptions(q)+'<p>'+say('Đã chọn','Your answer')+' · '+format(a)+'<br>'+say('Đáp án','Correct answer')+' · '+format(q.answer)+'</p><p>'+richText(q.why)+'</p>'+reportButton(r,i)+'</details>';}).join('')+'</section>');}
 let editingQuestion=null;
 let deletingQuestions=false;
 const bankFilters={search:'',topic:'',lesson:'',difficulty:'',status:''};
@@ -741,7 +752,7 @@ function renderSavedBank(message=''){
 function openQuestionEditor(id){
   const q=bank.find(row=>row.id===id);
   const f=document.querySelector('#question-form');
-  if(isAdmin&&q&&!f?.closest('dialog'))showAdminView('editor');
+  if(isAdmin&&q&&!f?.closest('.bank-drawer'))showAdminView('editor');
   if(!isAdmin||!q||!f||f.querySelector('button[type="submit"]').disabled)return;
   resetMedia();
   editingQuestion=q;
@@ -779,8 +790,8 @@ function openQuestionEditor(id){
   f.querySelector('#legacy-image').hidden=!q.image;
   f.querySelector('#form-feedback').textContent='';
   prepareEdit(f);
-  if(!f.closest('dialog'))f.scrollIntoView({block:'start'});
-  f.elements.q.focus({preventScroll:true});
+  if(!f.closest('.bank-drawer'))f.scrollIntoView({block:'start'});
+  if(!f.closest('dialog:not([open])'))f.elements.q.focus({preventScroll:true});
 }
 async function deleteBankQuestions(ids){
   if(!isAdmin||deletingQuestions||!ids.length)return;
@@ -836,15 +847,15 @@ function questionEditor(){
         <input type="radio" name="correct" value="${i}" required aria-label="Chọn ${letter} là đáp án đúng">
         <span aria-hidden="true">✓</span>
       </label>
-      <label class="answer-text"><span>${letter}</span><input name="option${i}" placeholder="Phương án ${letter}" required aria-label="Phương án ${letter}"></label>${imageButton("option"+i,"phương án "+letter)}
-    </div>`;
+      <label class="answer-text"><span>${letter}.</span><input name="option${i}" placeholder="Phương án ${letter}" required aria-label="Phương án ${letter}"></label>${imageButton("option"+i,"phương án "+letter)}
+    </div>${answerPreview('option'+i)}`;
   }).join('');
   const statements=Array.from({length:4},(_,i)=>{
     const letter='abcd'[i];
     return `<div class="statement-row">
       <label class="answer-text"><span>${letter})</span><input name="statement${i}" placeholder="Mệnh đề ${letter}" required aria-label="Mệnh đề ${letter}"></label>${imageButton("statement"+i,"mệnh đề "+letter)}
       <label><span class="visually-hidden">Đáp án mệnh đề ${letter}</span><select name="truth${i}" required><option value="">Chọn</option><option value="true">Đúng</option><option value="false">Sai</option></select></label>
-    </div>`;
+    </div>${answerPreview('statement'+i)}`;
   }).join('');
   return `<form id="question-form" class="question-editor">
     <h2>Soạn câu hỏi</h2>
@@ -869,7 +880,7 @@ function questionEditor(){
       <p class="muted editor-hint">Dùng <code>$...$</code> cho công thức toán. Nhập giá tiền bằng <code>\\$10</code>.</p>
       <fieldset data-answer-type="mc"><legend>Phương án</legend><p class="muted editor-hint">Chọn vòng tròn cạnh phương án đúng.</p>${rows}</fieldset>
       <fieldset data-answer-type="tf" hidden disabled><legend>Mệnh đề và đáp án</legend>${statements}</fieldset>
-      <fieldset data-answer-type="essay" hidden disabled><legend>Đáp án tham khảo / hướng dẫn chấm</legend><textarea name="essayAnswer" rows="4"></textarea></fieldset><fieldset data-answer-type="short" hidden disabled><legend>Đáp số</legend><label><span class="visually-hidden">Đáp số</span><input name="answer" aria-describedby="short-key-hint" placeholder="Ví dụ: -3/2" required></label><p id="short-key-hint" class="muted"></p></fieldset>
+      <fieldset data-answer-type="essay" hidden disabled><legend>Đáp án tham khảo / hướng dẫn chấm</legend><textarea name="essayAnswer" rows="4"></textarea>${answerPreview('essayAnswer')}</fieldset><fieldset data-answer-type="short" hidden disabled><legend>Đáp số</legend><label><span class="visually-hidden">Đáp số</span><input name="answer" aria-describedby="short-key-hint" placeholder="Ví dụ: -3/2" required></label><p id="short-key-hint" class="muted"></p></fieldset>
       <label>Lời giải <textarea name="why" rows="2" placeholder="Nhập lời giải"></textarea></label>${teacherMath('why')}${formatBar('why')}
       ${imageButton('why','lời giải')}
       <label id="legacy-image" hidden><input type="checkbox" name="removeLegacy"> Bỏ hình minh họa cũ ở cuối đề bài</label>

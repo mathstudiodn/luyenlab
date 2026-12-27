@@ -181,7 +181,7 @@ function inspectAnswer(r,i){
   const answer=r.answers?.[i],display=a=>Array.isArray(a)?a.map((v,j)=>'abcd'[j]+') '+(v===true?'Đúng':v===false?'Sai':'—')).join(' / '):typeof a==='object'&&a?a.text||a.drive||'—':a??'—';
   const state=stateLabels[questionState(r,i,true)][0];
   modal.reportResult=r;
-  popup('<h2>'+say('Câu ','Question ')+(i+1)+' / '+r.questions.length+'</h2><p>'+esc(state)+'</p><p>'+richText(q.q)+'</p>'+(/^data:image\/(?:png|jpeg|webp);base64,/.test(q.image||'')?'<img class="figure" src="'+esc(q.image)+'" alt="Hình câu hỏi">':'')+'<ol>'+[...(q.choices||[]),...(q.statements||[])].map(v=>'<li>'+richText(v)+'</li>').join('')+'</ol><p>'+say('Đã chọn','Your answer')+' · '+richText(display(answer))+'</p><p>'+say('Đáp án','Answer')+' · '+richText(display(q.answer))+'</p><p>'+richText(q.why)+'</p>'+reportButton(r,i));
+  popup('<h2>'+say('Câu ','Question ')+(i+1)+' / '+r.questions.length+'</h2><p>'+esc(state)+'</p><p>'+richText(q.q)+'</p>'+(/^data:image\/(?:png|jpeg|webp);base64,/.test(q.image||'')?'<img class="figure" src="'+esc(q.image)+'" alt="Hình câu hỏi">':'')+reviewOptions(q)+'<p>'+say('Đã chọn','Your answer')+' · '+richText(display(labelledAnswer(q,answer)))+'</p><p>'+say('Đáp án','Answer')+' · '+richText(display(labelledAnswer(q,q.answer)))+'</p><p>'+richText(q.why)+'</p>'+reportButton(r,i));
 }
 async function showStudentRecords(id,offset,container=null,attempts=[]){
  let target=container;

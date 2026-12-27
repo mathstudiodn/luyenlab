@@ -21,8 +21,8 @@ async function hsgGrade(r,check=false){
   draw(btn('Luyện tiếp','hsg')+btn('Trang chủ','home')+'<section class="panel"><h1>Kết quả HSG</h1><p>'+
    (graded.length?'Điểm tự động · '+Number(graded.reduce((s,q)=>s+q.credit,0).toFixed(2))+' / '+graded.length:'')+' · Tự luận tự đối chiếu, không tính điểm.</p>'+
    qs.map((q,j)=>'<article class="hsg-card"><h3>Câu '+(j+1)+' · '+(q.credit==null?'Tự luận':q.credit+' / 1 điểm')+'</h3>'+richText(q.q)+questionFigure(q)+
-   (q.choices||[]).concat(q.statements||[]).map((x,k)=>'<p>'+'ABCD'[k]+'. '+richText(x)+'</p>').join('')+
-   '<p>Em trả lời · '+richText(hsgKey({answer:answers[j]})||'Chưa trả lời')+'</p><p>Đáp án · '+richText(hsgKey(q))+'</p>'+richText(q.why||'Chưa có lời giải.')+'</article>').join('')+'</section>');
+   reviewOptions(q)+
+   '<p>Em trả lời · '+richText(labelledAnswer(q,hsgKey({answer:answers[j]}))||'Chưa trả lời')+'</p><p>Đáp án · '+richText(labelledAnswer(q,hsgKey(q)))+'</p>'+richText(q.why||'Chưa có lời giải.')+'</article>').join('')+'</section>');
  }catch{r.retryAt=Date.now()+30000;const el=document.querySelector('#quick-status,#warning');if(el)el.textContent='Chưa chấm được. Kiểm tra kết nối và thử lại.';}
  finally{hsgPending.delete(r);}
 }
