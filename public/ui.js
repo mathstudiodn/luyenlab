@@ -12,7 +12,7 @@ function localBackup(){
 function recordCard(index,title,stamp,score){
  return '<article class="record-card"><button class="record-open" data-review-row="'+index+'" aria-expanded="false">'+
   '<span><strong>'+esc(title)+'</strong><small>'+esc(stamp)+'</small></span>'+
-  '<span class="record-score">'+esc(score)+'</span><span aria-hidden="true">⌄</span></button>'+
+  '<span class="record-score">'+esc(score)+'</span><span class="record-chevron" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></button>'+
   '<div class="record-body" hidden></div></article>';
 }
 
@@ -37,7 +37,7 @@ function honorBoard(host,boards,period){
   const unit=key==='effort'?' bài':key==='progress'?' điểm %':'%';
   const fmt=n=>Number(n).toLocaleString('vi-VN')+unit;
   const hint={score:'Điểm trung bình các bài giao đã chấm.',effort:'Số bài giao đã nộp đủ và có điểm.',progress:'Mức tăng từ bài đầu đến bài gần nhất trong kỳ.',accuracy:'Trung bình tỷ lệ câu đạt trọn điểm mỗi bài.'};
-  const row=(r,i)=>'<div class="place" '+(r.mine?'aria-current="true"':'')+'><b>'+(i===0?'🏆 ':'')+(i+1)+'</b><span class="initial" aria-hidden="true">'+esc(r.name.trim().split(/\s+/).pop().slice(0,1).toUpperCase())+'</span><strong>'+esc(r.name)+'</strong><span>'+fmt(r.score)+'</span></div>';
+  const row=(r,i)=>'<div class="place" '+(r.mine?'aria-current="true"':'')+'><b>'+(i===0?'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2q0 6 5 6m11-6h4q0 6-5 6m-5 3v6m-5 1h10"/></svg> ':'')+(i+1)+'</b><span class="initial" aria-hidden="true">'+esc(r.name.trim().split(/\s+/).pop().slice(0,1).toUpperCase())+'</span><strong>'+esc(r.name)+'</strong><span>'+fmt(r.score)+'</span></div>';
   body.innerHTML='<small>'+(single?'Điểm bài giao.':hint[key])+' Nếu bằng nhau, ưu tiên nộp sớm.</small><div class="podium">'+rows.slice(0,3).map(row).join('')+'</div>'+
    '<div class="runner-list">'+rows.slice(3,10).map((r,i)=>row(r,i+3)).join('')+'</div>'+
    (board.position?'<p>Em xếp thứ '+Number(board.position)+(board.position>1?(board.gap>0?' · Cách hạng trên '+fmt(board.gap):' · Bằng điểm hạng trên'):' · Dẫn đầu!')+'</p>':'');

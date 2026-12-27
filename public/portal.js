@@ -98,7 +98,7 @@ async function studentAssignments(host,session){
   const route=meta?.track||first.track||(records[0]&&recordRoute(records[0]))||(first.kind==='sat_timed'?'sat':first.kind==='vn_timed'?'vn':'');
   const now=Date.parse(last.server_time)||Date.now();
   const status=complete?'Đã nộp':first.legacy?'Chưa làm':now<Date.parse(last.opens)?'Chưa mở':now>=Date.parse(last.closes)?'Hết hạn':last.started?'Đang làm':'Chưa làm';
-  const action=complete?'<p>Chưa tải được chi tiết bài nộp.</p>':first.legacy?'<button data-ws-assignment="'+esc(first.id)+'">Luyện tập</button>':timedTaskCard(last);
+  const action=complete?'<p>Chưa tải được chi tiết bài nộp.</p>':first.legacy?'<button data-ws-assignment="'+esc(first.id)+'">Làm bài</button>':timedTaskCard(last);
   const stamp=(meta?.count||first.count)+' câu'+(first.legacy?'':' · '+(first.total_minutes||first.minutes)+' phút · Hạn '+recordDate(first.closes))+
     (r?' · Nộp '+recordDate(last.submitted||r.date):'');
   return {r,kind:first.legacy||first.kind==='practice'?'practice':'timed',title:first.title,route,stamp,status:r?'':status,action,info:{started:first.started}};

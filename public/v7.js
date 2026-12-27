@@ -25,8 +25,9 @@ async function checkpointTask(s){
  s.syncing=true;
  try{
   await wsRpc('studio_v73_checkpoint',{p_token:studentSession.token,p_id:s.id,p_answers:taskAnswers(s)});
+  failedCheckpoints.delete(s);updateSaveWarning(s);
   if(run===s&&document.querySelector('#exam-save-status'))document.querySelector('#exam-save-status').textContent='Đã đồng bộ';
- }catch{if(run===s&&document.querySelector('#exam-save-status'))document.querySelector('#exam-save-status').textContent='Chưa đồng bộ';}
+ }catch{failedCheckpoints.add(s);updateSaveWarning(s);if(run===s&&document.querySelector('#exam-save-status'))document.querySelector('#exam-save-status').textContent='Chưa đồng bộ';}
  finally{s.syncing=false;}
 }
 async function openTask(id){
@@ -61,7 +62,7 @@ async function submitTask(s){
  try{
   await wsRpc('studio_v7_submit',{p_token:studentSession.token,p_id:s.id,p_answers:taskAnswers(s)});
  }catch(e){
-  s.busy=false;s.retryAt=Date.now()+10000;
+  s.busy=false;s.retryAt=Date.now()+10000;updateSaveWarning(s);
   const status=document.querySelector('#exam-save-status');
   if(status)status.textContent='Chưa nộp được. '+e.message;
   return;

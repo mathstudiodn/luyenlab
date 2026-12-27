@@ -16,7 +16,7 @@ if(!url||new URL(url).protocol!=='https:'||!key?.startsWith('sb_publishable_')){
 }
 const config=JSON.stringify({url,key});
 rmSync('dist',{recursive:true,force:true});
-cpSync('public','dist',{recursive:true});
+cpSync('public','dist',{recursive:true,filter:path=>!/(^|[\\/])(?:__MACOSX|\._[^/]*|\.DS_Store)$/.test(path)});
 writeFileSync('dist/config.js','window.STUDIO_CONFIG='+config+';\n');
 mkdirSync('server-config',{recursive:true});
 writeFileSync('server-config/supabase-public.mjs','export default '+config+';\n');

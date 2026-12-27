@@ -358,7 +358,7 @@ function home(){
       <h1>${studentSession?'Chào '+esc(studentSession.name)+'!':'Hôm nay em<br>luyện gì?'}</h1>
       <p>${studentSession?'Em có thể làm bài thầy giao, luyện thêm hoặc xem lại kết quả.':'Em có thể luyện ngay hoặc đăng nhập để làm bài thầy giao và theo dõi tiến bộ.'}</p>
       ${canResume(run) ? btn('Tiếp tục bài đang làm','resume','primary') : ''}
-      ${studentSession?'<div class="actions">'+btn('Hướng dẫn sử dụng web','student-guide')+'</div>':'<div class="actions">'+btn('Chọn lộ trình','choose-route','primary')+btn('Tìm hiểu về TMath','intro')+'</div>'}
+      ${studentSession?'<div class="actions">'+btn('Hướng dẫn sử dụng web','student-guide')+'</div>':'<div class="actions">'+btn('Chọn lộ trình','choose-route',canResume(run)?'':'primary')+btn('Tìm hiểu về TMath','intro')+'</div>'}
     </div>
     <svg class="solids" viewBox="0 0 460 270" aria-hidden="true" fill="none">
       <defs>
@@ -407,6 +407,7 @@ function home(){
     </article>
     <article class="card"><div class="route-meta"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 29 13 24 28H8L3 13Z M16 3 8 28 29 13H3L24 28Z"/></svg>Lớp 10–12</div><h2>${trackLabels.hsg}</h2><p>Toán nâng cao và bồi dưỡng đội tuyển theo chương, bài.</p>${btn('Bồi dưỡng HSG','hsg','primary')}</article>
   </section>`}${studentSession?studentWorkspace():isAdmin?'<section class="panel"><h2>Không gian giáo viên</h2>'+btn('Quản lý lớp và đề','admin','primary')+'</section>':''}`);
+  paintSeason(tmathOccasion(new Date()));
   updateOfflineStatus();
 
   if(studentSession){syncPracticePicker();void homeTasks(studentSession);}
@@ -520,8 +521,34 @@ function graduationDescription(){const list=graduationChapters();
 if(!list.some(c=>c.key===graduationChapter))graduationChapter='';const scope=graduationScope(catalog,graduationChapter);return '<label>Đã học đến chương nào của lớp 12? <select id="graduation-chapter"><option value="">Chọn chương cuối đã học</option>'+list.map(c=>'<option value="'+esc(c.key)+'" '+(c.key===graduationChapter?'selected':'')+'>'+esc(c.name+' / '+c.chapter)+'</option>').join('')+'</select></label><p id="graduation-scope">'+graduationScopeText(scope)+'</p><p>Ma trận luyện tập TMath: lớp 10 (1 câu), lớp 11 (3 câu), lớp 12 (18 câu). Cấu trúc 12 trắc nghiệm, 4 đúng/sai, 6 trả lời ngắn · 90 phút. Phân bổ đề xuất, không phải ma trận chính thức cố định.</p>';}
 function graduationScopeText(scope){return scope?'Phạm vi: toàn bộ lớp 10, 11 và '+esc(scope.item.name)+' từ '+esc(scope.item.chapters[0].name)+' đến '+esc(scope.item.chapter)+'. Không lấy câu ngoài phạm vi.':'Chọn chương cuối đã học để giới hạn phạm vi đề.';}
 let v81SaveError=false;
+// Sync failures belong to a specific attempt, never the next exam.
+const failedCheckpoints=new WeakSet();
+function saveWarning(r){
+ if(r.pending&&r.retryAt&&!r.busy)return 'Chưa nộp được bài.';
+ if(v81SaveError)return 'Chưa lưu được trên thiết bị.';
+ if(!navigator.onLine)return 'Mất kết nối mạng.';
+ return failedCheckpoints.has(r)?'Chưa đồng bộ bài làm.':'';
+}
+function updateSaveWarning(r){
+ if(run!==r||!r)return;
+ const notice=document.querySelector('.save-warning');
+ if(!notice)return;
+ const text=saveWarning(r);
+ notice.hidden=!text;
+ if(notice.firstElementChild.textContent!==text)notice.firstElementChild.textContent=text;
+}
 function v81DraftStatus(){return v81SaveError?'Không lưu được trên thiết bị':!navigator.onLine?'Đã lưu trên thiết bị · offline':'Đã lưu trên thiết bị';}
-function persist(){if(page==='exam'&&run)journalTrack(run);if(run?.mode==='assignment')saveTask(run);else try{save('studio-run',run);v81SaveError=false;}catch{v81SaveError=true;}const status=document.querySelector('#exam-save-status');if(status)status.textContent=v81DraftStatus();}
+function persist(){if(page==='exam'&&run)journalTrack(run);if(run?.mode==='assignment')saveTask(run);else try{save('studio-run',run);v81SaveError=false;}catch{v81SaveError=true;}const status=document.querySelector('#exam-save-status');if(status)status.textContent=v81DraftStatus();updateSaveWarning(run);}
+document.addEventListener('click',async event=>{
+ if(!event.target.closest('[data-retry-save]')||page!=='exam'||!run)return;
+ const r=run;
+ persist();
+ if(r.mode==='assignment'&&navigator.onLine){
+  if(r.pending&&r.retryAt)await submitTask(r);
+  else await checkpointTask(r);
+ }
+ updateSaveWarning(r);
+});
 window.addEventListener('online',()=>{if(run){persist();if(run.mode!=='assignment'&&!run.hsg)void v81Register(run);}});window.addEventListener('offline',()=>{if(run)persist();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&run)persist();});
 window.addEventListener('pagehide',()=>{if(run)persist();});
@@ -601,7 +628,8 @@ function examNavigation(r,i,lo,hi,quick=false){
  const previous=i>lo?btn(say('Câu trước','Previous'),'jump:'+(i-1)):'';
  const next=i+1<hi?btn(say('Câu tiếp','Next'),'jump:'+(i+1)):'';
  const action=quick?(r.checked[i]?btn(r.questions.every((_,j)=>r.checked[j])?say('Xem kết quả','View results'):say('Câu tiếp','Next'),'quick-next','primary'):btn(say('Kiểm tra','Check answer'),'quick-check','primary')):(i===hi-1?btn(say('Nộp bài','Submit Module'),'submit','primary'):'');
- return '<div class="exam-bottom"><span class="exam-save" role="status" id="exam-save-status">'+v81DraftStatus()+'</span><details class="exam-navigator"><summary>'+say('Câu ','Question ')+(i-lo+1)+' / '+(hi-lo)+' <span aria-hidden="true">⌃</span></summary>'+questionMap(r)+'</details><div class="exam-actions">'+(quick?'':previous+next)+action+'</div></div>';
+ const warning=saveWarning(r);
+ return '<div class="save-warning" '+(warning?'':'hidden')+'><span role="alert">'+warning+'</span><button type="button" data-retry-save>Thử lại</button></div><div class="exam-bottom"><span class="exam-save" role="status" id="exam-save-status">'+v81DraftStatus()+'</span><details class="exam-navigator"><summary>'+say('Câu ','Question ')+(i-lo+1)+' / '+(hi-lo)+' <span aria-hidden="true">⌃</span></summary>'+questionMap(r)+'</details><div class="exam-actions">'+(quick?'':previous+next)+action+'</div></div>';
 }
 function questionFigure(q){return (q.figure?'<div class="figure">'+q.figure+'</div>':'')+(q.image?'<img class="figure" src="'+esc(q.image)+'" loading="lazy" decoding="async" alt="'+esc(q.image_alt||q.alt||'Hình minh họa toán học')+'">':'');}
 function positionBar(position,total){

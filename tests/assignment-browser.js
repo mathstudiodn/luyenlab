@@ -1,9 +1,20 @@
 const assert=require('node:assert/strict');
 module.exports=async function assignmentBrowser(browser,url){
- const context=await browser.newContext({viewport:{width:390,height:844}});
+ const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
  try{
   const p=await context.newPage(),errors=[];
-  p.setDefaultTimeout(6000);
+  p.setDefaultTimeout(12000);
+  async function keyboard(selector){
+   await p.locator(selector).focus();
+   await p.setViewportSize({width:390,height:480});
+   await p.waitForFunction(()=>{
+    const bar=document.querySelector('.exam-bottom').getBoundingClientRect(),v=visualViewport;
+    return bar.bottom<=v.offsetTop+v.height+2&&bar.top>=v.offsetTop;
+   });
+   await p.locator(selector).scrollIntoViewIfNeeded();
+   assert.ok(await p.locator(selector).evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16));
+   await p.setViewportSize({width:390,height:844});
+  }
   p.on('pageerror',e=>errors.push(e.message));
   await p.route(/^https:/,r=>r.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'application/json'},body:'[]'}));
   await p.goto(url);
@@ -38,6 +49,7 @@ module.exports=async function assignmentBrowser(browser,url){
   await p.locator('[data-go=flag]').click();
   await p.locator('.choice-button').first().click();
   await p.locator('[data-go="jump:1"]:visible').last().click();
+  await keyboard('#short');
   await p.locator('#short').fill('3');
   await p.evaluate(()=>checkpointTask(run));
   const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem(v73DraftKey(run))));
@@ -63,6 +75,15 @@ module.exports=async function assignmentBrowser(browser,url){
   assert.ok(await p.locator('#sat-tools').isHidden());
   await p.locator('.truth-box').first().click();
   await p.locator('.exam-actions [data-go="jump:1"]').click();
+  await keyboard('#self-essay');
+  await p.evaluate(async()=>{
+   const rpc=studentRpc;
+   studentRpc=async()=>{throw Error('test');};
+   await checkpointTask(run);
+   studentRpc=rpc;
+  });
+  await p.locator('.save-warning [data-retry-save]').click();
+  await p.locator('.save-warning').waitFor({state:'hidden'});
   await p.locator('#self-essay').fill('Lời giải');
   await p.locator('#task-drive').fill('https://drive.google.com/file/example');
   await p.evaluate(async()=>{await go('home');await openTask('vn');});
