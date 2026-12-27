@@ -82,7 +82,7 @@ module.exports=async function hsgBrowser(browser,url){
   assert.equal(await first.locator('.question-content').innerText(),'Đề đã hiệu chỉnh');
   assert.equal(await p.evaluate(()=>pendingImport[0].q),'Đề đã hiệu chỉnh');
   await p.evaluate(()=>{
-   db.from=name=>({insert:async rows=>{window.imported={name,rows};return {error:null};}});
+   db.from=name=>({select:()=>({eq:async()=>({count:0})}),insert:async rows=>{window.imported={name,rows};return {error:null};}});
   });
   p.on('dialog',dialog=>dialog.accept());
   await p.locator('#tex-save button[type=submit]').click();

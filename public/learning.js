@@ -133,7 +133,7 @@ function coveragePanel(){
   const items=liveQuestions(true);
   return scopeAuditHtml(bank)+'<h2>Độ phủ ngân hàng</h2><p>Số câu đang dùng theo từng bài hoặc kỹ năng.</p>'+controls+'<div class="table-wrap"><table><thead><tr><th>Bài / kỹ năng</th><th>Trắc nghiệm</th><th>Đúng/Sai</th><th>Trả lời ngắn</th></tr></thead><tbody>'+visible.map(l=>{const rows=items.filter(q=>q.catalog_id===l.id&&Boolean(q.vietmath)===(l.track==='vietmath'));return '<tr><th>'+esc(uiTopic(l.path))+'</th>'+['mc','tf','short'].map(t=>'<td>'+(l.track==='sat'&&t==='tf'?'—':rows.filter(q=>q.type===t).length)+'</td>').join('')+'</tr>';}).join('')+'</tbody></table></div>';
 }
-const adminTabs={bank:'Ngân hàng',editor:'Soạn câu hỏi',tex:'Nhập TeX / Word',coverage:'Độ phủ',reports:'Báo lỗi & chất lượng',catalog:'Danh mục',students:'Học sinh',settings:'Cài đặt AI'};
+const adminTabs={bank:'Ngân hàng',editor:'Soạn câu hỏi',tex:'Nhập TeX / Word',coverage:'Độ phủ',reports:'Báo cáo lỗi',catalog:'Danh mục',students:'Học sinh',settings:'Cài đặt AI'};
 function showAdminView(key){
   if(!isAdmin)return;
   if(!Object.hasOwn(wsTabs,key))key='overview';
@@ -159,8 +159,9 @@ async function loadReports(pane){
   const {data,error}=await db.from('studio_question_reports').select('question_id,student_id,reason,reported_at').eq('resolved',false).order('reported_at');
   if(!pane.isConnected||request!==reportRequest)return;
   const scope=subjectScope('reports',bank),ids=new Set(scope.rows.map(q=>q.id));
-  pane.innerHTML=scope.html+'<h2>Báo lỗi cần xử lý</h2>'+(error?'Không tải được báo lỗi.':data.some(x=>ids.has(x.question_id))?data.filter(x=>ids.has(x.question_id)).map(x=>'<article><p>'+esc(reportNames[x.reason])+' · '+esc(bank.find(q=>q.id===x.question_id)?.q)+'</p>'+btn('Mở câu hỏi','edit-question:'+esc(x.question_id))+' <button data-resolve="'+esc(x.question_id)+'" data-student="'+esc(x.student_id)+'" data-reason="'+esc(x.reason)+'">Đánh dấu đã xử lý</button></article>').join(''):'<p>Chưa có báo lỗi đang mở.</p>');
+  pane.innerHTML=scope.html+'<section data-reports></section><h2>Báo lỗi cũ cần xử lý</h2>'+(error?'Không tải được báo lỗi.':data.some(x=>ids.has(x.question_id))?data.filter(x=>ids.has(x.question_id)).map(x=>'<article><p>'+esc(reportNames[x.reason])+' · '+esc(bank.find(q=>q.id===x.question_id)?.q)+'</p>'+btn('Mở câu hỏi','edit-question:'+esc(x.question_id))+' <button data-resolve="'+esc(x.question_id)+'" data-student="'+esc(x.student_id)+'" data-reason="'+esc(x.reason)+'">Đánh dấu đã xử lý</button></article>').join(''):'<p>Chưa có báo lỗi đang mở.</p>');
   pane.insertAdjacentHTML('beforeend','<h2>Cảnh báo tự động cần rà soát</h2><p>Chỉ xét phiên bản hiện tại có ít nhất 30 lượt trả lời. Mở câu hỏi để kiểm tra.</p><div data-quality-queue role="status"></div>');
+  void reportQueue(pane.querySelector('[data-reports]'),ids);
   await loadQuestionQuality(pane.querySelector('[data-quality-queue]'),[...ids]);
 }
 function importPreview(source,leaf,difficulty,word=false){
@@ -237,16 +238,42 @@ async function questionVersions(id){
   const {data,error}=await db.from('studio_question_versions').select('version,snapshot,saved_at').eq('question_id',id).order('version',{ascending:false});
   popup('<h2>Phiên bản trước</h2>'+(error?'Không tải được lịch sử.':data.length?data.map(v=>'<details><summary>Bản '+v.version+' · '+esc(new Date(v.saved_at).toLocaleString('vi-VN'))+'</summary><p>'+richText(v.snapshot.q)+'</p><p>'+richText(v.snapshot.why)+'</p><p>'+richText([...(v.snapshot.choices||[]),...(v.snapshot.statements||[])].join(' / '))+'</p><p>Đáp án · '+richText(v.snapshot.answer)+'</p><p>'+esc(v.snapshot.topic)+' · '+esc(statusNames[v.snapshot.status])+'</p></details>').join(''):'Chưa có lần chỉnh sửa trước.'));
 }
-function reportQuestion(index){
-  const q=reviewResult?.questions[index];
-  if(!studentSession||!q?.id)return;
-  popup('<h2>'+say('Báo lỗi câu hỏi','Report a question')+'</h2><form id="report-form"><label>'+say('Nội dung','Issue')+'<select name="reason">'+optionsFor(Object.keys(reportNames),x=>x,x=>say(reportNames[x],x))+'</select></label><button>'+say('Gửi báo lỗi','Send report')+'</button><p role="status"></p></form>');
-  const f=document.querySelector('#report-form');f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;
-    try{await studentRpc('studio_report_question',{p_token:studentSession.token,p_question:q.id,p_reason:f.elements.reason.value});f.querySelector('p').textContent=say('Đã gửi báo lỗi.','Report sent.');}
-    catch{b.disabled=false;f.querySelector('p').textContent=say('Chưa gửi được. Hãy thử lại.','Could not send report. Please retry.');}
-  };
+function reportQuestion(index,r=reviewResult,button){
+ const ctx=reportContext(r,index);
+ if(!ctx||sentReports.has(ctx.key))return;
+ const session=studentSession;
+ const reasons={missing_image:say('Thiếu / hỏng hình vẽ','Missing or broken image'),wrong_answer:say('Sai đáp án hoặc thang điểm','Incorrect answer or scoring'),formula_error:say('Lỗi hiển thị công thức','Formula display error'),unclear_question:say('Đề khó hiểu / thiếu dữ kiện','Unclear or incomplete question'),other:say('Khác','Other')};
+ popup('<h2>'+say('Báo lỗi câu hỏi','Report a question')+'</h2><form id="report-form"><label>'+say('Lý do','Reason')+'<select required name="reason"><option value="">'+say('Chọn lý do','Choose a reason')+'</option>'+optionsFor(Object.keys(reasons),x=>x,x=>reasons[x])+'</select></label><label>'+say('Ghi chú (tùy chọn, tối đa 300 ký tự)','Optional note, up to 300 characters')+'<textarea rows="3" name="note" maxlength="300"></textarea></label><button class="primary">'+say('Gửi báo cáo','Send report')+'</button><p role="status"></p></form>');
+ const f=document.querySelector('#report-form');
+ f.onsubmit=async e=>{
+  e.preventDefault();
+  const b=f.querySelector('button');
+  if(session!==studentSession||page==='exam'||b.disabled)return;
+  b.disabled=true;
+  try{
+   await studentRpc('studio_submit_report',{p_token:session.token,p_question:ctx.q.id,p_attempt:ctx.attempt,p_reason:f.elements.reason.value,p_note:f.elements.note.value.trim(),p_url:location.origin+location.pathname});
+   sentReports.add(ctx.key);
+   if(button){button.disabled=true;button.textContent=say('Đã báo lỗi','Reported');}
+   if(f.isConnected){if(r===modal.reportResult&&button&&!button.isConnected)inspectAnswer(r,index);else modal.close();}
+  }catch{b.disabled=false;f.querySelector('p').textContent=say('Chưa gửi được. Hãy thử lại sau khi bài đã lưu.','Try again after the submission is saved.');}
+ };
 }
-
+const sentReports=new Set();
+function reportContext(r,i){
+ const q=r?.questions?.[i],attempt=q?.reportAttempt||r?.attemptId;
+ if(page==='exam'||isAdmin||!studentSession||!attempt||!q?.id)return null;
+ return {attempt,q,key:[studentSession.id,attempt,q.id].join(':')};
+}
+function reportButton(r,i){
+ const ctx=reportContext(r,i);
+ if(!ctx)return '';
+ const sent=sentReports.has(ctx.key);
+ return '<button type="button" data-issue="'+i+'" '+(sent?'disabled':'')+'>'+ (sent?say('Đã báo lỗi','Reported'):say('Báo lỗi','Report'))+'</button>';
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-issue]');
+ if(b)reportQuestion(Number(b.dataset.issue),b.closest('#modal')?modal.reportResult:reviewResult,b);
+});
 function updateAvailability(){
   const notice=document.querySelector('#availability');
   if(!db||!notice)return;
