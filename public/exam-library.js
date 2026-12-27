@@ -7,7 +7,7 @@ function examReference(kind,format,count,parts=1){
   return count*2+' phút (ước tính 2 phút/câu)';
 }
 function deletePaperButton(id,kind){
-  return `<button type="button" data-delete-paper="${esc(id)}" data-kind="${kind}" title="Xóa đề" aria-label="Xóa đề" class="row-icon">${rowIcon('trash')}</button>`;
+  return `<button type="button" data-delete-paper="${esc(id)}" data-kind="${kind}" title="Xóa đề" aria-label="Xóa đề" class="row-icon icon-btn">${rowIcon('trash')}</button>`;
 }
 function libraryRow(r){
   const draft=r.kind==='draft',count=r.count_per_part*r.parts;
@@ -18,7 +18,7 @@ function libraryRow(r){
   return `<article class="paper-row"><div><small>${draft?'Đề mẫu · Lưu '+examTime(r.created_at):(Date.parse(r.opens)>Date.now()?'Sắp mở':Date.parse(r.closes)<Date.now()?'Đã đóng':'Đang mở')+' · Giao '+examTime(r.created_at)}</small>
     <h3>${esc(r.title)}</h3><p>${count} câu · ${r.minutes?'Thời lượng '+(r.parts>1?r.parts+' × ':'')+r.minutes+' phút':'Chưa đặt thời lượng'} · Tham khảo ${examReference(r.plan_kind||r.kind,r.format_key,count,r.parts)}</p>
     <p>Mở ${examTime(r.opens)} · Đóng ${examTime(r.closes)}</p></div>
-    <div class="paper-controls">${draft?'':'<button data-view-grades="'+esc(r.id)+'">Xem điểm</button>'}<button data-paper="${esc(r.id)}" data-kind="${draft?'draft':'batch'}" title="Sửa" aria-label="Sửa" class="row-icon">${rowIcon('edit')}</button>${deletePaperButton(r.id,draft?'draft':'batch')}</div>
+    <div class="paper-controls">${draft?'':'<button data-view-grades="'+esc(r.id)+'">Xem điểm</button>'}<button data-paper="${esc(r.id)}" data-kind="${draft?'draft':'batch'}" title="Sửa" aria-label="Sửa" class="row-icon icon-btn">${rowIcon('edit')}</button>${deletePaperButton(r.id,draft?'draft':'batch')}</div>
     ${results?'<details><summary>Kết quả từng học sinh</summary><div class="paper-scroll"><table><thead><tr>'+['Học sinh','Điểm','Giao','Mở','Đóng','Thời lượng','Bắt đầu','Nộp','Thời gian từ mở bài làm đến nộp'].map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+results+'</tbody></table></div></details>':''}</article>`;
 }
 async function loadPapers(){
