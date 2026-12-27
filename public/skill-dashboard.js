@@ -144,7 +144,7 @@ async function trainSkill(id,route,action){
       if(!current())return;
       if(!example){alert(say('Chưa có ví dụ kèm lời giải.','No worked example available.'));return;}
       popup('<h2>'+say('Ví dụ có lời giải','Worked example')+'</h2><p>'+richText(example.q)+'</p>'+questionFigure(example)+
-        ((example.type==='tf'?example.statements:example.choices)||[]).map((c,i)=>'<p>'+String.fromCharCode(65+i)+'. '+richText(c)+'</p>').join('')+
+        reviewOptions(example)+
         '<h3>'+say('Lời giải','Solution')+'</h3>'+richText(example.why));
       journalLesson(id,route);
       modal.addEventListener('close',()=>journalLesson(null),{once:true});

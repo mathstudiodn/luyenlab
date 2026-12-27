@@ -100,6 +100,7 @@ function recognizeIntoEditor(form){
       fields['truth'+i].value=q.type==='tf'?String(q.answer[i]):'';
       fields.correct[i].checked=q.type==='mc'&&q.choices[i]===q.answer;
     }
+    form.querySelectorAll(mathSelector).forEach(field=>queueEssayPreview(field,0));
     editorAIState(form).locks.add('type');scheduleEditorAI(form);
     notice.textContent='Đã nhận diện câu '+bankTypes[q.type].toLowerCase()+'. Kiểm tra nội dung bằng Xem trước rồi bấm Lưu.';
   }catch(error){notice.textContent=error.message;}

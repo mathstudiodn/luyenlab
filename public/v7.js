@@ -118,7 +118,7 @@ function rememberMath(a,key){
  if(h[key].length>60)h[key].shift();
  if(recordEdit)h.redo=[];
 }
-const mathSelector='#self-essay,#question-form textarea[name=q],#question-form textarea[name=why]';
+const mathSelector='#self-essay,#question-form textarea[name=q],#question-form textarea[name=why],#question-form .answer-text input,#question-form [name=answer],#question-form [name=essayAnswer]';
 document.addEventListener('beforeinput',e=>{if(e.target.matches(mathSelector))rememberMath(e.target);});
 document.addEventListener('input',e=>{if(e.target.matches(mathSelector))queueEssayPreview(e.target);});
 function mathUnbalanced(value){
@@ -174,6 +174,7 @@ function queueEssayPreview(field,delay=150){
   if(!field.isConnected)return;
   const box=document.getElementById((field.id||field.name)+'-preview');
   if(!box||box.hidden)return;
+  if(box.parentElement.classList.contains('answer-preview'))box.parentElement.hidden=!field.value.trim();
   const status=box.previousElementSibling;
   const content=document.createElement('div');
   window.MathJax?.typesetClear?.([box]);

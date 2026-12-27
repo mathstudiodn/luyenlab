@@ -537,3 +537,11 @@ dialog.bank-drawer{margin:0 0 0 auto;position:fixed;inset:0;width:min(820px,92vw
 .math-tools{position:relative}
 .math-extra:not([hidden]){position:absolute;top:100%;left:0;z-index:6;width:min(100%,440px);max-height:35vh;overflow:auto;box-sizing:border-box;box-shadow:var(--depth)}
 .bank-drawer .editor-footer{z-index:7}
+.bank-full{max-width:1080px;margin-inline:auto}
+.bank-full>header{top:0}
+.bank-full>header a[hidden],.ws-shell[hidden]{display:none}
+.answer-preview{margin:4px 0 12px;padding:6px 12px;background:var(--canvas);border-inline-start:3px solid var(--line);border-radius:6px;overflow:auto;overflow-wrap:anywhere}
+.answer-preview>div,.review-option{font-family:var(--font-question);font-size:1.1rem}
+.answer-preview small:empty{display:none}
+.review-option>b{white-space:nowrap;text-transform:none}
+dialog.bank-drawer{overflow-y:auto;overflow-x:hidden}

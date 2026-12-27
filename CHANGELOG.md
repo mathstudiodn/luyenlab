@@ -1,6 +1,7 @@
 # Lịch sử thay đổi
 
 ## Chưa phát hành
+- Mở rộng form sửa tại chỗ, dự phòng khi Safari không mở được hộp thoại, xem trước đáp án và đồng bộ nhãn A. / a) khi thi và xem lại.
 - Sửa câu trong Ngân hàng, thêm thanh toán học và báo cáo lỗi theo lần nộp. Chạy supabase/question-reports.sql trước khi phát hành.
 - Đồng bộ lề, kiểu chữ, điều khiển và thẻ kết quả. Tách ảnh mùa lễ khỏi logo TMath và hiển thị cảnh báo lưu bài trên điện thoại.
 - Rút gọn chọn lộ trình sau đăng nhập, đồng bộ điều khiển, bộ lọc câu hỏi, thiết lập SAT và khung tự luận. Tải kết quả tự luyện theo từng đợt.
