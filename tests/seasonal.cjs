@@ -32,3 +32,11 @@ for(const file of files){
  assert.equal(webp.toString('ascii',8,16),'WEBPVP8X',file);
  assert.ok(webp[20]&0x10,'Missing WebP alpha flag: '+file);
 }
+for(const [instant,key] of Object.entries({
+ '2026-02-15T23:59:00+07:00':'','2026-02-16T00:01:00+07:00':'tet',
+ '2026-02-16T23:59:00+07:00':'tet','2026-02-17T00:01:00+07:00':'tet',
+ '2026-02-19T23:59:00+07:00':'tet','2026-02-20T00:01:00+07:00':'',
+ '2026-12-31T23:59:00+07:00':'','2027-01-01T00:01:00+07:00':'newYear'
+}))assert.equal(api.tmathOccasion(new Date(instant)),key,instant);
+api.document={querySelector:()=>({closest:()=>null})};
+assert.doesNotThrow(()=>api.paintSeason('tet'));

@@ -5,6 +5,7 @@ const rules=[];for(const line of fs.readFileSync(path.join(root,'_headers'),'utf
 const types={'.js':'application/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.woff2':'font/woff2','.webp':'image/webp','.png':'image/png','.json':'application/json'};
 const server=http.createServer((req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname;let filename=path.join(root,pathname);if(!filename.startsWith(root))return res.writeHead(403).end();if(fs.existsSync(filename)&&fs.statSync(filename).isDirectory())filename=path.join(filename,'index.html');if(!fs.existsSync(filename))filename=path.join(root,'index.html');for(const rule of rules){if(rule.pattern.endsWith('*')?pathname.startsWith(rule.pattern.slice(0,-1)):pathname===rule.pattern){for(const h of rule.headers){if(h.startsWith('! '))res.removeHeader(h.slice(2));else{const i=h.indexOf(': ');res.setHeader(h.slice(0,i),h.slice(i+2));}}}}res.setHeader('Content-Type',types[path.extname(filename)]||'application/octet-stream');res.end(fs.readFileSync(filename));});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});const url='http://127.0.0.1:'+server.address().port;
+await require("./review-browser.js")(browser,url);
 await require("./control-browser.js")(browser,url);
 await require('./holiday-browser.js')(browser,url);
 await require("./ui-guide.js")(browser,url);
@@ -204,7 +205,7 @@ const images=await adminPage.evaluate(async()=>{
 assert.deepEqual(images,['webp',1600,900,'svg','png',300,2,true,1600]);
 const picker=adminPage.locator('#ws-page');
 assert.ok(await picker.isVisible());
-assert.equal(await picker.locator('optgroup[label="Quản lý câu hỏi"] option').count(),9);
+assert.equal(await picker.locator('optgroup[label="Quản lý câu hỏi"] option').count(),10);
 assert.equal(await adminPage.evaluate(()=>{showAdminView('duplicates');return adminView;}),'overview');
 await adminPage.route('**/rpc/studio_question_quality*',route=>route.fulfill({status:200,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'authorization,apikey,x-client-info,content-type,content-profile,accept-profile','content-type':'application/json'},body:JSON.stringify([{
  question_id:'00000000-0000-0000-0000-000000000001',version:1,difficulty:'Easy',shown:31,total:30,fully_correct:10,

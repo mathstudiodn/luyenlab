@@ -21,6 +21,8 @@
     --neutral-soft:#192f4d;--danger:#ffb9b9;--canvas:#0a172b;--sky:#1e385c;--blue-soft:#203e65;--blue:#a9ceff;
     --depth:none;
   }
+  body :is(input,textarea)::placeholder{color:var(--muted);opacity:1}
+  body>header button.brand{background:transparent}
   body :is(header,footer,dialog,.panel,.card,.routes .card,.ws-metrics article,
     .ws-content .bank-row,.format-bar,.editor-settings,.editor-content,.editor-footer,
     .ws-content details,.table-wrap,.student-list-grid li,.question-map,.exam-bottom,
@@ -83,7 +85,7 @@
 
 /* Keep the visible controls small without shrinking touch targets. */
 @media screen {
-  body :is(.panel,.ws-content,.ws-sidebar,.student-tabs,.actions,.account-nav,footer,dialog) button:not(.option,.number,.choice-eliminator,.brand){
+  body :is(.panel,.ws-content,.ws-sidebar,.student-tabs,.actions,.account-nav,footer,dialog) button:not(.option,.number,.choice-eliminator,.brand,.record-open){
     min-height:var(--control-md);padding:7px 12px;font-size:.9rem;line-height:1.35;border-radius:var(--radius-control);
     max-width:100%;white-space:normal;overflow-wrap:anywhere
   }
@@ -94,7 +96,6 @@
     flex:0 0 18px;padding:0;margin:0 5px 0 0;vertical-align:middle;accent-color:var(--blue);cursor:pointer
   }
   body .ws-content label:has(>input[type=checkbox]){display:flex;align-items:center;gap:5px;min-height:var(--check-target);cursor:pointer}
-  body .ws-content [hidden]{display:none!important}
   .tp-grid.tp-selected{grid-template-columns:minmax(0,1fr)}
   .tp-selected .tp-profile{width:100%;max-height:none;overflow:visible;padding:0}
   .tp-grid .tp-scroll th button{border:0;background:none;color:inherit;font-size:inherit;padding:3px 6px}
@@ -120,7 +121,7 @@
 .paper-scroll :is(td,th){white-space:nowrap;padding:9px 12px}
 #ws-exam-result{scroll-margin-top:18px}
 @media (any-pointer:coarse){
-  body :is(.panel,.ws-content,.ws-sidebar,.student-tabs,.actions,.account-nav,footer,dialog) button:not(.option,.number,.choice-eliminator,.brand),
+  body :is(.panel,.ws-content,.ws-sidebar,.student-tabs,.actions,.account-nav,footer,dialog) button:not(.option,.number,.choice-eliminator,.brand,.record-open),
   body .ws-content label:has(>input[type=checkbox]){min-height:44px;min-width:44px}
 }
 
@@ -128,7 +129,6 @@
  display:flex;flex-flow:row nowrap;align-items:center;justify-content:flex-start;
  gap:10px;text-align:left;min-height:36px;overflow-wrap:anywhere
 }
-#app #ws-assign .pick-list label[hidden]{display:none}
 #app #ws-assign .pick-list input[type=checkbox]{flex:0 0 18px;margin:0}
 @media(any-pointer:coarse){#app #ws-assign .pick-list label:not([hidden]){min-height:44px}}
 #app [data-delete-paper]{color:#96201d;background:#fff3f1;border-color:#efb9b4}
@@ -169,7 +169,6 @@
 :is(#hsg-preview,#hsg-outline) :is(button,select,input:not([type=checkbox])){min-height:44px;max-width:100%}
 :is(#hsg-preview,#hsg-outline) :is(fieldset,form,.hsg-fields>label){min-width:0}
 .hsg-fields :is(input,select){width:100%}
-.hsg-study [hidden]{display:none!important}
 .hsg-study [role=status]{font-size:.94rem}
 #hsg-preview [data-items]{scroll-margin-top:145px}
 :is(#hsg-preview,#hsg-outline) .hsg-fields{gap:12px}
@@ -387,21 +386,17 @@ body[data-page=hsg] .panel>.eyebrow{color:inherit}
 }
 @media(max-width:760px){.ws-shell #issue-pin button,.ws-shell button[data-go="student-list"]{width:100%}}
 
-header .brand.seasonal .brand-name{display:none}
-/* Show the central artwork without the export footer. */
-body>header button.brand.seasonal{
- position:relative;overflow:hidden;border-radius:8px;padding:0;
- width:clamp(110px,30vw,130px);aspect-ratio:5/2;min-height:0
+/* Keep the wordmark independent of optional holiday artwork. */
+header .brand.seasonal .brand-name::after{
+ content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#d98215;
+ margin-left:5px;vertical-align:top
 }
-body[data-page=exam]>header button.brand.seasonal{width:90px}
-body>header button.brand.seasonal img,body[data-page=exam]>header button.brand.seasonal img{
- position:absolute;left:-2%;top:-19%;width:104%;height:auto;max-width:none
+.hero.study:has(.season-banner:not([hidden])) .solids{display:none}
+.season-banner{display:block;justify-self:center;align-self:center;width:100%;max-width:460px;height:clamp(152px,20vw,252px);object-fit:contain;filter:url("#season-word")}
+@media(max-width:850px){
+ .season-banner{grid-row:1;width:min(100%,340px);margin:0 auto -12px}
+ .hero.study:has(.season-banner:not([hidden])) .hero-content{padding-top:12px}
 }
-body>header button.brand.seasonal{background:transparent}
-@media(prefers-color-scheme:dark){
- body>header button.brand.seasonal img{filter:url("#season-word")}
-}
-
 .grade-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:12px;align-items:end;margin-block:16px}
 .grade-filters label{display:grid;gap:6px;min-width:0;margin:0}
 .grade-filters :is(select,button){min-width:0;width:100%;height:var(--control-md);margin:0;padding:0 10px}
@@ -421,12 +416,11 @@ body :is(select:not([multiple],[size]),input:not([type=checkbox],[type=radio],[t
  min-height:var(--control-md);padding-block:5px;line-height:1.35
 }
 body select:not([multiple]){max-width:min(100%,32rem)}
-body input[type=checkbox]{width:18px!important;height:18px!important;min-height:18px!important;min-width:18px!important;flex:0 0 18px}
 body label:has(>input[type=checkbox]):not([hidden]){
  display:flex;flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;
  gap:8px;min-height:var(--check-target);cursor:pointer
 }
-#app :is(.format-bar,td,.bank-row-actions,.record-pages) button:not(.number){
+#app :is(.format-bar,td,.bank-row-actions) button:not(.number){
  min-height:var(--control-sm);padding-block:4px;border-radius:var(--radius-control)
 }
 #app :is(.hero,.practice-picker,.exam-actions) button.primary{min-height:var(--control-lg);border-radius:var(--radius-control)}
@@ -457,7 +451,7 @@ body label:has(>input[type=checkbox]):not([hidden]){
 #saved-bank>.bank-filters{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 #saved-bank :is(.bank-filters,.bank-extra) label{min-width:0;margin:0}
 #saved-bank .bank-filters select{margin:0}
-#saved-bank :is(.bank-filters,.bank-extra,.bank-pagination,#bank-search) :is(select,input:not([type=checkbox]),button){
+#saved-bank :is(.bank-extra,#bank-search) :is(select,input:not([type=checkbox]),button){
  height:var(--control-md);min-height:var(--control-md);padding-block:0
 }
 #saved-bank :is(.bank-extra,.bank-toolbar,.bank-pagination){display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:10px;margin:14px 0}
@@ -487,3 +481,59 @@ body label:has(>input[type=checkbox]):not([hidden]){
 #drive-error:empty{display:none}
 #drive-error{color:var(--danger,#b42318)}
 #task-drive[aria-invalid=true]{border-color:currentColor;outline-style:dashed}
+
+/* Align controls without imposing a fixed height on wrapping text or math. */
+body:not([data-page=exam]) :is(.bank-filters,.ws-form-grid,.grade-filters,.tp-filters,.record-filters,.roster-filters){align-items:end}
+body:not([data-page=exam]) :is(.bank-filters,.grade-filters,.tp-filters,.record-filters,.roster-filters,.bank-pagination,.record-pages,.mistake-toolbar) :is(select:not([multiple]),input:not([type=checkbox],[type=radio],[type=file]),button){
+ height:var(--control-md);min-height:var(--control-md);margin-block:0;padding-block:0;box-sizing:border-box
+}
+body:not([data-page=exam]) :is(.bank-pagination,.record-pages,.bank-toolbar,.record-header) button{
+ display:inline-flex;align-items:center;justify-content:center;min-height:var(--control-md)
+}
+.record-history .record-filters label{align-content:end;justify-items:stretch}
+.record-history .record-filters select{max-width:none}
+#app .record-card .record-open{border-radius:13px}
+#app .record-open:focus-visible{outline-offset:-3px}
+#app .save-warning{
+ flex:none;display:flex;align-items:center;justify-content:center;gap:8px;padding:3px 8px;
+ background:#fff0c6;color:#603400;font-size:13px;line-height:1.2
+}
+#app .save-warning button{min-height:var(--control-touch);padding:3px 8px;flex:none}
+body[data-page=exam] :is(#short,#self-essay){font-size:max(16px,1em)}
+
+/* Question review and shared math controls */
+body .icon-btn,#student-list li>.actions>.icon-btn,:is(#student-list,.bank-row-actions) .roster-more summary.icon-btn,body .ws-content button.icon-btn {
+ --icon-hit:36px;display:inline-flex;align-items:center;justify-content:center;
+ width:var(--icon-hit);height:var(--icon-hit);min-width:var(--icon-hit);min-height:var(--icon-hit);
+ padding:0;line-height:0;flex:0 0 var(--icon-hit);box-sizing:border-box;
+}
+body .icon-btn svg{position:static;display:block;width:18px;height:18px;padding:0;margin:0;transform:none;flex-shrink:0}
+body .bank-row-actions,#student-list li>.actions{gap:6px}
+body button:not(.icon-btn):has(>svg){display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.3}
+@media(pointer:coarse),(max-width:760px){body .icon-btn{--icon-hit:44px!important}}
+body:has(.bank-drawer[open]){overflow:hidden}
+dialog.bank-drawer{margin:0 0 0 auto;position:fixed;inset:0;width:min(820px,92vw);max-width:100%;height:100%;max-height:100%;border:0;border-radius:0;background:var(--paper);padding:0 var(--gutter);box-sizing:border-box;overscroll-behavior:contain}
+.bank-drawer::backdrop{background:#04142999;backdrop-filter:blur(3px)}
+.bank-drawer>header,.bank-drawer .editor-footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;z-index:5;background:var(--paper);padding:10px 0}
+.bank-drawer>header{top:0;border-bottom:1px solid var(--line)}
+.bank-drawer a{color:inherit;margin-left:auto}
+.bank-drawer .editor-footer{bottom:0;border-top:1px solid var(--line);padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.bank-drawer .editor-footer button{flex:1 1 auto}
+.bank-drawer #question-form{min-width:0;max-width:100%}
+.bank-drawer :is(input,textarea,select){min-width:0;max-width:100%}
+.bank-toast{position:fixed;z-index:20;top:12px;left:50%;transform:translateX(-50%);background:var(--blue-deep);color:white;padding:10px 16px;border-radius:12px}
+@media(max-width:760px){dialog.bank-drawer{width:100vw}.bank-drawer .editor-footer button{font-size:13px;padding:5px}}
+@media(prefers-reduced-motion:no-preference){.bank-drawer[open]{animation:bankSlide .2s ease-out}}
+@keyframes bankSlide{from{transform:translateX(100%)}}
+.math-tools,.essay-editor,.editor-content,.essay-preview{min-width:0;max-width:100%}
+.math-strip{display:flex;gap:5px;overflow:auto;align-items:center;padding:4px 0}
+.math-tools button{flex:none;padding:4px 8px;min-width:var(--control-size);font-size:16px}
+.math-extra,.issue-card,#report-form{padding:12px;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--paper)}
+.math-extra strong{display:block;margin:6px 0}
+.math-extra button{margin:2px}
+.essay-preview>[id$="-preview"]{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+#report-form,#report-form label{display:grid;gap:8px;min-width:0}
+#report-form :is(textarea,select){width:100%;min-width:0}
+.math-tools{position:relative}
+.math-extra:not([hidden]){position:absolute;top:100%;left:0;z-index:6;width:min(100%,440px);max-height:35vh;overflow:auto;box-sizing:border-box;box-shadow:var(--depth)}
+.bank-drawer .editor-footer{z-index:7}

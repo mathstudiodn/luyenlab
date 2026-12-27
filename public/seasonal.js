@@ -118,32 +118,36 @@ function tmathOccasion(now){
 function tmathMark(key){
   return {title:tmathHolidays[key][0],src:'/season/'+key+'.webp'};
 }
-if(typeof document!=='undefined'){
+function paintSeason(key){
   const logo=document.querySelector('header .brand img');
-  if(logo){
-    const original=logo.src;
-    logo.addEventListener("error",()=>{
-      if(logo.src===original)return;
-      logo.closest(".brand").classList.remove("seasonal");
-      logo.alt=logo.title="";
-      logo.src=original;
-    });
-    let timer,previous='';
-    function refresh(){
-      const now=new Date(),key=tmathOccasion(now);
-      if(previous!==key){
-        const mark=key?tmathMark(key):{title:'',src:original};
-        logo.src=mark.src;
-        logo.closest(".brand").classList.toggle("seasonal",Boolean(key));
-        logo.alt=key?"TMath · "+mark.title:"";
-        logo.title=mark.title;
-        previous=key;
-      }
-      clearTimeout(timer);
-      timer=setTimeout(refresh,86400000-(now.getTime()+7*3600000)%86400000);
-    }
-    refresh();
-    window.addEventListener('pageshow',refresh);
-    document.addEventListener('visibilitychange',refresh);
+  if(!logo)return;
+  const brand=logo.closest('.brand');
+  if(!brand)return;
+  brand.classList.toggle('seasonal',Boolean(key));
+  brand.title=key?tmathHolidays[key][0]:'';
+  const hero=document.querySelector('.hero.study');
+  if(!hero)return;
+  const current=hero.querySelector('.season-banner');
+  if(current?.dataset.season===key)return;
+  current?.remove();
+  if(!key)return;
+  const mark=tmathMark(key),banner=document.createElement('img');
+  banner.className='season-banner';
+  banner.dataset.season=key;
+  banner.alt=mark.title;
+  banner.onerror=()=>banner.remove();
+  banner.src=mark.src;
+  hero.append(banner);
+}
+if(typeof document!=='undefined'){
+  let seasonTimer;
+  function refreshSeason(){
+    const now=new Date();
+    paintSeason(tmathOccasion(now));
+    clearTimeout(seasonTimer);
+    seasonTimer=setTimeout(refreshSeason,86400000-(now.getTime()+7*3600000)%86400000);
   }
+  refreshSeason();
+  window.addEventListener('pageshow',refreshSeason);
+  document.addEventListener('visibilitychange',refreshSeason);
 }

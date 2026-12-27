@@ -71,7 +71,7 @@ function joinSections(records){
  const combined={...records[0],questions:[],answers:{},scores:{}};
  for(const r of records)for(const [i,q] of r.questions.entries()){
   const k=combined.questions.length;
-  combined.questions.push(q);combined.answers[k]=r.answers?.[i];combined.scores[k]=r.scores?.[i];
+  combined.questions.push({...q,reportAttempt:r.attemptId});combined.answers[k]=r.answers?.[i];combined.scores[k]=r.scores?.[i];
  }
  return combined;
 }
@@ -98,7 +98,7 @@ async function studentAssignments(host,session){
   const route=meta?.track||first.track||(records[0]&&recordRoute(records[0]))||(first.kind==='sat_timed'?'sat':first.kind==='vn_timed'?'vn':'');
   const now=Date.parse(last.server_time)||Date.now();
   const status=complete?'Đã nộp':first.legacy?'Chưa làm':now<Date.parse(last.opens)?'Chưa mở':now>=Date.parse(last.closes)?'Hết hạn':last.started?'Đang làm':'Chưa làm';
-  const action=complete?'<p>Chưa tải được chi tiết bài nộp.</p>':first.legacy?'<button data-ws-assignment="'+esc(first.id)+'">Luyện tập</button>':timedTaskCard(last);
+  const action=complete?'<p>Chưa tải được chi tiết bài nộp.</p>':first.legacy?'<button data-ws-assignment="'+esc(first.id)+'">Làm bài</button>':timedTaskCard(last);
   const stamp=(meta?.count||first.count)+' câu'+(first.legacy?'':' · '+(first.total_minutes||first.minutes)+' phút · Hạn '+recordDate(first.closes))+
     (r?' · Nộp '+recordDate(last.submitted||r.date):'');
   return {r,kind:first.legacy||first.kind==='practice'?'practice':'timed',title:first.title,route,stamp,status:r?'':status,action,info:{started:first.started}};
@@ -129,7 +129,7 @@ async function studentRecords(pane=null){
         for(const x of rows){
           if(seen.has(x.attempt_id)||x.result.assignmentId||x.result.mode==='assignment')continue;
           seen.add(x.attempt_id);
-          const r={...x.result,date:new Date(x.saved_at).getTime()};
+          const r={...x.result,attemptId:x.attempt_id,date:new Date(x.saved_at).getTime()};
           records.push({r,route:recordRoute(r),title:r.mode==='quick'?'Luyện nhanh':'Thi thử',
             stamp:'Nộp '+recordDate(r.date)+' · '+r.questions.length+' câu',info:{started:r.started||r.start}});
         }
@@ -180,7 +180,8 @@ function inspectAnswer(r,i){
   const q=r?.questions[i];if(!q)return;
   const answer=r.answers?.[i],display=a=>Array.isArray(a)?a.map((v,j)=>'abcd'[j]+') '+(v===true?'Đúng':v===false?'Sai':'—')).join(' / '):typeof a==='object'&&a?a.text||a.drive||'—':a??'—';
   const state=stateLabels[questionState(r,i,true)][0];
-  popup('<h2>'+say('Câu ','Question ')+(i+1)+' / '+r.questions.length+'</h2><p>'+esc(state)+'</p><p>'+richText(q.q)+'</p>'+(/^data:image\/(?:png|jpeg|webp);base64,/.test(q.image||'')?'<img class="figure" src="'+esc(q.image)+'" alt="Hình câu hỏi">':'')+'<ol>'+[...(q.choices||[]),...(q.statements||[])].map(v=>'<li>'+richText(v)+'</li>').join('')+'</ol><p>'+say('Đã chọn','Your answer')+' · '+richText(display(answer))+'</p><p>'+say('Đáp án','Answer')+' · '+richText(display(q.answer))+'</p><p>'+richText(q.why)+'</p>');
+  modal.reportResult=r;
+  popup('<h2>'+say('Câu ','Question ')+(i+1)+' / '+r.questions.length+'</h2><p>'+esc(state)+'</p><p>'+richText(q.q)+'</p>'+(/^data:image\/(?:png|jpeg|webp);base64,/.test(q.image||'')?'<img class="figure" src="'+esc(q.image)+'" alt="Hình câu hỏi">':'')+'<ol>'+[...(q.choices||[]),...(q.statements||[])].map(v=>'<li>'+richText(v)+'</li>').join('')+'</ol><p>'+say('Đã chọn','Your answer')+' · '+richText(display(answer))+'</p><p>'+say('Đáp án','Answer')+' · '+richText(display(q.answer))+'</p><p>'+richText(q.why)+'</p>'+reportButton(r,i));
 }
 async function showStudentRecords(id,offset,container=null,attempts=[]){
  let target=container;

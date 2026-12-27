@@ -35,7 +35,7 @@ module.exports=async function controls(browser,url){
  assert.equal(await p.locator('#history-panel .record-card').count(),11);
  await p.evaluate(()=>{app.innerHTML=essayControls('',{},0);});
  await p.locator('[aria-label="Phân số"]').click();
- assert.equal(await p.locator('#self-essay').evaluate(el=>el.selectionStart),6);
+ assert.equal(await p.locator('#self-essay').evaluate(el=>el.selectionStart),7);
  await p.locator('#self-essay').fill('$x^2$');
  await p.locator('[data-self-preview]').click();
  await p.locator('#self-essay-preview mjx-container').first().waitFor();
@@ -58,6 +58,8 @@ module.exports=async function controls(browser,url){
   await p.evaluate(()=>{showAdminView('bank');renderSavedBank();});
   const counts=await p.locator('#saved-bank>.bank-filters').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
   assert.equal(counts,width===360?1:4);
+  const heights=await p.locator('#bank-search :is(input,button),#saved-bank>.bank-filters select,.bank-pagination :is(select,button)').evaluateAll(nodes=>[...new Set(nodes.map(n=>n.offsetHeight))]);
+  assert.deepEqual(heights,[44]);
   assert.ok(await fits(),'bank overflow '+width);
   await p.evaluate(()=>showAdminView('editor'));
   assert.ok(await fits(),'editor overflow '+width);

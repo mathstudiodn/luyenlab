@@ -189,10 +189,10 @@ async function rosterView(host,analytics=false){
     list.innerHTML=visible.map(s=>{
       const name=esc(rosterLabel(s)),id=esc(s.id);
       const actions=analytics?'<button aria-pressed="false" data-ws-student-id="'+id+'">'+name+'</button>':
-        '<button class="row-icon" aria-label="Xem kết quả" title="Xem kết quả" aria-expanded="false" data-go="admin-records:'+id+':0">'+rowIcon('view')+'</button>'+
-        '<button class="row-icon" title="Sửa năm sinh" aria-label="Sửa năm sinh" data-year-id="'+id+'" data-year="'+(s.birth_year||'')+'">'+rowIcon('edit')+'</button>'+
-        '<button class="row-icon" title="Xóa học sinh" aria-label="Xóa học sinh" data-delete-student="'+id+'" data-student-name="'+name+'">'+rowIcon('trash')+'</button>'+
-        '<details class="roster-more"><summary title="Xem thêm" aria-label="Thao tác khác cho '+name+'">'+rowIcon('more')+'</summary><div>'+
+        '<button class="row-icon icon-btn" aria-label="Xem kết quả" title="Xem kết quả" aria-expanded="false" data-go="admin-records:'+id+':0">'+rowIcon('view')+'</button>'+
+        '<button class="row-icon icon-btn" title="Sửa năm sinh" aria-label="Sửa năm sinh" data-year-id="'+id+'" data-year="'+(s.birth_year||'')+'">'+rowIcon('edit')+'</button>'+
+        '<button class="row-icon icon-btn" title="Xóa học sinh" aria-label="Xóa học sinh" data-delete-student="'+id+'" data-student-name="'+name+'">'+rowIcon('trash')+'</button>'+
+        '<details class="roster-more"><summary class="icon-btn" title="Xem thêm" aria-label="Thao tác khác cho '+name+'">'+rowIcon('more')+'</summary><div>'+
         '<button data-go="reset-pin:'+id+'">'+rowIcon('pin')+' Cấp lại PIN</button>'+
         '<button type="button" data-unlock-student="'+id+'" data-name="'+name+'">'+rowIcon('unlock')+' Mở khóa đăng nhập</button></div></details>';
       return '<li><div><label><input type="checkbox" value="'+id+'"> '+name+'</label><div>'+esc(s.classes||'Chưa xếp lớp')+' · '+id.slice(-8)+'</div></div><div class="actions">'+actions+'</div></li>';
