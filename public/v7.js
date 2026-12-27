@@ -93,94 +93,31 @@ function essayMarkup(value){
  // MathJax uses parentheses for inline TeX. Keep the saved answer unchanged.
  return richText((value||'').replace(/(^|[^\\$])\$([^$\n]+)\$(?!\$)/g,(_,prefix,tex)=>prefix+'\\('+tex+'\\)'));
 }
-const mathHistory=new WeakMap();
-function mathBar(name,locked=false){
- const core=[['a/b','\\dfrac{}{}','Phân số'],['xⁿ','^{}'],['xₙ','_{}'],['√','\\sqrt{}'],['|x|','||'],['( )','()'],['≤','\\le '],['≥','\\ge '],['≠','\\neq '],['π','\\pi '],['∞','\\infty '],['⇒','\\Rightarrow '],['$…$','$$']];
- const groups=[
-  ['Giải tích',[['lim','\\lim\\limits_{}'],['∫','\\int_{}^{}'],['Σ','\\sum_{}^{}']]],
-  ['Hình học / Vector',[['v⃗','\\vec{}'],['Â','\\widehat{}'],['∥','\\parallel '],['⊥','\\perp '],['∠','\\angle '],['△','\\triangle ']]],
-  ['Hàm / Khác',[...['sin','cos','tan','log','ln'].map(x=>[x,'\\'+x+' ']),['Hệ','\\begin{cases}{} \\\\ {}\\end{cases}'],['⇔','\\Leftrightarrow '],['∈','\\in ']]]
- ];
- const buttons=list=>list.map(([label,code,title=label])=>`<button type="button" aria-label="${title}" title="${title}" data-v7-math="${esc(code)}">${label}</button>`).join('');
- return `<div class="math-tools" data-math-field="${name}" ${locked?'hidden':''}><div class="math-strip"><button type="button" data-step="undo" aria-label="Hoàn tác">↶</button><button type="button" data-step="redo" aria-label="Làm lại">↷</button><button type="button" aria-expanded="false" data-fx aria-label="Thêm ký hiệu">fx</button>${buttons(core)}</div><div class="math-extra" hidden>${groups.map(([title,list])=>'<div><strong>'+title+'</strong>'+buttons(list)+'</div>').join('')}</div></div>`;
-}
-function mathPreview(name,value){
- return `<section class="essay-preview"><strong>Xem trước</strong> <button type="button" data-self-preview="${name}">Xem công thức</button> <button type="button" data-hide-math="${name}" aria-expanded="true">Ẩn</button>
- <small role="status"></small><div id="${name}-preview">${essayMarkup(value)}</div></section>`;
-}
-function teacherMath(name){return mathBar(name)+mathPreview(name,'');}
-function mathField(name){return name==='self-essay'?document.getElementById(name):document.querySelector('#question-form textarea[name="'+name+'"]');}
-function rememberMath(a,key){
- const recordEdit=!key;key=key||'undo';
- if(!mathHistory.has(a))mathHistory.set(a,{undo:[],redo:[]});
- const h=mathHistory.get(a);
- h[key].push([a.value,a.selectionStart,a.selectionEnd]);
- if(h[key].length>60)h[key].shift();
- if(recordEdit)h.redo=[];
-}
-const mathSelector='#self-essay,#question-form textarea[name=q],#question-form textarea[name=why]';
-document.addEventListener('beforeinput',e=>{if(e.target.matches(mathSelector))rememberMath(e.target);});
-document.addEventListener('input',e=>{if(e.target.matches(mathSelector))queueEssayPreview(e.target);});
-function mathUnbalanced(value){
- let braces=0,parens=0,dollars=0;
- for(const token of value.match(/\\.|[{}$]/g)||[]){
-  if(token==='{')braces++;
-  if(token==='}'&&--braces<0)return true;
-  if(token==='\\(')parens++;
-  if(token==='\\)'&&--parens<0)return true;
-  if(token==='$')dollars++;
- }
- return !!(braces||parens||dollars%2);
-}
-document.addEventListener('click',e=>{
- const b=e.target.closest('button'),tools=b?.closest('.math-tools');
- document.querySelectorAll('[data-fx][aria-expanded=true]').forEach(x=>{
-  if(x!==b){x.setAttribute('aria-expanded','false');x.closest('.math-tools').querySelector('.math-extra').hidden=true;}
- });
- if(!b)return;
- const name=b.dataset.hideMath||b.dataset.selfPreview||tools?.dataset.mathField;
- if(!name)return;
- const a=mathField(name);
- if(!a)return;
- if(!tools){
-  const box=document.getElementById(name+'-preview');
-  box.hidden=b.hasAttribute('data-hide-math')&&!box.hidden;
-  const toggle=b.parentElement.querySelector('[data-hide-math]');
-  toggle.textContent=box.hidden?'Hiện':'Ẩn';toggle.setAttribute('aria-expanded',String(!box.hidden));
-  queueEssayPreview(a,0);return;
- }
- if(b.hasAttribute('data-fx')){
-  const extra=tools.querySelector('.math-extra');extra.hidden=!extra.hidden;b.setAttribute('aria-expanded',String(!extra.hidden));return;
- }
- if(a.readOnly)return;
- if(b.dataset.v7Math){rememberMath(a);insertEssaySymbol(a,b.dataset.v7Math);}
- if(b.dataset.step){
-  const key=b.dataset.step,snapshot=mathHistory.get(a)?.[key].pop();
-  if(!snapshot)return;
-  rememberMath(a,key==='undo'?'redo':'undo');
-  a.value=snapshot[0];a.focus();a.setSelectionRange(snapshot[1],snapshot[2]);a.dispatchEvent(new Event('input',{bubbles:true}));
- }
-});
 function essayControls(answer,drives,i,locked=false){
- return `<div class="essay-editor">${mathBar('self-essay',locked)}
+ const symbols=[
+  ['a/b','\\frac{}{}','Phân số'],['√','\\sqrt{}','Căn bậc hai'],['xⁿ','^{}','Số mũ'],['xₙ','_{}','Chỉ số dưới'],
+  ['∫','\\int ','Tích phân'],['⇒','\\Rightarrow ','Suy ra'],['⇔','\\Leftrightarrow ','Tương đương'],
+  ['≤','\\le ','Nhỏ hơn hoặc bằng'],['≥','\\ge ','Lớn hơn hoặc bằng'],['∈','\\in ','Thuộc'],['$...$','$$','Bọc công thức']
+ ];
+ const toolbar=symbols.map(([text,code,label])=>`<button type="button" aria-label="${label}" title="${label}" data-v7-math="${esc(code)}" ${locked?'disabled':''}>${text}</button>`).join('');
+ return `<div class="essay-editor"><div class="format-bar" role="group" aria-label="Chèn công thức">${toolbar}</div>
  <label>Lời giải<textarea id="self-essay" rows="7" ${locked?'readonly':''} placeholder="Bọc công thức trong $...$, ví dụ $x^2+1$">${esc(answer||'')}</textarea></label>
- ${mathPreview('self-essay',answer)}
+ <section class="essay-preview"><strong>Xem trước</strong> <button type="button" data-self-preview>Xem công thức</button>
+ <small role="status"></small><div id="self-essay-preview">${essayMarkup(answer)}</div></section>
  ${drives?`<label>Link Google Drive (tùy chọn)<input type="url" id="task-drive" aria-describedby="drive-error drive-help" placeholder="https://drive.google.com/..." value="${esc(drives[i]||'')}"></label>
  <small id="drive-error" role="alert"></small><small id="drive-help">Mở quyền “Ai có liên kết đều xem được”.</small>`:''}</div>`;
 }
-function queueEssayPreview(field,delay=150){
+function queueEssayPreview(field,delay=350){
  clearTimeout(field.previewTimer);
  field.previewTimer=setTimeout(async()=>{
   if(!field.isConnected)return;
-  const box=document.getElementById((field.id||field.name)+'-preview');
-  if(!box||box.hidden)return;
-  const status=box.previousElementSibling;
+  const box=document.querySelector('#self-essay-preview'),status=box.previousElementSibling;
   const content=document.createElement('div');
   window.MathJax?.typesetClear?.([box]);
   content.innerHTML=essayMarkup(field.value);
   box.replaceChildren(content);
-  status.textContent=mathUnbalanced(field.value)?'Kiểm tra cặp ngoặc hoặc dấu công thức.':'';
-  if(status.textContent||!/\$|\\[(\[]/.test(field.value))return;
+  status.textContent='';
+  if(!/\$|\\[(\[]/.test(field.value))return;
   if(!window.MathJax?.typesetPromise){
    status.textContent='Đang tải công thức…';
    loadMathForPage();
@@ -190,11 +127,14 @@ function queueEssayPreview(field,delay=150){
   catch{if(content.isConnected)status.textContent='Chưa hiển thị được công thức. Hãy thử lại.';}
  },delay);
 }
+document.addEventListener('click',e=>{
+ if(e.target.closest('[data-self-preview]'))queueEssayPreview(document.querySelector('#self-essay'),0);
+});
 document.addEventListener('focusout',e=>{if(e.target.id==='task-drive')validateDrive(e.target);});
 function insertEssaySymbol(a,code){
  if(a.readOnly)return;
  const start=a.selectionStart,selected=a.value.slice(start,a.selectionEnd);
- const stop=['$$','||','()'].includes(code)?1:code.indexOf('{}')+1;
+ const stop=code==='$$'?1:code.indexOf('{}')+1;
  const offset=stop||code.length;
  const text=code.slice(0,offset)+selected+code.slice(offset);
  a.setRangeText(text,start,a.selectionEnd,'end');
@@ -203,7 +143,7 @@ function insertEssaySymbol(a,code){
  a.setSelectionRange(caret,caret);
  a.dispatchEvent(new Event('input',{bubbles:true}));
 }
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-v7-student],[data-v7-start]');if(!b)return;const host=document.querySelector('#ws-student-output');if(!host)return;try{
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-v7-student],[data-v7-start],[data-v7-math]');if(!b)return;const host=document.querySelector('#ws-student-output');if(b.hasAttribute('data-v7-math')){const a=document.querySelector('#self-essay');insertEssaySymbol(a,b.dataset.v7Math);return;}if(!host)return;try{
  if(b.dataset.v7Student&&studentSession){document.querySelectorAll('[data-ws-student],[data-v7-student],[data-v8-study]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));host.textContent=uiLoading();if(b.dataset.v7Student==='english'){await loadBank();const translations=await v7TranslationList();const rows=bank.filter(q=>!q.vietmath&&q.track==='vn'&&q.status==='published'&&q.type!=='essay').flatMap(q=>{const t=translations.find(x=>x.question_id===q.id&&x.source_version===q.version);return t?[{...q,...t.content,language:'en'}]:[]});host.innerHTML='<h3>VietMath</h3>'+[10,11,12].map(g=>'<button data-v7-grade-practice="'+g+'">Grade '+g+' ('+rows.filter(q=>q.grade===g).length+')</button>').join(' ');host.querySelectorAll('[data-v7-grade-practice]').forEach(x=>x.onclick=()=>{const q=rows.filter(q=>q.grade===Number(x.dataset.v7GradePractice));if(!q.length)return;track='vn';beginQuick(pick(q,Math.min(10,q.length)));});}else await studentAssignments(host,studentSession);}
  if(b.dataset.v7Start&&studentSession){if(Number(b.dataset.confirmMinutes)&&!confirm('Bài này tính giờ '+Number(b.dataset.confirmMinutes)+' phút, không thể tạm dừng. Hạn nộp có thể kết thúc bài sớm. Bắt đầu?'))return;if(taskOpening)return;taskOpening=true;try{await openTask(b.dataset.v7Start);}finally{taskOpening=false;}}
 

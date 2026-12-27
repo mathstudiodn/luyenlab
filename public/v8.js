@@ -59,11 +59,11 @@ function v8Similarity(a,b){
 }
 function v8Library(){
  return `<section class="source-library">
- <section class="panel"><div class="lib-head"><h2>Nguồn đề</h2><button data-v8-sources title="Làm mới nguồn" aria-label="Làm mới nguồn" class="row-icon icon-btn">${rowIcon('swap')}</button></div>
+ <section class="panel"><div class="lib-head"><h2>Nguồn đề</h2><button data-v8-sources title="Làm mới nguồn" aria-label="Làm mới nguồn" class="row-icon">${rowIcon('swap')}</button></div>
  <div class="lib-search"><label>Tìm nguồn<input type="search" id="v8-source-search" placeholder="Tên nguồn hoặc mã đề"></label>
  <label>Trạng thái<select id="v8-source-status"><option value="">Tất cả</option><option value="published">Xuất bản</option><option value="draft">Nháp</option></select></label></div>
  <div id="v8-sources" role="status"></div></section>
- <section class="panel"><div class="lib-head"><h2>Bộ sưu tập</h2><button data-v8-collections class="row-icon icon-btn" title="Làm mới bộ sưu tập" aria-label="Làm mới bộ sưu tập">${rowIcon('swap')}</button></div>
+ <section class="panel"><div class="lib-head"><h2>Bộ sưu tập</h2><button data-v8-collections class="row-icon" title="Làm mới bộ sưu tập" aria-label="Làm mới bộ sưu tập">${rowIcon('swap')}</button></div>
  <details><summary>Tạo bộ sưu tập</summary><form id="v8-collection-create"><label>Tên bộ sưu tập<input name="name" required maxlength="120"></label><label>Mô tả<input name="description" maxlength="500"></label><button class="primary">Tạo bộ sưu tập</button></form></details>
  <div id="v8-collections" role="status"></div></section></section>`;
 }
@@ -90,8 +90,8 @@ async function v8RenderCollections(){
  const rows=await v8Collections();
  if(!host.isConnected)return;
  host.innerHTML=rows.map(c=>`<article class="lib-item"><div><strong>${esc(c.name)}</strong><small>${c.question_ids.length} câu</small>${c.description?'<p>'+esc(c.description)+'</p>':''}</div>
- <button class="row-icon icon-btn" data-v8-open-collection="${esc(c.id)}" title="Mở bộ sưu tập" aria-label="Mở ${esc(c.name)}">${rowIcon('view')}</button>
- <button class="row-icon icon-btn" data-v8-remove-collection="${esc(c.id)}" title="Xóa bộ sưu tập" aria-label="Xóa ${esc(c.name)}">${rowIcon('trash')}</button></article>`).join('')||'<p>Chưa có bộ sưu tập. Sau khi tạo, thầy có thể thêm câu hỏi từ ngân hàng.</p>';
+ <button class="row-icon" data-v8-open-collection="${esc(c.id)}" title="Mở bộ sưu tập" aria-label="Mở ${esc(c.name)}">${rowIcon('view')}</button>
+ <button class="row-icon" data-v8-remove-collection="${esc(c.id)}" title="Xóa bộ sưu tập" aria-label="Xóa ${esc(c.name)}">${rowIcon('trash')}</button></article>`).join('')||'<p>Chưa có bộ sưu tập. Sau khi tạo, thầy có thể thêm câu hỏi từ ngân hàng.</p>';
 }
 document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='v8-collection-create'||!isAdmin)return;e.preventDefault();const h=document.querySelector('#v8-collections'),b=e.submitter;b.disabled=true;try{await v73Write(db.from('studio_v8_collections').insert({name:f.elements.name.value.trim(),description:f.elements.description.value.trim()}));f.reset();f.closest("details").open=false;await v8RenderCollections();}catch(err){h.textContent=err.message;}finally{b.disabled=false;}});
 document.addEventListener('click',async e=>{

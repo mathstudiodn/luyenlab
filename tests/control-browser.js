@@ -35,7 +35,7 @@ module.exports=async function controls(browser,url){
  assert.equal(await p.locator('#history-panel .record-card').count(),11);
  await p.evaluate(()=>{app.innerHTML=essayControls('',{},0);});
  await p.locator('[aria-label="Phân số"]').click();
- assert.equal(await p.locator('#self-essay').evaluate(el=>el.selectionStart),7);
+ assert.equal(await p.locator('#self-essay').evaluate(el=>el.selectionStart),6);
  await p.locator('#self-essay').fill('$x^2$');
  await p.locator('[data-self-preview]').click();
  await p.locator('#self-essay-preview mjx-container').first().waitFor();
