@@ -1,6 +1,7 @@
 # Lịch sử thay đổi
 
 ## Chưa phát hành
+- Thêm Motion Mini nội bộ, chuẩn hóa nút và nhãn đáp án, chọn nhiều chương và bài cho đề THPT và HSG tính giờ.
 - Mở rộng form sửa tại chỗ, dự phòng khi Safari không mở được hộp thoại, xem trước đáp án và đồng bộ nhãn A. / a) khi thi và xem lại.
 - Sửa câu trong Ngân hàng, thêm thanh toán học và báo cáo lỗi theo lần nộp. Chạy supabase/question-reports.sql trước khi phát hành.
 - Đồng bộ lề, kiểu chữ, điều khiển và thẻ kết quả. Tách ảnh mùa lễ khỏi logo TMath và hiển thị cảnh báo lưu bài trên điện thoại.

@@ -3,6 +3,7 @@ const examLocal=stamp=>new Date(new Date(stamp).getTime()-new Date(stamp).getTim
 const examTime=stamp=>stamp?new Date(stamp).toLocaleString('vi-VN',{dateStyle:'short',timeStyle:'short'}):'Chưa ghi nhận';
 function examReference(kind,format,count,parts=1){
   if(kind==='sat_timed')return satBlueprint.limit_sec/60*parts+' phút theo cấu trúc SAT';
+  if(String(format).startsWith('hsg-'))return '90 phút theo cấu trúc HSG';
   if(vnLimits[format])return vnLimits[format]/60+' phút theo cấu trúc THPT';
   return count*2+' phút (ước tính 2 phút/câu)';
 }
@@ -71,7 +72,7 @@ async function renderDraft(host,plan=null,saved=null){
   }
   e.opens.value=examLocal(settings.opens||Date.now());e.closes.value=examLocal(settings.closes||Date.now()+86400000);
   e.title.defaultValue=saved?.title||'';e.title.value=e.title.defaultValue;e.minutes.value=settings.minutes||e.minutes.value;
-  e.language.value=wsDraftLanguage;e.language.options[1].disabled=wsDraftTrack==='sat';
+  e.language.value=wsDraftLanguage;e.language.options[1].disabled=wsDraftTrack==='sat'||wsDraftTrack==='hsg';
   e.tf_rule.value=settings.tf_rule||'ladder';e.shuffle.checked=!!settings.shuffle;
   if(batch){
     f.dataset.edit=batch;
@@ -136,7 +137,7 @@ document.addEventListener('click',async event=>{
         if(!pool.has(id))throw Error('Thiếu câu hỏi trong đề đã lưu. Hãy kiểm tra lại ngân hàng.');
         return {...pool.get(id),experimental:part.trials.includes(id)};
       });
-      plan={...spec,sections:spec.sections.map(part=>({...part,questions:restore(part),limit_sec:spec.kind==='sat_timed'?satBlueprint.limit_sec:vnLimits[spec.format_key]})),hard:spec.hard?restore(spec.hard):null};
+      plan={...spec,sections:spec.sections.map(part=>({...part,questions:restore(part),limit_sec:spec.kind==='sat_timed'?satBlueprint.limit_sec:vnLimits[String(spec.format_key).replace(/^hsg-/,'')]})),hard:spec.hard?restore(spec.hard):null};
       wsDraft=plan.sections.flatMap(part=>part.questions);
     }
     showAdminView('examstudio');

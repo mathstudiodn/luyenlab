@@ -323,10 +323,6 @@ body[data-page=hsg] .panel>.eyebrow{color:inherit}
 .place:nth-child(3) .initial{background:#934615}
 .place[aria-current=true]{outline:2px solid var(--blue);outline-offset:1px}
 .runner-list .place{display:grid;align-items:center;gap:.65rem;grid-template-columns:2ch auto 1fr auto;padding:.55rem;border-bottom:1px solid var(--line)}
-@media(prefers-reduced-motion:no-preference){
- .podium .place{animation:rise-place .35s ease-out}
- @keyframes rise-place{from{transform:translateY(9px);opacity:.5}}
-}
 @media(max-width:760px){
  .class-roster :is(.tp-scroll,table,tbody,tr){display:block;max-height:none;min-width:0;width:100%;overflow:visible}
  .class-roster thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
@@ -523,8 +519,6 @@ dialog.bank-drawer{margin:0 0 0 auto;position:fixed;inset:0;width:min(820px,92vw
 .bank-drawer :is(input,textarea,select){min-width:0;max-width:100%}
 .bank-toast{position:fixed;z-index:20;top:12px;left:50%;transform:translateX(-50%);background:var(--blue-deep);color:white;padding:10px 16px;border-radius:12px}
 @media(max-width:760px){dialog.bank-drawer{width:100vw}.bank-drawer .editor-footer button{font-size:13px;padding:5px}}
-@media(prefers-reduced-motion:no-preference){.bank-drawer[open]{animation:bankSlide .2s ease-out}}
-@keyframes bankSlide{from{transform:translateX(100%)}}
 .math-tools,.essay-editor,.editor-content,.essay-preview{min-width:0;max-width:100%}
 .math-strip{display:flex;gap:5px;overflow:auto;align-items:center;padding:4px 0}
 .math-tools button{flex:none;padding:4px 8px;min-width:var(--control-size);font-size:16px}
@@ -545,3 +539,37 @@ dialog.bank-drawer{margin:0 0 0 auto;position:fixed;inset:0;width:min(820px,92vw
 .answer-preview small:empty{display:none}
 .review-option>b{white-space:nowrap;text-transform:none}
 dialog.bank-drawer{overflow-y:auto;overflow-x:hidden}
+
+/* Keep a complete option marker beside the editable text, including on narrow phones. */
+#question-form .answer-text>span{white-space:nowrap;overflow-wrap:normal;word-break:normal;flex:0 0 auto}
+#question-form .answer-text{min-width:0}
+#question-form .answer-text input{width:0;flex:1 1 auto}
+body:not([data-page=exam]) :is(#app,dialog,header) :is(select,button:not(.brand,.number,.record-open,.choice-button,.choice-eliminator)){
+ border-radius:var(--radius-control);box-sizing:border-box
+}
+body:not([data-page=exam]) #app :is(select:not([multiple],[size]),button:not(.brand,.number,.record-open,.choice-button,.choice-eliminator,.icon-btn)){
+ min-height:var(--control-size);padding-block:6px;line-height:1.3
+}
+body:not([data-page=exam]) #app select:not([multiple],[size],#practice-route){height:var(--control-size)}
+body:not([data-page=exam]) #app :is(.hero,.practice-picker) button.primary{min-height:var(--control-lg)}
+body:not([data-page=exam]) #app :is(td,.format-bar,.math-strip) button:not(.icon-btn,.number){min-height:var(--control-sm);padding-block:4px}
+#ws-exam [data-timed-scope]{border:1px solid var(--line);border-radius:12px;min-width:0;margin:16px 0;padding:12px 16px}
+#ws-exam [data-timed-scope] legend{font-weight:700}
+#ws-exam .timed-chapter{border-top:1px solid var(--line);padding-block:6px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start}
+#ws-exam .timed-chapter :is(details,label){margin:0;min-width:0;overflow-wrap:anywhere}
+#ws-exam .timed-chapter summary{cursor:pointer;line-height:var(--control-size)}
+#ws-exam [data-timed-scope] small{margin-left:auto;color:var(--muted)}
+@media(max-width:680px){
+ #ws-exam .timed-chapter{grid-template-columns:minmax(0,1fr);gap:0}
+ #ws-exam .timed-chapter details{padding-left:18px}
+}
+@media(prefers-reduced-motion:no-preference){
+ body:not([data-page=exam]) .record-body{overflow:clip}
+ body:not([data-page=exam]) dialog::backdrop{animation:shade-in .18s ease-out}
+ @keyframes shade-in{from{opacity:0}}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ body:not([data-page=exam]) :is(.actions,.admin-nav,.study-grid) button{
+  transition:background-color .15s ease,color .15s ease,border-color .15s ease
+ }
+}
