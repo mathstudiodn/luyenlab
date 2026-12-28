@@ -73,7 +73,16 @@ function tableSerialize(table){
 }
 function markdownQuestionTable(source){
   const lines=source.trim().split(/\r?\n/).filter(l=>l.trim());
-  function split(line){let s=line.trim().replace(/^\|/,'').replace(/(?<!\\)\|$/,'');return s.split(/(?<!\\)\|/).map(x=>x.trim().replace(/\\\|/g,'|'));}
+  function split(line){
+    const s=line.trim().replace(/^\|/,''),cells=[];
+    let start=0;
+    for(let i=0;i<s.length;i++){
+      if(s[i]!=='|'||s[i-1]==='\\')continue;
+      cells.push(s.slice(start,i));start=i+1;
+    }
+    if(start<s.length||!cells.length)cells.push(s.slice(start));
+    return cells.map(x=>x.trim().replace(/\\\|/g,'|'));
+  }
   const rows=lines.map(split);if(rows.length<2)throw Error('Markdown cần hàng tiêu đề và hàng phân cách (---).');
   const sep=rows.splice(1,1)[0];if(!sep.every(x=>/^:?-{3,}:?$/.test(x)))throw Error('Hàng thứ hai phải là hàng phân cách Markdown.');
   const columns=sep.map(x=>x.startsWith(':')&&x.endsWith(':')?'c':x.endsWith(':')?'r':'l');

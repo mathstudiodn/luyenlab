@@ -134,6 +134,7 @@ async function studentForms(event){
       return;
     }
     const status=form.querySelector('#student-status');
+    status.classList.add('access-check');
     status.textContent='Đang đăng nhập…';
     try{
       const session=await studentRpc('studio_student_login',{p_name:input.get('fullName'),p_pin:input.get('pin')});
@@ -146,7 +147,7 @@ async function studentForms(event){
     }catch{
       form.elements.pin.value='';
       status.textContent='Không thể đăng nhập. Hãy kiểm tra kết nối và thử lại.';
-    }
+    }finally{status.classList.remove('access-check');}
   }finally{button.disabled=false;}
 }
 

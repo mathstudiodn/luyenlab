@@ -9,6 +9,7 @@ for(const id of ['vn','vietmath','sat','hsg']){
 }
 for(const file of fs.readdirSync('public').filter(f=>f.endsWith('.js')&&f!=='routes.js')){
  const code=fs.readFileSync('public/'+file,'utf8');
+ assert.doesNotMatch(code,/\(\?<[!=]/,"Safari < 16.4: "+file);
  assert.doesNotMatch(code,/<option\s+value=["'](?:vn|sat|vietmath|hsg)["']/,file);
  assert.doesNotMatch(code,/\[(?:['"](?:vn|sat|vietmath|hsg)['"],\s*){3}['"](?:vn|sat|vietmath|hsg)['"]\]/,file);
 }

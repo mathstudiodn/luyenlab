@@ -24,6 +24,16 @@ function syncAssignment(f){
   const kind=e.kind.value,timed=kind!=='practice';
   for(const panel of f.querySelectorAll('[data-format]'))panel.hidden=panel.dataset.format!==kind;
   if(timed)e.track.value=kind==='sat_timed'?'sat':kind==='hsg_timed'?'hsg':'vn';
+  const grid=f.querySelector('.ws-form-grid');
+  const gradeLabel=e.grade.closest('label');
+  const panel=f.querySelector('[data-format="'+kind+'"]');
+  const parent=timed&&kind!=='sat_timed'?panel:grid;
+  if(gradeLabel.parentElement!==parent){
+    if(parent===grid)e.track.closest('label').after(gradeLabel);
+    else parent.querySelector('label').after(gradeLabel);
+  }
+  grid.hidden=timed;
+  e.track.closest('label').hidden=timed;
   syncTimedScope(f);
   e.track.disabled=timed;
   e.adaptive.disabled=!!e.satSection.value;

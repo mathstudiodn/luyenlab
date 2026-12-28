@@ -36,7 +36,7 @@ async function v8WordBlocks(file){
   for(const row of rows){let c=0;const cells=[],next=new Map();for(const td of children(row,'tc')){const pr=first(td,'tcPr')||td,span=Number(val(first(pr,'gridSpan'))||1),vm=first(pr,'vMerge');
    if(!Number.isInteger(span)||span<1||c+span>grid)throw Error();
    if(vm&&val(vm)!=='restart'){const old=active.get(c);if(!old||old.colspan!==span)throw Error();old.rowspan++;next.set(c,old);cells.push({skip:true,colspan:span});}
-   else{const t=children(td,'p').map(read).join(' ').trim().replace(/\r?\n/g,' ').replace(/(?<!\\)&/g,'\\&');const cell={text:t,rowspan:1,colspan:span};cells.push(cell);if(vm)next.set(c,cell);}c+=span;}
+   else{const t=children(td,'p').map(read).join(' ').trim().replace(/\r?\n/g,' ').replace(/&/g,(_,i,s)=>s[i-1]==='\\'?'&':'\\&');const cell={text:t,rowspan:1,colspan:span};cells.push(cell);if(vm)next.set(c,cell);}c+=span;}
    if(c!==grid)throw Error();active.clear();for(const [k,v] of next)active.set(k,v);matrix.push(cells);}
   const lines=matrix.map(row=>row.map(cell=>{let t=cell.skip?'':cell.text;if(cell.rowspan>1)t='\\multirow{'+cell.rowspan+'}{*}{'+t+'}';if(cell.skip)return Array(cell.colspan).fill('').join(' & ');if(cell.colspan>1)t='\\multicolumn{'+cell.colspan+'}{c}{'+t+'}';return t;}).join(' & '));
   const result='\\begin{tabular}{'+Array(grid).fill('c').join('|')+'} '+lines.join(' \\\\ ')+' \\\\ \\end{tabular}';parseQuestionTable(result);return '\n'+result+'\n';
