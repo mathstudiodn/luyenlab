@@ -1,6 +1,7 @@
 # Lịch sử thay đổi
 
 ## Chưa phát hành
+- Ôn thi tốt nghiệp THPT, phần I lớp 12 gồm 5 câu Biết và 4 câu Hiểu.
 - Cải thiện khởi động Safari và hiệu ứng đăng nhập, thêm lộ trình khi xem câu hỏi, căn bảng ngân hàng và sắp xếp lại khối lớp, phạm vi thi THPT/HSG. Ngôn ngữ được xác định theo lộ trình.
 - Giữ kích thước bộ lọc hồ sơ, thêm đường về Theo dõi lớp, sửa lưu điểm tự luận và lọc xếp hạng theo đợt giao đủ lớp. Cập nhật supabase/honors.sql và chạy supabase/auto-grade-missing.sql để bổ sung điểm khách quan còn thiếu.
 - Thêm Motion Mini nội bộ, chuẩn hóa nút và nhãn đáp án, chọn nhiều chương và bài cho đề THPT và HSG tính giờ.
