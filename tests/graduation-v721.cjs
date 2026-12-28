@@ -8,6 +8,8 @@ ctx.cut=JSON.stringify(['Lớp 12','Chương 3']);
 ctx.pool=run("graduationPlan.flatMap(([grade,type,difficulty,n],j)=>Array.from({length:n},(_,i)=>({id:j+'-'+i,q:j+'-'+i,track:'vn',grade,type,difficulty,status:'published',catalog_id:grade===12?'l'+(i%3+1):null})))");
 ctx.pool.unshift({id:'future',q:'future',track:'vn',grade:12,type:'mc',difficulty:'Easy',catalog_id:'l4',status:'published'});
 assert.equal(run('graduationPick(pool,cut).length'),22);
+const grade12MC=run("graduationPick(pool,cut).filter(q=>q.grade===12&&q.type==='mc')");
+assert.deepEqual(["Easy","Medium","Hard"].map(level=>grade12MC.filter(q=>q.difficulty===level).length),[5,4,0]);
 assert.equal(run("graduationPick(pool,cut).some(q=>q.id==='future')"),false);
 assert.equal(run("graduationPick(pool,cut).filter(q=>q.grade===12).length"),18);
 assert.equal(run("graduationPick(pool,cut).filter(q=>q.type==='tf').length"),4);
