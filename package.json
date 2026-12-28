@@ -13,9 +13,10 @@
   "type": "commonjs",
   "dependencies": {
     "@supabase/supabase-js": "2.49.1",
+    "acorn": "8.15.0",
     "esbuild": "0.28.2",
     "mathjax": "3.2.2",
-    "acorn": "8.15.0"
+    "motion": "15.0.3"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.3.15",

@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, writeFileSync, rmSync, readdirSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { createHash } from 'node:crypto';
-import { transformSync } from 'esbuild';
+import { buildSync, transformSync } from 'esbuild';
 import { parse } from 'acorn';
 
 // Use the same public Supabase project for the browser and the admin RPC.
@@ -58,6 +58,9 @@ const learning=asset('learning','js',transformSync([...reportReaders,readJS('ski
 const lazyCore={'weekly.js':weeklyParts.selected,
  'journal.js':journalParts.filter(l=>!reportReaders.includes(l)).join('\n')};
 function bundle(name,files){const source=files.map(file=>teacherParts[file]?.rest??lazyCore[file]??(file==='vietmath.js'?'const vietmathPaths='+readFileSync('public/templates/vietmath.json','utf8')+';'+readFileSync('public/vietmath.js','utf8'):file==='app.js'?appParts.rest:file==='imports.js'?importParts.rest:readFileSync('public/'+file,'utf8'))).join('\n;\n')+'\n;'+(name==='admin'?[appParts.selected,...Object.values(teacherParts).map(p=>p.selected)].join('\n;\n'):importParts.selected);return asset(name,'js',transformSync(source,{loader:'js',target:'es2022',minifyWhitespace:true,minifySyntax:true,minifyIdentifiers:false,legalComments:'inline'}).code);}
+const motion=asset('motion','js',buildSync({
+ entryPoints:['scripts/interface-motion.js'],bundle:true,write:false,minify:true,target:'es2020',format:'iife'
+}).outputFiles[0].contents);
 const admin=bundle('admin',adminFiles),core=bundle('student',coreFiles);
 const styles=['theme','style','teacher-profile','skill-dashboard','weekly','preferences'];
 const stylesheet=styles.map(name=>readFileSync('public/'+name+'.css','utf8')).join('\n');
@@ -92,12 +95,12 @@ const metadata=[
   '<link rel="apple-touch-icon" href="/icon-192.png">'
 ].join('');
 let html=readFileSync('public/index.html','utf8').replace(/<script\b[^>]*><\/script>/g,'').replace(/<link rel="stylesheet" href="style\.css[^"]*">/,()=>'<style id="tmath-ui">'+cssText+'</style>').replaceAll('/tmath.svg?v=tmath8',icon).replace('/sat-reference.png',reference).replace('</title>','</title>'+metadata);
-html=html.replace('<body>','<script defer src="/config.js"></script><script defer src="/vendor/supabase-2.49.1/supabase.js"></script><script defer src="'+core+'"></script><meta name="mathjax-src" content="/vendor/mathjax-3.2.2/tex-chtml.js"><body>');
+html=html.replace('<body>','<script defer src="/config.js"></script><script defer src="/vendor/supabase-2.49.1/supabase.js"></script><script defer src="'+core+'"></script><script defer src="'+motion+'"></script><meta name="mathjax-src" content="/vendor/mathjax-3.2.2/tex-chtml.js"><body>');
 const worker=readFileSync('scripts/offline.js','utf8');
 const buildId=hash(worker+core+admin+learning+css+html+config+['calculator.js','calculator.css','index.html'].map(f=>readFileSync('public/calculator/'+f,'utf8')).join(''));
 html=html.replace('V8.3.1 · source','V8.3.1 · '+buildId).replace('<meta name="theme-color"','<meta name="tmath-build" content="8.3.1 '+buildId+'"><meta name="theme-color"');
 writeFileSync('dist/index.html',html);
-const shell=[core,icon,'/vendor/supabase-2.49.1/supabase.js','/config.js'];
+const shell=[core,motion,icon,'/vendor/supabase-2.49.1/supabase.js','/config.js'];
 writeFileSync('dist/sw.js','const BUILD_ID='+JSON.stringify(buildId)+', SHELL_PATHS='+JSON.stringify(shell)+';\n'+worker);
 writeFileSync('dist/version.json',JSON.stringify({version:'8.3.1',build:buildId,student:core,admin,learning,css},null,2)+'\n');
 // Do not publish unbundled JavaScript and CSS alongside optimized assets.
