@@ -16,6 +16,15 @@ module.exports=async function(browser,url){
  const f=p.locator('#ws-exam');
  for(const kind of ['vn_timed','hsg_timed']){
   await f.locator('[name=kind]').selectOption(kind);
+  assert.equal(await f.locator("[name=track]").isVisible(),false);
+  assert.equal(await f.locator("[name=track]").inputValue(),kind.split("_")[0]);
+  assert.equal(await f.locator("[name=examLanguage]").isVisible(),false);
+  const grade=f.locator("[name=grade]");
+  assert.ok(await grade.isVisible());
+  assert.ok((await grade.boundingBox()).y<(await f.locator("[data-timed-scope]").boundingBox()).y);
+  await grade.selectOption("11");
+  assert.equal(await f.locator("[name=timedLesson]").count(),0);
+  await grade.selectOption("12");
   const all=f.locator('[data-scope-all]');
   await all.uncheck();
   await f.locator('[data-scope-chapter]').first().check();
@@ -31,6 +40,11 @@ module.exports=async function(browser,url){
   assert.equal(await all.evaluate(el=>el.indeterminate),true);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  }
+ await f.locator("[name=kind]").selectOption("practice");
+ assert.ok(await f.locator("[name=track]").isVisible());
+ assert.ok(await f.locator("[name=grade]").isVisible());
+ assert.equal(await f.locator("[data-timed-scope]").isVisible(),false);
+ assert.ok(await p.evaluate(()=>previewMetadata({track:"vn",vietmath:true}).includes("VietMath")));
  await p.evaluate(()=>{restoreLeaves();showAdminView('editor')});
  for(const type of ['mc','tf']){
   await p.selectOption('#question-form [name=type]',type);

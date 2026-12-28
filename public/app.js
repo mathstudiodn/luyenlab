@@ -222,6 +222,14 @@ async function v81Hydrate(rows){
   if(enIds.length){const {data,error}=await db.from('studio_v7_translations').select('question_id,source_version,content').in('question_id',enIds);if(error)throw error;translations=new Map(data.map(t=>[t.question_id,t]));}
   return rows.map(q=>{if(!q.id)return q;const row=byId.get(q.id);if(!row||row.version!==q.version||['track','grade','topic','catalog_id','type','difficulty'].some(k=>(row[k]??null)!==(q[k]??null))||scopeMetadataIssue(row,catalogLeaves()))throw Error('Ngân hàng hoặc danh mục vừa thay đổi. Vui lòng tạo lại lượt luyện.');if(q.language==='en'){const t=translations.get(q.id);if(!t||t.source_version!==row.version)throw Error('Bản dịch đã thay đổi.');return {...row,...t.content,language:'en'};}return q.experimental?{...row,experimental:true}:row;});
 }
+async function accessCheck(request){
+  let timer;
+  try{
+    return await Promise.race([request,new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(Error('Kiểm tra đăng nhập quá thời gian. Vui lòng thử lại.')),8000);
+    })]);
+  }finally{clearTimeout(timer);}
+}
 async function adminStatus(){
   if(!db)return false;
   const {data:{session}}=await db.auth.getSession();
@@ -313,7 +321,7 @@ function updateAccount(){
   if(isAdmin||studentSession)button.removeAttribute('aria-haspopup');else button.setAttribute('aria-haspopup','dialog');
 }
 async function restoreAccount(){
-  try{if(db){isAdmin=await adminStatus();if(studentSession){const session=studentSession;const id=await studentRpc('studio_exam_session',{p_token:session.token});if(studentSession===session&&id!==session.id)setStudentSession(null);}}}catch{}finally{updateAccount();}
+  try{if(db){isAdmin=await accessCheck(adminStatus());if(studentSession){const session=studentSession;const id=await accessCheck(studentRpc('studio_exam_session',{p_token:session.token}));if(studentSession===session&&id!==session.id)setStudentSession(null);}}}catch{}finally{updateAccount();}
 }
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-account]')){
@@ -971,9 +979,9 @@ async function v81LoadAdmin(){
 async function openAdmin(){
   page='admin';
   let step='xác minh quyền giáo viên';
-  draw('<h1>Ngân hàng câu hỏi</h1><p>Đang kiểm tra quyền truy cập…</p>');
+  draw('<h1>Ngân hàng câu hỏi</h1><div class="access-check" role="status">Đang kiểm tra quyền truy cập…</div>');
   try{
-    isAdmin=await adminStatus();
+    isAdmin=await accessCheck(adminStatus());
     if(page!=='admin')return;
     if(isAdmin){
       step='tải giao diện giáo viên';
@@ -1077,11 +1085,13 @@ app.addEventListener('submit',async e=>{if(e.target.id==='login'){
   const button=form.querySelector('button');
   button.disabled=true;
   try{
+    status.classList.add('access-check');
+    status.textContent='Đang đăng nhập…';
     const {error}=await db.auth.signInWithPassword({email:adminEmail,password:form.elements.password.value});
     form.reset();
     if(error){status.textContent='Email hoặc mật khẩu không hợp lệ.';return;}
     await openAdmin();
-  }catch{status.textContent='Không thể kết nối. Hãy thử lại.';}finally{button.disabled=false;}
+  }catch{status.textContent='Không thể kết nối. Hãy thử lại.';}finally{status.classList.remove('access-check');button.disabled=false;}
   return;
 }
 if(e.target.id!=='question-form')return;
@@ -1246,7 +1256,14 @@ document.addEventListener('keydown',e=>{
  if(nav&&e.key==='Escape'){e.preventDefault();nav.open=false;nav.querySelector('summary').focus();}
 });
 window.addEventListener('popstate',enterPath);
-void (async()=>{await restoreAccount();await enterPath();void v73FlushResults();void v73FlushTimed();})();
+void (async()=>{
+  const landing=location.pathname==='/'&&!studentSession;
+  if(landing)await enterPath();
+  await restoreAccount();
+  if(!landing)await enterPath();
+  else if(isAdmin&&page==='home')home();
+  void v73FlushResults();void v73FlushTimed();
+})();
 app.addEventListener('submit',async event=>{
   const f=event.target;
   if(f.id==='quick-form'){event.preventDefault();await startSkill(f.elements.leaf.value,Number(f.elements.count.value),f.querySelector('[role=status]'),f.elements.chapter.value);}

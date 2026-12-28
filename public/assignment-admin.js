@@ -12,7 +12,7 @@ document.addEventListener('submit',async e=>{const f=e.target;if(!['ws-exam','ws
  f.querySelector('[data-ws-save-exam]')?.remove();
  f.querySelector('[data-delete-paper]')?.remove();
  f.querySelector('.actions').insertAdjacentHTML('beforeend',deletePaperButton(result.batch,'batch'));
- for(const field of [f.elements.language,f.elements.tf_rule,f.elements.shuffle])field.closest('label').hidden=true;
+ for(const field of [f.elements.tf_rule,f.elements.shuffle])field.closest('label').hidden=true;
  host.innerHTML='Đã giao cho '+result.count+' học sinh. <button type="button" data-view-grades="'+esc(result.batch)+'">Xem điểm</button>';}
 }catch(err){if(host)host.textContent=err.message||'Không xử lý được yêu cầu.';}finally{b.disabled=false;}});
 

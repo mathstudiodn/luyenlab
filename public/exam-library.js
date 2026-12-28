@@ -57,7 +57,7 @@ async function renderDraft(host,plan=null,saved=null){
     <div class="ws-form-grid"><label>Mở bài<input type="datetime-local" name="opens" required></label>
     <label>Đóng bài<input type="datetime-local" name="closes" required></label>
     <label>Thời lượng (phút${saved?.kind==='sat_timed'?' mỗi phần':''})<input type="number" name="minutes" min="1" max="300" value="45" required></label>
-    ${v73Options()}<label>Ngôn ngữ câu hỏi<select name="language"><option value="vi">Bản gốc</option><option value="en">VietMath</option></select></label></div>
+    ${v73Options()}<input type="hidden" name="language" value="vi"></div>
     <p>Thời lượng tham khảo · ${examReference(plan?.kind||saved?.kind,plan?.format_key||saved?.format_key,wsDraft.length,plan?.sections.length||saved?.parts)}</p>
     <div class="recipients">${recipientBox('student','Học sinh')}${recipientBox('classes','Lớp')}</div>
     <p class="muted">Mỗi học sinh chỉ nhận một lượt. ${batch?'Danh sách hiện tại hiển thị từng học sinh. Chọn lớp để thêm cả lớp. Lịch mới chỉ áp dụng cho học sinh chưa bắt đầu.':'Có thể chọn cá nhân và lớp cùng lúc.'}</p>
@@ -72,11 +72,11 @@ async function renderDraft(host,plan=null,saved=null){
   }
   e.opens.value=examLocal(settings.opens||Date.now());e.closes.value=examLocal(settings.closes||Date.now()+86400000);
   e.title.defaultValue=saved?.title||'';e.title.value=e.title.defaultValue;e.minutes.value=settings.minutes||e.minutes.value;
-  e.language.value=wsDraftLanguage;e.language.options[1].disabled=wsDraftTrack==='sat'||wsDraftTrack==='hsg';
+  e.language.value=wsDraftLanguage;
   e.tf_rule.value=settings.tf_rule||'ladder';e.shuffle.checked=!!settings.shuffle;
   if(batch){
     f.dataset.edit=batch;
-    for(const field of [e.language,e.tf_rule,e.shuffle])field.closest('label').hidden=true;
+    for(const field of [e.tf_rule,e.shuffle])field.closest('label').hidden=true;
   }
   try{
     await v73Recipients(f);
