@@ -573,3 +573,18 @@ body:not([data-page=exam]) #app :is(td,.format-bar,.math-strip) button:not(.icon
   transition:background-color .15s ease,color .15s ease,border-color .15s ease
  }
 }
+
+/* Keep the profile controls independent of option text and result count. */
+#app .tp-profile .record-filters .bank-filters{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end
+}
+#app .tp-profile .record-filters .bank-filters>label,
+#app .tp-profile .record-filters select,
+#app .tp-filters :is(label,select,input[type=search]){
+ width:100%;min-width:0;max-width:100%;margin:0;box-sizing:border-box;justify-self:stretch
+}
+#app .tp-profile .record-filters .bank-filters>label{display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch;gap:6px}
+#app .tp-profile .record-filters select{height:var(--control-size);text-overflow:ellipsis}
+#app [data-class-paper]{display:block;width:min(100%,32rem);margin-block:6px 14px}
+@media(max-width:980px){#app .tp-profile .record-filters .bank-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){#app .tp-profile .record-filters .bank-filters{grid-template-columns:minmax(0,1fr)}}

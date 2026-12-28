@@ -1,6 +1,7 @@
 # Lịch sử thay đổi
 
 ## Chưa phát hành
+- Giữ kích thước bộ lọc hồ sơ, thêm đường về Theo dõi lớp, sửa lưu điểm tự luận và lọc xếp hạng theo đợt giao đủ lớp. Cập nhật supabase/honors.sql và chạy supabase/auto-grade-missing.sql để bổ sung điểm khách quan còn thiếu.
 - Thêm Motion Mini nội bộ, chuẩn hóa nút và nhãn đáp án, chọn nhiều chương và bài cho đề THPT và HSG tính giờ.
 - Mở rộng form sửa tại chỗ, dự phòng khi Safari không mở được hộp thoại, xem trước đáp án và đồng bộ nhãn A. / a) khi thi và xem lại.
 - Sửa câu trong Ngân hàng, thêm thanh toán học và báo cáo lỗi theo lần nộp. Chạy supabase/question-reports.sql trước khi phát hành.

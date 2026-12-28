@@ -266,14 +266,29 @@ async function openClassOutcomes(pane){
   async function refresh(){
    const id=++request;
    for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.period===period));
+   const selected=out.querySelector('[data-class-paper]')?.value||null;
+   const query=out.querySelector("input[type=search]")?.value,order=out.querySelector(".actions select")?.value;
    out.textContent=uiLoading();
    try{
+    if(period==='paper'){
+     const data=await studentRpc('studio_class_papers',{p_class:b.dataset.classStats,p_batch:selected});
+     if(!isAdmin||!out.isConnected||id!==request)return;
+     if(!data.papers.length){out.textContent='Chưa có bài giao cho toàn lớp.';return;}
+     out.innerHTML='<label>Bài giao toàn lớp<select data-class-paper></select></label><div class="class-podium"></div>';
+     const select=out.querySelector('select');
+     for(const p of data.papers)select.add(new Option(p.title+' · '+teacherDate(p.opens),p.id));
+     select.value=data.batch;select.onchange=refresh;
+     honorBoard(out.querySelector('.class-podium'),data.boards,'paper');
+     return;
+    }
     const data=await studentRpc('studio_class_period',{p_class:b.dataset.classStats,p_period:period});
     if(!isAdmin||!out.isConnected||id!==request)return;
     out.innerHTML='<div class="class-podium"></div><h3>Danh sách học sinh</h3>'+
      '<div class="actions"><label>Tìm học sinh<input type="search" placeholder="Tên hoặc năm sinh"></label><label>Sắp xếp<select><option value="name">Họ tên</option><option value="latest">Gần nhất</option><option value="practice">Bài tự luyện</option><option value="completed">Bài giao đã làm</option><option value="best">Điểm cao nhất</option><option value="average">Điểm trung bình</option></select></label></div><div class="class-roster"></div>';
     honorBoard(out.querySelector('.class-podium'),data.boards,period);
     const search=out.querySelector('input'),sort=out.querySelector('.actions select'),roster=out.querySelector('.class-roster');
+    if(query)search.value=query;
+    if(order)sort.value=order;
     function render(){
      const pct=n=>n==null?'—':Number(n).toLocaleString('vi-VN')+'%';
      const metric=s=>sort.value==='latest'?Date.parse(s.latest)||0:s[sort.value]??-1;

@@ -96,8 +96,30 @@ assert.equal((await period()).students.find(x=>x.id===id).practice,0);
 assert.equal((await get(`studio_class_period('${id}','all')`)).students.find(x=>x.id===id).completed,2);
 assert.equal((await board()).top.length,0);
 await assert.rejects(get(`studio_class_period('${id}','bad')`),/Invalid period/);
+// A partial batch and a duplicate section cannot qualify as a class assignment.
+const papers=()=>get(`studio_class_papers('${id}')`);
+await db.exec(`insert into private.studio_v7_tasks(student,title,batch_id,opens,closes,minutes,questions,submitted,answers,grades)
+ select id,'KTTX','${other}',now(),now()+interval '1 day',30,'${qs}',now(),'{"0":"A"}','{}'
+ from private.studio_students where full_name like 'Demo%';`);
+assert.deepEqual((await papers()).papers,[]);
+await assert.rejects(get(`studio_class_papers('${id}','${other}')`),/Invalid paper/);
+await db.exec(`insert into private.studio_v7_tasks(student,title,batch_id,opens,closes,minutes,questions,submitted,answers,grades)
+ values('${id}','KTTX','${other}',now(),now()+interval '1 day',30,'${qs}',now(),'{"0":"A"}','{"0":{"score":0.5}}')`);
+assert.equal((await papers()).papers.length,1);
+assert.deepEqual((await papers()).boards,{});
+for(let n=0;n<2;n++)await db.exec(sql('auto-grade-missing'));
+assert.equal((await papers()).boards.score.rows.length,5);
+assert.equal((await papers()).boards.score.rows.at(-1).score,50);
+assert.equal((await get(`studio_podium('${id}','${id}','paper','${other}')`)).top.length,5);
+await db.exec(`update private.studio_v7_tasks set questions=questions||'[{"type":"essay"}]'::jsonb where batch_id='${other}' and student='${id}'`);
+assert.equal((await papers()).boards.score.rows.length,4);
+await db.exec(`update private.studio_v7_tasks set deleted_at=now() where batch_id='${other}' and student='${id}'`);
+assert.deepEqual((await board()).papers,[]);
+await assert.rejects(get(`studio_podium('${id}','${id}','paper','${other}')`),/Invalid paper/);
+assert.equal(await get("has_function_privilege('anon','public.studio_class_papers(uuid,uuid)','execute')"),false);
 await db.exec('create or replace function public.studio_is_admin() returns boolean language sql as $$ select false $$');
 await assert.rejects(stats(),/Admin required/);
 await assert.rejects(period(),/Admin required/);
+await assert.rejects(papers(),/Admin required/);
 await db.close();
 console.log('PASS classroom history, privacy, podium, deleted progress and key corrections');

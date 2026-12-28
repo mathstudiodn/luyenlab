@@ -134,7 +134,7 @@ function coveragePanel(){
   return scopeAuditHtml(bank)+'<h2>Độ phủ ngân hàng</h2><p>Số câu đang dùng theo từng bài hoặc kỹ năng.</p>'+controls+'<div class="table-wrap"><table><thead><tr><th>Bài / kỹ năng</th><th>Trắc nghiệm</th><th>Đúng/Sai</th><th>Trả lời ngắn</th></tr></thead><tbody>'+visible.map(l=>{const rows=items.filter(q=>q.catalog_id===l.id&&Boolean(q.vietmath)===(l.track==='vietmath'));return '<tr><th>'+esc(uiTopic(l.path))+'</th>'+['mc','tf','short'].map(t=>'<td>'+(l.track==='sat'&&t==='tf'?'—':rows.filter(q=>q.type===t).length)+'</td>').join('')+'</tr>';}).join('')+'</tbody></table></div>';
 }
 const adminTabs={bank:'Ngân hàng',editor:'Soạn câu hỏi',tex:'Nhập TeX / Word',coverage:'Độ phủ',reports:'Báo cáo lỗi',catalog:'Danh mục',students:'Học sinh',settings:'Cài đặt AI'};
-function showAdminView(key){
+function showAdminView(key,resume=false){
   if(!isAdmin)return;
   if(!Object.hasOwn(wsTabs,key))key='overview';
   adminView=key;syncWorkspace(key);
@@ -149,7 +149,7 @@ function showAdminView(key){
     pane.querySelector('[data-v8-collections]').click();
   }
   if(key==='reports')void loadReports(pane);
-  if(key==='classoutcomes')void openClassOutcomes(pane);
+  if(key==='classoutcomes'&&(!resume||!pane.firstElementChild))void openClassOutcomes(pane);
   if(key==='analytics')void openTeacherClass(pane.querySelector('#ws-analytics'));
 }
 let reportRequest=0;
