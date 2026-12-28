@@ -65,6 +65,14 @@ module.exports=async function profileRecords(browser,url){
    assert.equal(await panel.locator('.record-open').count(),1);
    await panel.locator('[data-key=track]').selectOption('vn');
    assert.equal(await panel.locator('.record-open').count(),10);
+   if(selector==='.tp-papers'){
+    const widths=()=>panel.locator('.record-filters select').evaluateAll(xs=>xs.map(x=>x.offsetWidth));
+    const before=await widths();
+    assert.equal(before.length,4);
+    assert.ok(Math.max(...before)-Math.min(...before)<=1);
+    await panel.locator('[data-key=grade]').selectOption('12');
+    assert.deepEqual(await widths(),before);
+   }
    await panel.locator('[data-key=track]').selectOption('hsg');
    assert.match(await panel.locator('.record-open').innerText(),/HSG/);
    await p.setViewportSize({width:390,height:844});
@@ -97,6 +105,35 @@ module.exports=async function profileRecords(browser,url){
   await p.setViewportSize({width:360,height:780});
   await p.locator('[data-open-profile]').waitFor();
   assert.ok(await p.locator('.class-roster').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await p.evaluate(()=>{
+   const old=studentRpc;
+   studentRpc=async(name,args)=>{
+    if(name==='studio_class_gradebook')return {tasks:[],students:[]};
+    if(name==='studio_class_papers')return {batch:'k',papers:[{id:'k',title:'KTTX'}],boards:{score:{rows:[{name:'An',score:80}]}}};
+    if(name==='studio_v7_grade_list')return [{id:'x',name:'X',title:'Trắc nghiệm',questions:[{type:'mc'}]},
+      {id:'y',name:'Y',title:'Viết',questions:[{type:'mc'},{type:'essay',q:'Viết',answer:'OK'},{type:'essay',q:'Giải',answer:'OK'}],answers:{},grades:{}}];
+    if(name==='studio_v7_grade'){window.savedMark=args;return null;}
+    return old(name,args);
+   };
+  });
+  await p.locator('.class-report [data-grade-room]').click();
+  await p.locator('.gradebook').getByText('← Quay lại Theo dõi lớp').click();
+  assert.equal(await p.locator('.class-report input').inputValue(),'2010');
+  assert.equal(await p.locator('.class-report [data-period=month]').getAttribute('aria-pressed'),'true');
+  await p.locator('.class-report [data-period=paper]').click();
+  await p.locator('[data-class-paper]').waitFor();
+  assert.equal(await p.locator('[data-class-paper]').inputValue(),'k');
+  await p.evaluate(()=>showAdminView('grading'));
+  await p.locator('[data-v7-grades]').click();
+  const forms=p.locator('[data-essay-grade]');
+  await forms.first().waitFor();
+  assert.equal(await forms.count(),2);
+  assert.equal(await p.locator('#v7-grades article').count(),1);
+  await forms.last().locator('input[name=score]').fill('0.75');
+  await forms.last().locator('textarea').fill('Tốt');
+  await forms.last().getByText('Lưu điểm').click();
+  await forms.last().getByText('Đã lưu điểm.').waitFor();
+  assert.deepEqual(await p.evaluate(()=>window.savedMark),{p_id:'y',p_index:2,p_score:.75,p_comment:'Tốt'});
   assert.deepEqual(errors,[]);
   console.log('PASS shared teacher history, filter, paging, partial score and inspection');
  }finally{await p.close();}

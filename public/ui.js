@@ -19,7 +19,7 @@ function recordCard(index,title,stamp,score){
 // Shared by the teacher and student views. The server applies eligibility rules.
 const honorLabels={score:'Điểm cao nhất',effort:'Chăm chỉ nhất',progress:'Tiến bộ nhất',accuracy:'Chính xác nhất'};
 function honorPeriods(teacher=false){
- const choices=[['week','Tuần này'],['month','Tháng này'],teacher?['all','Toàn bộ']:['paper','Theo bài giao']];
+ const choices=[['week','Tuần này'],['month','Tháng này'],...(teacher?[['all','Toàn bộ']]:[]),['paper','Theo bài giao']];
  return '<div class="actions honor-period">'+choices.map(([k,v],i)=>'<button data-period="'+k+'" aria-pressed="'+(!i)+'">'+v+'</button>').join('')+'</div>';
 }
 function honorBoard(host,boards,period){

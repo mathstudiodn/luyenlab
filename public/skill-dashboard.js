@@ -222,18 +222,23 @@ async function showRanking(pane=null){
  async function refresh(){
   const id=++request;
   paper.parentElement.hidden=period.value!=='paper';
-  if(period.value==='paper'&&!paper.value){top.textContent='Chưa có bài giao.';return;}
+
   top.textContent=uiLoading();
   try{
    const data=await studentRpc('studio_podium',{p_token:session.token,p_class:room.value||null,p_period:period.value,p_batch:paper.value||null});
    if(id!==request||!top.isConnected||studentSession!==session)return;
    if(!data.rooms?.length){top.textContent='Em chưa được xếp lớp.';return;}
    if(!room.length)for(const r of data.rooms)room.add(new Option(r.name,r.id));
-   if(!paper.length)for(const p of data.papers||[])paper.add(new Option(p.title,p.id));
+   const prior=data.batch||paper.value;
+   paper.replaceChildren();
+   for(const p of data.papers||[])paper.add(new Option(p.title+(p.opens?' · '+recordDate(p.opens):''),p.id));
+   if([...paper.options].some(o=>o.value===prior))paper.value=prior;
+   if(period.value==='paper'&&!paper.length){top.textContent='Chưa có bài giao cho toàn lớp.';return;}
    honorBoard(top,data.boards,period.value);
   }catch{if(id===request)top.textContent='Chưa tải được bảng xếp hạng. Em thử lại sau nhé.';}
  }
- room.onchange=paper.onchange=refresh;
+ paper.onchange=refresh;
+ room.onchange=()=>{paper.replaceChildren();refresh();};
  const tabs=top.parentElement.querySelector('.honor-period');
  tabs.onclick=e=>{
   const b=e.target.closest('[data-period]');if(!b)return;

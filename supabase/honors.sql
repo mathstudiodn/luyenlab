@@ -1,5 +1,22 @@
 -- Run after teacher-profile, classroom and class-outcomes. Read-only RPCs.
 begin;
+-- A class assignment is one active batch covering every current member.
+-- Count root tasks only so a second SAT module never increases coverage.
+create or replace function private.class_papers(room uuid)
+returns jsonb language sql stable set search_path='' as $$
+ with members as (
+  select distinct student_id from public.studio_v73_members where class_id=room
+ ), batches as (
+  select t.batch_id id,min(t.title) title,max(t.opens) opens
+  from private.studio_v7_tasks t join members m on m.student_id=t.student
+  where t.previous_id is null and t.batch_id is not null and t.deleted_at is null and t.opens<=now()
+  group by t.batch_id
+  having count(distinct t.student)=(select count(*) from members)
+ )
+ select coalesce(jsonb_agg(batches order by opens desc,id),'[]'::jsonb) from batches
+$$;
+revoke all on function private.class_papers(uuid) from public,anon,authenticated;
+
 create or replace function private.class_honors(room uuid,period_key text,batch uuid,viewer uuid)
 returns jsonb language sql stable set search_path='' as $$
  with members as (
@@ -12,6 +29,11 @@ returns jsonb language sql stable set search_path='' as $$
   join members m on m.id=t.student
   where t.deleted_at is null and root.deleted_at is null and (period_key<>'paper' or coalesce(root.batch_id,root.id)=batch)
   group by t.student,root.id having bool_and(t.submitted is not null)
+  and (period_key<>'paper' or bool_and(not exists (
+   select from jsonb_array_elements(t.questions) with ordinality q(item,ord)
+   where not coalesce((item->>'experimental')::boolean,false)
+    and t.grades->((ord-1)::text)->>'score' is null
+  )))
  ), eligible as (
   select student,count(*) total,avg(pct) score,avg(accuracy) accuracy,max(finished) last_time,
    (array_agg(pct order by finished desc,id desc))[1]-(array_agg(pct order by finished,id))[1] progress
@@ -42,11 +64,11 @@ begin
  p_class:=coalesce(p_class,(rooms->0->>'id')::uuid);
  if not exists(select from public.studio_v73_members where class_id=p_class and student_id=s)
  or p_period is null or p_period not in ('week','month','paper') then raise exception 'Invalid scope';end if;
- select jsonb_agg(jsonb_build_object('id',coalesce(batch_id,id),'title',title) order by opens desc) into papers
- from private.studio_v7_tasks where student=s and previous_id is null and deleted_at is null and opens<=now();
- if p_period='paper' and not coalesce(papers @> jsonb_build_array(jsonb_build_object('id',p_batch)),false) then raise exception 'Invalid paper';end if;
+ papers:=private.class_papers(p_class);
+ if p_period='paper' and p_batch is null then p_batch:=(papers->0->>'id')::uuid;end if;
+ if p_period='paper' and p_batch is not null and not coalesce(papers @> jsonb_build_array(jsonb_build_object('id',p_batch)),false) then raise exception 'Invalid paper';end if;
  winners:=private.class_honors(p_class,p_period,p_batch,s);
- return jsonb_build_object('rooms',rooms,'papers',papers,'top',coalesce(winners#>'{score,rows}','[]'),'boards',winners);
+ return jsonb_build_object('rooms',rooms,'papers',papers,'batch',p_batch,'top',coalesce(winners#>'{score,rows}','[]'),'boards',winners);
 end $$;
 revoke all on function public.studio_podium(text,uuid,text,uuid) from public,anon,authenticated;
 grant execute on function public.studio_podium(text,uuid,text,uuid) to anon,authenticated;
@@ -95,4 +117,19 @@ begin
 end $$;
 revoke all on function public.studio_class_period(uuid,text) from public,anon,authenticated;
 grant execute on function public.studio_class_period(uuid,text) to authenticated;
+create or replace function public.studio_class_papers(p_class uuid,p_batch uuid default null)
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare papers jsonb; chosen uuid;
+begin
+ if public.studio_is_admin() is not true then raise exception 'Admin required' using errcode='42501';end if;
+ papers:=private.class_papers(p_class);
+ chosen:=coalesce(p_batch,(papers->0->>'id')::uuid);
+ if chosen is not null and not (papers @> jsonb_build_array(jsonb_build_object('id',chosen))) then
+  raise exception 'Invalid paper';
+ end if;
+ return jsonb_build_object('papers',papers,'batch',chosen,'boards',
+  case when chosen is null then '{}'::jsonb else private.class_honors(p_class,'paper',chosen,null) end);
+end $$;
+revoke all on function public.studio_class_papers(uuid,uuid) from public,anon,authenticated;
+grant execute on function public.studio_class_papers(uuid,uuid) to authenticated;
 commit;

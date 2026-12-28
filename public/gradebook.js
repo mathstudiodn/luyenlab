@@ -4,7 +4,8 @@ document.addEventListener('click',event=>{
   const link=event.target.closest('[data-grade-room],[data-view-grades]');
   if(!link||!isAdmin)return;
   const pane=app.querySelector('[data-view="gradebook"]');
-  pane.gradeFilters={room:link.dataset.gradeRoom,batch:link.dataset.viewGrades};
+  pane.gradeFilters={room:link.dataset.gradeRoom,batch:link.dataset.viewGrades,
+    fromOutcomes:!!link.closest('[data-view=classoutcomes]'),scroll:window.scrollY};
   showAdminView('gradebook');
 });
 function gradeCell(parts){
@@ -23,6 +24,18 @@ async function openGradebook(pane){
   const root=document.createElement('section');
   root.className='panel gradebook';
   root.innerHTML='<h2>Bài giao &amp; điểm</h2><div class="grade-filters"></div><div role="status">Đang tải lớp…</div><div class="grade-grid"></div><div class="grade-detail"></div>';
+  if(state.fromOutcomes){
+    let changed=false;
+    root.addEventListener("grade-saved",()=>{changed=true;});
+    const back=document.createElement('button');
+    back.textContent='← Quay lại Theo dõi lớp';
+    back.onclick=()=>{
+      showAdminView('classoutcomes',true);
+      if(changed)app.querySelector('[data-view=classoutcomes] .honor-period [aria-pressed=true]')?.click();
+      window.scrollTo(0,state.scroll);
+    };
+    root.prepend(back);
+  }
   pane.replaceChildren(root);
   const [filters,status,grid,detail]=root.querySelectorAll(':scope > div');
   const active=()=>isAdmin&&root.isConnected;
